@@ -155,17 +155,19 @@ OPDiagramHighlighter >> renderedControllerForModel: aModel ifPresent: aBlock [
 	| controller |
 	diagramController ifNil: [ ^ self ].
 	controller := diagramController controllerForModel: aModel ifNone: [ ^ self ].
-	controller diagramElement exists ifFalse: [ ^ self ].
-	controller roassalShape ifNil: [ ^ self ].
+	(self renderedShapeForController: controller ifAbsent: [ nil ]) ifNil: [ ^ self ].
 	aBlock value: controller
 ]
 
 { #category : 'private' }
 OPDiagramHighlighter >> renderedShapeForController: aController ifAbsent: aBlock [
 
+	| shape |
 	aController ifNil: [ ^ aBlock value ].
 	aController diagramElement exists ifFalse: [ ^ aBlock value ].
-	^ aController roassalShape ifNil: [ aBlock value ]
+	shape := aController roassalShape.
+	(shape isNotNil and: [ shape isShape ]) ifFalse: [ ^ aBlock value ].
+	^ shape
 ]
 
 { #category : 'highlighting' }

@@ -252,6 +252,26 @@ OPDiagramHighlighterTest >> testHighlightStrokeWithWidthPreservesAndRestoresNode
 ]
 
 { #category : 'tests' }
+OPDiagramHighlighterTest >> testHighlightingRootModelWithCanvasRoassalShapeIsIgnoredSafely [
+
+	| firstController firstShape |
+	firstController := diagramController showInDiagramModel: firstElement.
+	firstShape := firstController roassalShape.
+	highlighter highlightStrokeOfModel: firstElement color: Color red.
+
+	highlighter
+		highlightStrokeOfModel: rootModel color: Color green;
+		highlightFillOfModel: rootModel color: Color yellow;
+		flashFillOfModel: rootModel color: Color orange duration: 1 second;
+		highlightStrokeOfController: diagramController color: Color green;
+		restoreModel: rootModel.
+
+	self assert: firstShape borderColor equals: Color red.
+	self assert: (highlighter instVarNamed: #originalBorderStates) keys asArray equals: { firstController }.
+	self assertEmpty: (highlighter instVarNamed: #originalFillColors)
+]
+
+{ #category : 'tests' }
 OPDiagramHighlighterTest >> testIgnoresHiddenAndUnrenderedElements [
 
 	| firstController |

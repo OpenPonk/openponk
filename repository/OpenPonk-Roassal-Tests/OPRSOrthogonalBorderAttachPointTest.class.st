@@ -170,3 +170,56 @@ OPRSOrthogonalBorderAttachPointTest >> testVerticalOverlapUsesOrthogonalXBorderP
 		assert: (startPoint x between: sourceRect left and: sourceRect right)
 		description: 'Orthogonal start point X should lie within horizontal bounds of source shape'
 ]
+
+{ #category : 'tests' }
+OPRSOrthogonalBorderAttachPointTest >> testZeroExtentAnchorsDoNotRaiseZeroDivide [
+
+	| horizontalSource horizontalTarget horizontalLine verticalSource verticalTarget verticalLine coincidentSource coincidentTarget coincidentLine |
+	horizontalSource := RSBox new
+		                    size: 0;
+		                    translateTo: 49 @ 0;
+		                    yourself.
+	horizontalTarget := RSBox new
+		                    size: 0;
+		                    translateTo: 50 @ 100;
+		                    yourself.
+	horizontalLine := RSLine new
+		                  from: horizontalSource;
+		                  to: horizontalTarget;
+		                  attachPoint: attachPoint;
+		                  yourself.
+	self assert: (attachPoint startingPointOf: horizontalLine) equals: 49 @ 0.
+	self assert: (attachPoint endingPointOf: horizontalLine) equals: 50 @ 100.
+
+	verticalSource := RSBox new
+		                  size: 0;
+		                  translateTo: 0 @ 49;
+		                  yourself.
+	verticalTarget := RSBox new
+		                  size: 0;
+		                  translateTo: 100 @ 50;
+		                  yourself.
+	verticalLine := RSLine new
+		                from: verticalSource;
+		                to: verticalTarget;
+		                attachPoint: attachPoint;
+		                yourself.
+	self assert: (attachPoint startingPointOf: verticalLine) equals: 0 @ 49.
+	self assert: (attachPoint endingPointOf: verticalLine) equals: 100 @ 50.
+
+	coincidentSource := RSBox new
+		                    size: 0;
+		                    translateTo: 50 @ 50;
+		                    yourself.
+	coincidentTarget := RSBox new
+		                    size: 0;
+		                    translateTo: 50 @ 50;
+		                    yourself.
+	coincidentLine := RSLine new
+		                  from: coincidentSource;
+		                  to: coincidentTarget;
+		                  attachPoint: attachPoint;
+		                  yourself.
+	self assert: (attachPoint startingPointOf: coincidentLine) equals: 50 @ 50.
+	self assert: (attachPoint endingPointOf: coincidentLine) equals: 50 @ 50
+]

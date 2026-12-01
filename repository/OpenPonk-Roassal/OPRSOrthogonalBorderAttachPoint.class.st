@@ -68,16 +68,18 @@ OPRSOrthogonalBorderAttachPoint >> borderPointFrom: aSource to: aTarget via: aLi
 { #category : 'public - hooks' }
 OPRSOrthogonalBorderAttachPoint >> orthogonalCoordinateFromMin: srcMin max: srcMax toMin: tgtMin max: tgtMax [
 
-	| srcWidth tgtWidth srcCenter tgtCenter centersDiff ratio |
+	| srcWidth tgtWidth totalWidth srcCenter tgtCenter centersDiff ratio |
 	srcWidth := srcMax - srcMin.
 	tgtWidth := tgtMax - tgtMin.
+	totalWidth := srcWidth + tgtWidth.
 
 	srcCenter := srcMax + srcMin / 2.
-	tgtCenter := tgtMax + tgtMin / 2.
+	totalWidth isZero ifTrue: [ ^ srcCenter ].
 
+	tgtCenter := tgtMax + tgtMin / 2.
 	centersDiff := tgtCenter - srcCenter.
 
-	ratio := srcWidth / (srcWidth + tgtWidth).
+	ratio := srcWidth / totalWidth.
 	^ centersDiff * ratio + srcCenter
 ]
 

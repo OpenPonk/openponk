@@ -68,6 +68,15 @@ OPModelCommandTest >> testCommandActivatorExecutesCommandWithToolContext [
 ]
 
 { #category : 'tests' }
+OPModelCommandTest >> testConcreteCommandWithoutEditorScopeIsNotExecutable [
+	"Verifies that a concrete model command is not offered in any editor until its subclass declares which editors it applies to."
+
+	self
+		deny: (OPModelTestUnscopedCommand canBeExecutedInContext: (CmdSimpleToolContext for: testEditor))
+		description: 'Model command without canBeExecutedInEditor: override must not appear in Model menus of any notation'
+]
+
+{ #category : 'tests' }
 OPModelCommandTest >> testDiagramControllerAccessesActiveEditorDiagramController [
 	"Verifies that diagramController message reaches the active editor without MessageNotUnderstood."
 	| toolContext |

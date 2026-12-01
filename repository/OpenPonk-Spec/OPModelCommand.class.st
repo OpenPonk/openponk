@@ -1,5 +1,7 @@
 "
 An abstract root command for model-level operations executed within an OpenPonk editor under the Commander 1 architecture. Provides unified extraction of the active OPEditor from Commander tool contexts.
+
+Commands are hidden by default: every concrete subclass must override the class-side canBeExecutedInEditor: to declare the editors (plugin or profile) it applies to, so that it never leaks into Model menus of unrelated notations.
 "
 Class {
 	#name : 'OPModelCommand',
@@ -24,8 +26,9 @@ OPModelCommand class >> canBeExecutedInContext: aToolContext [
 
 { #category : 'testing' }
 OPModelCommand class >> canBeExecutedInEditor: anEditor [
-	"Subclasses override this hook to specify activation constraints on the concrete editor or its plugin."
-	^ self isAbstract not
+	"Subclasses must override this hook to declare the editors (plugin or profile) they apply to. Answers false so that a command without an explicit scope is never offered in the Model menu of unrelated notations."
+
+	^ false
 ]
 
 { #category : 'accessing' }

@@ -33,6 +33,18 @@ OPNoShape class >> reset [
 ]
 
 { #category : 'testing' }
+OPNoShape >> dependsOnDiagramElement: aDiagramElement [
+
+	^ false
+]
+
+{ #category : 'testing' }
+OPNoShape >> dependsOnDiagramElement: aDiagramElement visited: aVisitedSet [
+
+	^ false
+]
+
+{ #category : 'testing' }
 OPNoShape >> doesNotExist [
 
 	^ true

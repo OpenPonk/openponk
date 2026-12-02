@@ -108,11 +108,13 @@ OPMementoDirectorySerializer >> saveDiagram: aDiagram to: aFolder index: aNumber
 { #category : 'saving' }
 OPMementoDirectorySerializer >> saveDiagramsOf: aMemento to: aFolder [
 
+	| diagramSerializer exportVersion |
 	aMemento diagrams ifEmpty: [ ^ self ].
 	aFolder ensureCreateDirectory.
-	OPStonDiagramSerializer saveExportInfoTo: aFolder.
-	aMemento diagrams withIndexDo: [ :each :index | 
-		self saveDiagram: each to: aFolder index: index ]
+	diagramSerializer := OPStonDiagramSerializer new.
+	exportVersion := diagramSerializer exportVersionForDiagrams: aMemento diagrams.
+	OPStonDiagramSerializer saveExportInfo: (OPStonDiagramSerializer exportInfoForVersion: exportVersion) to: aFolder.
+	aMemento diagrams withIndexDo: [ :each :index | self saveDiagram: each to: aFolder index: index ]
 ]
 
 { #category : 'saving' }
@@ -130,11 +132,11 @@ OPMementoDirectorySerializer >> saveMemento: aMemento to: aFolder [
 { #category : 'saving' }
 OPMementoDirectorySerializer >> saveModelOf: aMemento to: aFolder [
 
-	| modelSerializer |
+	| modelSerializer exportVersion |
 	modelSerializer := plugin modelSerializerClass new.
-	modelSerializer class saveExportInfoTo: aFolder.
+	exportVersion := modelSerializer exportVersionForModel: aMemento model.
+	modelSerializer class saveExportInfo: (modelSerializer class exportInfoForVersion: exportVersion) to: aFolder.
 	(aFolder / 'model' , modelSerializer fileExtension)
 		ensureDelete;
-		writeStreamDo: [ :stream |
-			stream nextPutAll: (modelSerializer serializeModel: aMemento model) ]
+		writeStreamDo: [ :stream | stream nextPutAll: (modelSerializer serializeModel: aMemento model) ]
 ]

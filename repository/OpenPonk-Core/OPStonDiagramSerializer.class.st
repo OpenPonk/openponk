@@ -22,9 +22,23 @@ OPStonDiagramSerializer class >> formatName [
 ]
 
 { #category : 'accessing' }
+OPStonDiagramSerializer class >> maxImportVersion [
+
+	^ 3
+]
+
+{ #category : 'accessing' }
 OPStonDiagramSerializer class >> minImportVersion [
 
 	^ 1
+]
+
+{ #category : 'accessing' }
+OPStonDiagramSerializer >> exportVersionForDiagrams: aCollectionOfDiagrams [
+
+	^ (aCollectionOfDiagrams anySatisfy: [ :eachDiagram | eachDiagram hasEdgeAttachedToEdge ])
+		  ifTrue: [ 3 ]
+		  ifFalse: [ super exportVersionForDiagrams: aCollectionOfDiagrams ]
 ]
 
 { #category : 'serialize/materialize' }

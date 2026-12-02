@@ -15,6 +15,12 @@ OPDiagramSerializer class >> exportSubject [
 	^ #diagram
 ]
 
+{ #category : 'accessing' }
+OPDiagramSerializer >> exportVersionForDiagrams: aCollectionOfDiagrams [
+
+	^ self class exportVersion
+]
+
 { #category : 'serialize/materialize' }
 OPDiagramSerializer >> materializeDiagramOf: aModel from: aStream [
 	"materialize aStream into a diagram that will be consumed by your controller"

@@ -54,6 +54,12 @@ OPDiagram >> findPlugin [
 ]
 
 { #category : 'testing' }
+OPDiagram >> hasEdgeAttachedToEdge [
+
+	^ self allOwnedElements anySatisfy: [ :each | each isEdge and: [ each isAttachedToEdge ] ]
+]
+
+{ #category : 'testing' }
 OPDiagram >> isRendered [
 
 	^ roassalShape isNotNil

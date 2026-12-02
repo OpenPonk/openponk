@@ -57,27 +57,19 @@ OPCommandAffectsModelTest >> testCompositeCommandAffectsModelOnlyIfAnySubcommand
 
 { #category : 'tests' }
 OPCommandAffectsModelTest >> testDiagramCommandsDoNotAffectModel [
-	self
-		deny: OPChangeBoundsCommand new affectsModel
-		description: 'OPChangeBoundsCommand must not affect domain model'.
+
+	self deny: OPChangeBoundsCommand new affectsModel description: 'OPChangeBoundsCommand must not affect domain model'.
 	self
 		deny: OPChangeAnchoredBoundsCommand new affectsModel
 		description: 'OPChangeAnchoredBoundsCommand must not affect domain model'.
-	self
-		deny: OPModifyEdgeWaypointsCommand new affectsModel
-		description: 'OPModifyEdgeWaypointsCommand must not affect domain model'.
+	self deny: OPModifyEdgeWaypointsCommand new affectsModel description: 'OPModifyEdgeWaypointsCommand must not affect domain model'.
+	self deny: OPModifyEdgeAnchorCommand new affectsModel description: 'OPModifyEdgeAnchorCommand must not affect domain model'.
 	self
 		deny: OPChangeDiagramElementStylePropertyCommand new affectsModel
 		description: 'OPChangeDiagramElementStylePropertyCommand must not affect domain model'.
-	self
-		deny: OPHideDiagramElementCommand new affectsModel
-		description: 'OPHideDiagramElementCommand must not affect domain model'.
-	self
-		deny: OPShowDiagramElementCommand new affectsModel
-		description: 'OPShowDiagramElementCommand must not affect domain model'.
-	self
-		deny: OPRenameDiagramCommand new affectsModel
-		description: 'OPRenameDiagramCommand must not affect domain model'
+	self deny: OPHideDiagramElementCommand new affectsModel description: 'OPHideDiagramElementCommand must not affect domain model'.
+	self deny: OPShowDiagramElementCommand new affectsModel description: 'OPShowDiagramElementCommand must not affect domain model'.
+	self deny: OPRenameDiagramCommand new affectsModel description: 'OPRenameDiagramCommand must not affect domain model'
 ]
 
 { #category : 'tests' }

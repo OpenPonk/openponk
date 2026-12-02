@@ -15,6 +15,12 @@ OPModelSerializer class >> exportSubject [
 	^ #model
 ]
 
+{ #category : 'accessing' }
+OPModelSerializer >> exportVersionForModel: aModel [
+
+	^ self class exportVersion
+]
+
 { #category : 'serialize/materialize' }
 OPModelSerializer >> materializeModelFrom: aStream [
 	"materialize aStream into a model instance"

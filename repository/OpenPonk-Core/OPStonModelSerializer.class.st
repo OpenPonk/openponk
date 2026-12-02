@@ -23,6 +23,12 @@ OPStonModelSerializer class >> formatName [
 ]
 
 { #category : 'accessing' }
+OPStonModelSerializer class >> maxImportVersion [
+
+	^ 3
+]
+
+{ #category : 'accessing' }
 OPStonModelSerializer class >> minImportVersion [
 
 	^ 1

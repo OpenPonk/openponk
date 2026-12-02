@@ -13,10 +13,17 @@ Class {
 { #category : 'metadata' }
 OPSerializer class >> exportInfo [
 
+	^ self exportInfoForVersion: self exportVersion
+]
+
+{ #category : 'metadata' }
+OPSerializer class >> exportInfoForVersion: aVersion [
+
 	^ OPExportInfo new
 		  subject: self exportSubject;
-		  version: self exportVersion;
-		  format: self formatName
+		  version: aVersion;
+		  format: self formatName;
+		  yourself
 ]
 
 { #category : 'accessing' }
@@ -47,16 +54,17 @@ OPSerializer class >> fileExtensions [
 OPSerializer class >> forExportInfo: anExportInfo [
 
 	| possibleClasses |
-	possibleClasses := self withAllSubclasses select: [ :each |
-		                   each supportsExportInfo: anExportInfo ].
+	possibleClasses := self withAllSubclasses select: [ :each | each supportsExportInfo: anExportInfo ].
 	possibleClasses ifEmpty: [
-		OPUnsupportedSerializer signal:
-			'This version of OpenPonk does not support given format/version of project file. Try loading the project in latest build' ].
+			OPUnsupportedSerializer signal:
+				'This version of OpenPonk does not support given format/version of project file. Try loading the project in latest build' ].
 	^ (possibleClasses sorted: [ :a :b |
-		   a maxImportVersion = b maxImportVersion
-			   ifTrue: [ a minImportVersion > b minImportVersion ]
-			   ifFalse: [ a maxImportVersion > b maxImportVersion ] ]) first
-		  new
+			   a maxImportVersion = b maxImportVersion
+				   ifTrue: [
+						   a minImportVersion = b minImportVersion
+							   ifTrue: [ a == self ]
+							   ifFalse: [ a minImportVersion > b minImportVersion ] ]
+				   ifFalse: [ a maxImportVersion > b maxImportVersion ] ]) first new
 ]
 
 { #category : 'metadata' }
@@ -85,13 +93,19 @@ OPSerializer class >> minImportVersion [
 ]
 
 { #category : 'metadata' }
+OPSerializer class >> saveExportInfo: anExportInfo to: aDirectory [
+
+	| exportInfoFile |
+	exportInfoFile := aDirectory / anExportInfo class fileName.
+	exportInfoFile
+		ensureDelete;
+		writeStreamDo: [ :stream | (OPJsonWriter on: stream) nextPut: anExportInfo ]
+]
+
+{ #category : 'metadata' }
 OPSerializer class >> saveExportInfoTo: aDirectory [
 
-	| exportInfo exportInfoFile |
-	exportInfo := self exportInfo.
-	exportInfoFile := aDirectory / exportInfo class fileName.
-	exportInfoFile writeStreamDo: [ :s | 
-		(OPJsonWriter on: s) nextPut: exportInfo ]
+	self saveExportInfo: self exportInfo to: aDirectory
 ]
 
 { #category : 'testing' }

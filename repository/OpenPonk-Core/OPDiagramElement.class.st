@@ -240,6 +240,21 @@ OPDiagramElement >> createOwnedElementsWithoutController [
 	
 ]
 
+{ #category : 'testing' }
+OPDiagramElement >> dependsOnDiagramElement: aDiagramElement [
+
+	(aDiagramElement isNil or: [ aDiagramElement exists not ]) ifTrue: [ ^ false ].
+	^ self dependsOnDiagramElement: aDiagramElement visited: IdentitySet new
+]
+
+{ #category : 'testing' }
+OPDiagramElement >> dependsOnDiagramElement: aDiagramElement visited: aVisitedSet [
+
+	(aVisitedSet includes: self) ifTrue: [ ^ false ].
+	aVisitedSet add: self.
+	^ self hasDependencyOn: aDiagramElement visited: aVisitedSet
+]
+
 { #category : 'accessing' }
 OPDiagramElement >> diagramElementOfType: aType withModelElement: anElement ifFound: aFoundBlock [
 
@@ -277,6 +292,12 @@ OPDiagramElement >> fromSton: aStonReader [
 						do: [ each ]) ]) ]
 			ifFalse: [
 				self instVarNamed: (self stonInstVarNameFor: instVarName) asString put: value ] ]
+]
+
+{ #category : 'testing' }
+OPDiagramElement >> hasDependencyOn: aDiagramElement visited: aVisitedSet [
+
+	^ self owningElement == aDiagramElement or: [ self owningElement dependsOnDiagramElement: aDiagramElement visited: aVisitedSet ]
 ]
 
 { #category : 'conditions' }

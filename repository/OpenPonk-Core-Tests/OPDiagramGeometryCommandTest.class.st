@@ -156,6 +156,105 @@ OPDiagramGeometryCommandTest >> testChangeBoundsCommandResizeExecuteAndUndo [
 ]
 
 { #category : 'tests' }
+OPDiagramGeometryCommandTest >> testModifyEdgeAnchorCommandExecuteUndoRedoSourceAndTarget [
+
+	| nodeB nodeC hostEdge sourceAnchoredEdge targetAnchoredEdge sourceCommand targetCommand controlPointsInteraction |
+	nodeB := OPTestBoundNode new
+		         bounds: (OPNodeBounds withPosition: 300 @ 100 extent: 80 @ 50);
+		         renderIn: canvas;
+		         yourself.
+	nodeC := OPTestBoundNode new
+		         bounds: (OPNodeBounds withPosition: 200 @ 240 extent: 80 @ 50);
+		         renderIn: canvas;
+		         yourself.
+	hostEdge := OPTestEdge new
+		            source: node;
+		            target: nodeB;
+		            renderIn: canvas;
+		            yourself.
+
+	sourceAnchoredEdge := OPTestEdge new
+		                      source: hostEdge;
+		                      target: nodeC;
+		                      renderIn: canvas;
+		                      yourself.
+	controlPointsInteraction := sourceAnchoredEdge roassalShape propertyAt: OPRSDraggableControlPoints.
+	controlPointsInteraction showHandles.
+	self assert: sourceAnchoredEdge sourceAnchorBalance identicalTo: nil.
+	self assert: sourceAnchoredEdge sourceEndpointAnchor balance equals: 0.5.
+
+	sourceCommand := OPModifyEdgeAnchorCommand
+		                 edge: sourceAnchoredEdge
+		                 endpoint: #source
+		                 oldBalance: nil
+		                 newBalance: 0.25.
+	self assert: sourceCommand description equals: 'Modify Edge Anchor'.
+	undoManager execute: sourceCommand.
+	self assert: sourceAnchoredEdge sourceAnchorBalance equals: 0.25.
+	self assert: sourceAnchoredEdge sourceEndpointAnchor balance equals: 0.25.
+
+	undoManager undo.
+	self assert: sourceAnchoredEdge sourceAnchorBalance identicalTo: nil.
+	self assert: sourceAnchoredEdge sourceEndpointAnchor balance equals: 0.5.
+
+	undoManager redo.
+	self assert: sourceAnchoredEdge sourceAnchorBalance equals: 0.25.
+	self assert: sourceAnchoredEdge sourceEndpointAnchor balance equals: 0.25.
+
+	targetAnchoredEdge := OPTestEdge new
+		                      source: nodeC;
+		                      target: hostEdge;
+		                      targetAnchorBalance: 0.4;
+		                      renderIn: canvas;
+		                      yourself.
+	targetAnchoredEdge roassalShape properties removeKey: OPRSDraggableControlPoints ifAbsent: [ ].
+	targetCommand := OPModifyEdgeAnchorCommand
+		                 edge: targetAnchoredEdge
+		                 endpoint: #target
+		                 oldBalance: 0.4
+		                 newBalance: 0.8.
+	undoManager execute: targetCommand.
+	self assert: targetAnchoredEdge targetAnchorBalance equals: 0.8.
+	self assert: targetAnchoredEdge targetEndpointAnchor balance equals: 0.8.
+
+	undoManager undo.
+	self assert: targetAnchoredEdge targetAnchorBalance equals: 0.4.
+	self assert: targetAnchoredEdge targetEndpointAnchor balance equals: 0.4.
+
+	undoManager redo.
+	self assert: targetAnchoredEdge targetAnchorBalance equals: 0.8.
+	self assert: targetAnchoredEdge targetEndpointAnchor balance equals: 0.8
+]
+
+{ #category : 'tests' }
+OPDiagramGeometryCommandTest >> testModifyEdgeAnchorCommandUnrenderedAndInvalidEndpoint [
+
+	| unrenderedEdge command |
+	unrenderedEdge := OPTestEdge new
+		                  sourceAnchorBalance: 0.2;
+		                  yourself.
+	command := OPModifyEdgeAnchorCommand
+		           edge: unrenderedEdge
+		           endpoint: #source
+		           oldBalance: 0.2
+		           newBalance: 0.75.
+	undoManager execute: command.
+	self assert: unrenderedEdge sourceAnchorBalance equals: 0.75.
+
+	undoManager undo.
+	self assert: unrenderedEdge sourceAnchorBalance equals: 0.2.
+
+	self
+		should: [
+				OPModifyEdgeAnchorCommand
+					edge: unrenderedEdge
+					endpoint: #invalid
+					oldBalance: 0.2
+					newBalance: 0.5 ]
+		raise: AssertionFailure
+]
+
+{ #category : 'tests' }
 OPDiagramGeometryCommandTest >> testModifyEdgeWaypointsCommandExecuteAndUndo [
 	| edge oldPoints newPoints command |
 	edge := OPEdge new.

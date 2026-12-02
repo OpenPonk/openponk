@@ -36,16 +36,10 @@ OPModifyEdgeAnchorCommand >> affectsModel [
 { #category : 'executing' }
 OPModifyEdgeAnchorCommand >> applyBalance: aBalance [
 
-	| targetLine controlPointsInteraction |
 	endpoint = #source
 		ifTrue: [ edge sourceAnchorBalance: aBalance ]
 		ifFalse: [ edge targetAnchorBalance: aBalance ].
-	edge isRendered ifFalse: [ ^ self ].
-	targetLine := edge roassalShape.
-	controlPointsInteraction := targetLine propertyAt: OPRSDraggableControlPoints ifAbsent: [ nil ].
-	controlPointsInteraction
-		ifNotNil: [ controlPointsInteraction updateDuring: [ edge updateRenderFromSelf ] ]
-		ifNil: [ edge updateRenderFromSelf ]
+	edge updateRenderFromSelf
 ]
 
 { #category : 'accessing' }

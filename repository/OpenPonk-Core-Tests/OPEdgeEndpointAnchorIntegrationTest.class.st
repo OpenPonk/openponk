@@ -149,7 +149,7 @@ OPEdgeEndpointAnchorIntegrationTest >> testCycleDetectionAndSourceTargetAndRende
 		                   source: nodeA;
 		                   target: unrenderedHost;
 		                   yourself.
-	self should: [ unrenderedChild targetRoassalShapeForEdge ] raise: AssertionFailure.
+	self should: [ unrenderedChild targetRoassalShape ] raise: AssertionFailure.
 
 	corruptedEdgeA := OPTestEdge new.
 	corruptedEdgeB := OPTestEdge new.
@@ -162,7 +162,7 @@ OPEdgeEndpointAnchorIntegrationTest >> testCycleDetectionAndSourceTargetAndRende
 		assert: (corruptedEdgeA dependsOnDiagramElement: corruptedEdgeA)
 		description: 'Cycle traversal must detect self-reachability in a cycle'.
 	self deny: (corruptedEdgeA dependsOnDiagramElement: nodeA) description: 'Cycle traversal must terminate on missing element'.
-	self should: [ corruptedEdgeA sourceRoassalShapeForEdge ] raise: AssertionFailure
+	self should: [ corruptedEdgeA sourceRoassalShape ] raise: AssertionFailure
 ]
 
 { #category : 'tests' }
@@ -247,11 +247,11 @@ OPEdgeEndpointAnchorIntegrationTest >> testGeometryMementoAndUpdateFromRenderAnd
 	self assert: sourceChildEdge targetAnchorBalance identicalTo: nil.
 
 	sourceAnchorBefore := sourceChildEdge sourceEndpointAnchor.
-	sourceChildEdge sourceRoassalShapeForEdge.
+	sourceChildEdge sourceRoassalShape.
 	self deny: sourceChildEdge sourceEndpointAnchor identicalTo: sourceAnchorBefore.
 
 	targetAnchorBefore := targetChildEdge targetEndpointAnchor.
-	targetChildEdge targetRoassalShapeForEdge.
+	targetChildEdge targetRoassalShape.
 	self deny: targetChildEdge targetEndpointAnchor identicalTo: targetAnchorBefore.
 	self assert: self anchorShapesOnCanvas size equals: 2
 ]

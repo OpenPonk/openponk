@@ -110,45 +110,6 @@ OPRSEdgeEndpointAnchorTest >> testAnchorShapeIsExcludedFromSelectionHitTestingAn
 ]
 
 { #category : 'tests' }
-OPRSEdgeEndpointAnchorTest >> testCycleDetectionAndRecursiveUpdateGuard [
-
-	| nodeC anchor1 edge2 anchor2 edge3 anchor3 cyclicAnchor unrelatedLine |
-	nodeC := RSBox new
-		         extent: 20 @ 20;
-		         translateTo: 100 @ 100;
-		         yourself.
-	canvas add: nodeC.
-
-	anchor1 := OPRSEdgeEndpointAnchor on: hostLine balance: 0.5.
-	edge2 := self newPolylineFrom: anchor1 anchorShape to: nodeC.
-	anchor2 := OPRSEdgeEndpointAnchor on: edge2 balance: 0.5.
-	edge3 := self newPolylineFrom: anchor2 anchorShape to: targetBox.
-	anchor3 := OPRSEdgeEndpointAnchor on: edge3 balance: 0.5.
-	unrelatedLine := self newPolylineFrom: sourceBox to: nodeC.
-
-	self assert: (anchor1 dependsOnLine: hostLine) description: 'Anchor must detect direct dependency on its own host line'.
-	self assert: (anchor2 dependsOnLine: hostLine) description: 'Anchor must detect 2-hop dependency on ancestor host line'.
-	self assert: (anchor3 dependsOnLine: hostLine) description: 'Anchor must detect 3-hop dependency on ancestor host line'.
-	self deny: (anchor1 dependsOnLine: edge2) description: 'Host line anchor must not depend on downstream child line'.
-	self deny: (anchor1 dependsOnLine: edge3) description: 'Host line anchor must not depend on downstream grandchild line'.
-	self deny: (OPRSEdgeEndpointAnchor line: nil dependsOnLine: hostLine) description: 'Nil line must report no cycle dependency'.
-	self
-		deny: (OPRSEdgeEndpointAnchor line: hostLine dependsOnLine: nil)
-		description: 'Nil target line must report no cycle dependency'.
-
-	"Forcibly wire a cycle at the Roassal level and confirm cycle search and re-entrant updatePosition terminate cleanly"
-	cyclicAnchor := OPRSEdgeEndpointAnchor on: edge2 balance: 0.5.
-	hostLine from: cyclicAnchor anchorShape.
-	self assert: (anchor1 dependsOnLine: edge2) description: 'Cycle check must terminate and detect forced cycle'.
-	self
-		deny: (anchor1 dependsOnLine: unrelatedLine)
-		description: 'Cycle check must terminate on a cycle when target line is not part of it'.
-	"Move nodeC so cyclicAnchor moves, updating hostLine and re-entering anchor1 updatePosition"
-	nodeC translateTo: 140 @ 140.
-	self assert: anchor1 anchorShape isInACanvas description: 'Cyclic update guard must terminate without removing anchor'
-]
-
-{ #category : 'tests' }
 OPRSEdgeEndpointAnchorTest >> testDeferredCanvasAttachmentPositionsAnchorWithoutInflatingBounds [
 
 	| detachedSource detachedTarget detachedLine anchor boundsBefore boundsAfter |
@@ -325,6 +286,26 @@ OPRSEdgeEndpointAnchorTest >> testNodeToEdgeUpdatesOnHostNodeMoveResizeAndWaypoi
 	targetBox updateConnectedLines.
 	self assert: anchor anchorShape position equals: 110.0 @ 0.0.
 	self assert: childLine controlPoints last equals: 110.0 @ 0.0
+]
+
+{ #category : 'tests' }
+OPRSEdgeEndpointAnchorTest >> testRecursiveUpdateGuardOnForcedCycle [
+
+	| nodeC anchor1 edge2 cyclicAnchor |
+	nodeC := RSBox new
+		         extent: 20 @ 20;
+		         translateTo: 100 @ 100;
+		         yourself.
+	canvas add: nodeC.
+
+	anchor1 := OPRSEdgeEndpointAnchor on: hostLine balance: 0.5.
+	edge2 := self newPolylineFrom: anchor1 anchorShape to: nodeC.
+	cyclicAnchor := OPRSEdgeEndpointAnchor on: edge2 balance: 0.5.
+	hostLine from: cyclicAnchor anchorShape.
+
+	"Move nodeC so cyclicAnchor moves, updating hostLine and re-entering anchor1 updatePosition"
+	nodeC translateTo: 140 @ 140.
+	self assert: anchor1 anchorShape isInACanvas description: 'Cyclic update guard must terminate without removing anchor'
 ]
 
 { #category : 'tests' }

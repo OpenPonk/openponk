@@ -16,36 +16,6 @@ Class {
 	#tag : 'AnchorConstraint'
 }
 
-{ #category : 'testing' }
-OPRSEdgeEndpointAnchor class >> hostLinesOf: aLine [
-
-	| hostLines |
-	hostLines := OrderedCollection new.
-	{
-		aLine from.
-		aLine to } do: [ :endpoint |
-			(endpoint isNotNil and: [ endpoint isPoint not ]) ifTrue: [
-				endpoint propertyAt: self ifPresent: [ :anchor | anchor hostLine ifNotNil: [ :parentLine | hostLines add: parentLine ] ] ] ].
-	^ hostLines
-]
-
-{ #category : 'testing' }
-OPRSEdgeEndpointAnchor class >> line: aLine dependsOnLine: aTargetLine [
-
-	| visited queue |
-	(aLine isNil or: [ aTargetLine isNil ]) ifTrue: [ ^ false ].
-	visited := IdentitySet new.
-	queue := OrderedCollection with: aLine.
-	[ queue isNotEmpty ] whileTrue: [
-			| current |
-			current := queue removeFirst.
-			current == aTargetLine ifTrue: [ ^ true ].
-			(visited includes: current) ifFalse: [
-					visited add: current.
-					queue addAll: (self hostLinesOf: current) ] ].
-	^ false
-]
-
 { #category : 'instance creation' }
 OPRSEdgeEndpointAnchor class >> on: aHostLine [
 
@@ -114,12 +84,6 @@ OPRSEdgeEndpointAnchor >> computeAnchorPoint [
 		   line: hostLine;
 		   positionReference: (OPRSAnchorConstraintBalanceReference balance: balance);
 		   yourself) anchorPoint
-]
-
-{ #category : 'testing' }
-OPRSEdgeEndpointAnchor >> dependsOnLine: aLine [
-
-	^ self class line: hostLine dependsOnLine: aLine
 ]
 
 { #category : 'accessing' }

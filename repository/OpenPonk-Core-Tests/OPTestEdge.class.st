@@ -16,7 +16,7 @@ OPTestEdge >> renderBasicShape [
 	^ OPRSPolyline new
 		  withBorderAttachPoint;
 		  controlPointsController: OPRSDraggableCPController new;
-		  from: self sourceRoassalShapeForEdge;
-		  to: self targetRoassalShapeForEdge;
+		  from: self sourceRoassalShape;
+		  to: self targetRoassalShape;
 		  yourself
 ]

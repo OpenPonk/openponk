@@ -31,16 +31,9 @@ OPModifyEdgeWaypointsCommand >> affectsModel [
 
 { #category : 'executing' }
 OPModifyEdgeWaypointsCommand >> applyWaypoints: aCollection [
-	| targetLine controlPointsInteraction |
+
 	edge waypoints: aCollection copy.
-	edge isRendered ifFalse: [ ^ self ].
-	targetLine := edge roassalShape.
-	controlPointsInteraction := targetLine
-		propertyAt: OPRSDraggableControlPoints
-		ifAbsent: [ nil ].
-	controlPointsInteraction
-		ifNotNil: [ controlPointsInteraction updateDuring: [ edge updateRenderFromSelf ] ]
-		ifNil: [ edge updateRenderFromSelf ]
+	edge updateRenderFromSelf
 ]
 
 { #category : 'accessing' }

@@ -205,7 +205,7 @@ OPEdge >> sourceEndpointAnchor [
 ]
 
 { #category : 'rendering' }
-OPEdge >> sourceRoassalShapeForEdge [
+OPEdge >> sourceRoassalShape [
 
 	sourceEndpointAnchor ifNotNil: [ :existingAnchor |
 			sourceEndpointAnchor := nil.
@@ -252,7 +252,7 @@ OPEdge >> targetEndpointAnchor [
 ]
 
 { #category : 'rendering' }
-OPEdge >> targetRoassalShapeForEdge [
+OPEdge >> targetRoassalShape [
 
 	targetEndpointAnchor ifNotNil: [ :existingAnchor |
 			targetEndpointAnchor := nil.
@@ -260,6 +260,20 @@ OPEdge >> targetRoassalShapeForEdge [
 	self target isEdge ifFalse: [ ^ self target roassalShape ].
 	targetEndpointAnchor := self createEndpointAnchorOn: self target balance: targetAnchorBalance.
 	^ targetEndpointAnchor anchorShape
+]
+
+{ #category : 'rendering' }
+OPEdge >> updateEdgeShapeFromSelf [
+
+	sourceEndpointAnchor ifNotNil: [ :anchor | anchor balance: (sourceAnchorBalance ifNil: [ 0.5 ]) ].
+	targetEndpointAnchor ifNotNil: [ :anchor | anchor balance: (targetAnchorBalance ifNil: [ 0.5 ]) ].
+	waypoints ifNotNil: [
+			roassalShape innerControlPoints: self innerWaypoints.
+			roassalShape to announce: (RSPositionChangedEvent new
+					 oldPosition: roassalShape to position;
+					 newPosition: roassalShape to position;
+					 yourself).
+			roassalShape update ]
 ]
 
 { #category : 'rendering' }
@@ -275,15 +289,9 @@ OPEdge >> updateFromRender [
 OPEdge >> updateRenderFromSelf [
 
 	self isRendered ifFalse: [ ^ self ].
-	sourceEndpointAnchor ifNotNil: [ :anchor | anchor balance: (sourceAnchorBalance ifNil: [ 0.5 ]) ].
-	targetEndpointAnchor ifNotNil: [ :anchor | anchor balance: (targetAnchorBalance ifNil: [ 0.5 ]) ].
-	waypoints ifNotNil: [
-			roassalShape innerControlPoints: self innerWaypoints.
-			roassalShape to announce: (RSPositionChangedEvent new
-					 oldPosition: roassalShape to position;
-					 newPosition: roassalShape to position;
-					 yourself).
-			roassalShape update ].
+	(roassalShape propertyAt: OPRSDraggableControlPoints ifAbsent: [ nil ])
+		ifNotNil: [ :controlPointsInteraction | controlPointsInteraction updateDuring: [ self updateEdgeShapeFromSelf ] ]
+		ifNil: [ self updateEdgeShapeFromSelf ].
 	super updateRenderFromSelf
 ]
 

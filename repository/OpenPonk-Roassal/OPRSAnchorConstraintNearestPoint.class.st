@@ -64,6 +64,12 @@ OPRSAnchorConstraintNearestPoint >> lineLength: anObject [
 ]
 
 { #category : 'accessing' }
+OPRSAnchorConstraintNearestPoint >> point [
+
+	^ point
+]
+
+{ #category : 'accessing' }
 OPRSAnchorConstraintNearestPoint >> point: anObject [
 
 	point := anObject

@@ -10,12 +10,34 @@ Class {
 		'midpointHandles',
 		'isActive',
 		'line',
-		'canvas'
+		'canvas',
+		'anchorHandles'
 	],
 	#category : 'OpenPonk-Roassal-Polyline',
 	#package : 'OpenPonk-Roassal',
 	#tag : 'Polyline'
 }
+
+{ #category : 'accessing' }
+OPRSDraggableControlPoints >> anchorHandles [
+
+	^ anchorHandles
+]
+
+{ #category : 'events' }
+OPRSDraggableControlPoints >> announceAnchorChangedFor: aLine endpoint: anEndpointSymbol oldBalance: anOldBalance newBalance: aNewBalance [
+
+	| event targetCanvas |
+	anOldBalance = aNewBalance ifTrue: [ ^ self ].
+	event := OPRSEdgeAnchorChangedEvent new
+		         line: aLine;
+		         endpoint: anEndpointSymbol;
+		         oldBalance: anOldBalance;
+		         newBalance: aNewBalance;
+		         yourself.
+	targetCanvas := aLine canvas.
+	targetCanvas ifNotNil: [ :c | c announce: event ]
+]
 
 { #category : 'events' }
 OPRSDraggableControlPoints >> announceWaypointsChangedFor: aLine old: oldWaypoints new: newWaypoints [
@@ -70,9 +92,11 @@ OPRSDraggableControlPoints >> handles [
 
 { #category : 'initialization' }
 OPRSDraggableControlPoints >> initialize [
+
 	super initialize.
 	handles := OrderedCollection new.
 	midpointHandles := OrderedCollection new.
+	anchorHandles := OrderedCollection new.
 	isActive := false
 ]
 
@@ -139,14 +163,31 @@ OPRSDraggableControlPoints >> remove [
 
 { #category : 'actions' }
 OPRSDraggableControlPoints >> removeHandles [
-	isActive
-		ifFalse: [ ^ self ].
+
+	isActive ifFalse: [ ^ self ].
 	handles do: #remove.
 	handles := OrderedCollection new.
 	midpointHandles do: #remove.
 	midpointHandles := OrderedCollection new.
+	self anchorHandles do: #remove.
+	anchorHandles := OrderedCollection new.
 	line signalUpdate.
 	isActive := false
+]
+
+{ #category : 'actions' }
+OPRSDraggableControlPoints >> showAnchorHandles [
+
+	line from propertyAt: OPRSEdgeEndpointAnchor ifPresent: [ :sourceAnchor |
+			self anchorHandles add: (OPRSEdgeEndpointAnchorHandle new
+					 on: line endpoint: #source anchor: sourceAnchor;
+					 render;
+					 yourself) ].
+	line to propertyAt: OPRSEdgeEndpointAnchor ifPresent: [ :targetAnchor |
+			self anchorHandles add: (OPRSEdgeEndpointAnchorHandle new
+					 on: line endpoint: #target anchor: targetAnchor;
+					 render;
+					 yourself) ]
 ]
 
 { #category : 'actions' }
@@ -154,11 +195,12 @@ OPRSDraggableControlPoints >> showHandles [
 
 	isActive ifTrue: [ ^ self ].
 	line innerControlPoints withIndexDo: [ :each :index |
-		handles add: (OPRSDraggableControlPointHandle new
-				 on: line atControlPoint: index + 1;
-				 render;
-				 yourself) ].
+			handles add: (OPRSDraggableControlPointHandle new
+					 on: line atControlPoint: index + 1;
+					 render;
+					 yourself) ].
 	self showMidpointHandles.
+	self showAnchorHandles.
 	line signalUpdate.
 	isActive := true
 ]

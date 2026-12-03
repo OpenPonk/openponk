@@ -125,6 +125,136 @@ OPRSSelectionDraggableTest >> testDragSnappingAlignmentLinesAndComparisonsLimit 
 ]
 
 { #category : 'tests' }
+OPRSSelectionDraggableTest >> testDraggingClusterWithBentEdgeAttachedToEdgeTranslatesChildWaypoints [
+
+	| nodeA nodeB nodeC nodeD hostLine anchor1 childLine anchor2 grandchildLine announcedEvents |
+	nodeA := RSBox new
+		         extent: 20 @ 20;
+		         translateTo: 0 @ 0;
+		         yourself.
+	nodeB := RSBox new
+		         extent: 20 @ 20;
+		         translateTo: 200 @ 0;
+		         yourself.
+	nodeC := RSBox new
+		         extent: 20 @ 20;
+		         translateTo: 100 @ 140;
+		         yourself.
+	nodeD := RSBox new
+		         extent: 20 @ 20;
+		         translateTo: 260 @ 140;
+		         yourself.
+	{
+		nodeA.
+		nodeB.
+		nodeC.
+		nodeD } do: [ :each |
+			canvas add: each.
+			each @ OPRSSelectionDraggable thatDoesNotDragAnyInnerShapes ].
+
+	hostLine := OPRSPolyline new
+		            withBorderAttachPoint;
+		            controlPointsController: OPRSDraggableCPController new;
+		            from: nodeA;
+		            to: nodeB;
+		            controlPoints: {
+				            (10 @ 0).
+				            (100 @ 20).
+				            (190 @ 0) };
+		            yourself.
+	canvas add: hostLine.
+	hostLine update.
+
+	anchor1 := OPRSEdgeEndpointAnchor on: hostLine balance: 0.5.
+	childLine := OPRSPolyline new
+		             withBorderAttachPoint;
+		             controlPointsController: OPRSDraggableCPController new;
+		             from: nodeC;
+		             to: anchor1 anchorShape;
+		             controlPoints: {
+				             (100 @ 130).
+				             (130 @ 80).
+				             anchor1 anchorShape position };
+		             yourself.
+	canvas add: childLine.
+	childLine update.
+
+	anchor2 := OPRSEdgeEndpointAnchor on: childLine balance: 0.5.
+	grandchildLine := OPRSPolyline new
+		                  withBorderAttachPoint;
+		                  controlPointsController: OPRSDraggableCPController new;
+		                  from: nodeD;
+		                  to: anchor2 anchorShape;
+		                  controlPoints: {
+				                  (250 @ 140).
+				                  (200 @ 110).
+				                  anchor2 anchorShape position };
+		                  yourself.
+	canvas add: grandchildLine.
+	grandchildLine update.
+
+	announcedEvents := OrderedCollection new.
+	canvas when: OPRSElementsDraggedEvent do: [ :evt | announcedEvents add: evt ] for: self.
+
+	"Dragging the entire cluster [nodeA, nodeB, nodeC, nodeD] must rigidly translate host, child, and grandchild waypoints"
+	canvas propertyAt: #selectedShapes put: {
+			nodeA.
+			nodeB.
+			nodeC.
+			nodeD }.
+	nodeA announce: (RSMouseDragStart new
+			 shape: nodeA;
+			 canvas: canvas;
+			 position: nodeA position;
+			 yourself).
+	nodeA announce: (RSMouseDragging new
+			 shape: nodeA;
+			 canvas: canvas;
+			 step: 40 @ 25;
+			 optionKeyPressed: true;
+			 yourself).
+	nodeA announce: (RSMouseDragEnd new
+			 shape: nodeA;
+			 canvas: canvas;
+			 position: nodeA position;
+			 yourself).
+
+	self assert: hostLine innerControlPoints equals: { (140 @ 45) }.
+	self assert: childLine innerControlPoints equals: { (170 @ 105) }.
+	self assert: grandchildLine innerControlPoints equals: { (240 @ 135) }.
+	self assert: announcedEvents size equals: 1.
+	self assertCollection: announcedEvents first lines hasSameElements: {
+			hostLine.
+			childLine.
+			grandchildLine }.
+
+	"Dragging only [nodeA, nodeB] (with nodeC unselected) must translate hostLine but leave childLine inner waypoints unshifted"
+	canvas propertyAt: #selectedShapes put: {
+			nodeA.
+			nodeB }.
+	nodeA announce: (RSMouseDragStart new
+			 shape: nodeA;
+			 canvas: canvas;
+			 position: nodeA position;
+			 yourself).
+	nodeA announce: (RSMouseDragging new
+			 shape: nodeA;
+			 canvas: canvas;
+			 step: 10 @ 0;
+			 optionKeyPressed: true;
+			 yourself).
+	nodeA announce: (RSMouseDragEnd new
+			 shape: nodeA;
+			 canvas: canvas;
+			 position: nodeA position;
+			 yourself).
+
+	self assert: hostLine innerControlPoints equals: { (150 @ 45) }.
+	self assert: childLine innerControlPoints equals: { (170 @ 105) }.
+	self assertCollection: announcedEvents last lines hasSameElements: { hostLine }
+]
+
+{ #category : 'tests' }
 OPRSSelectionDraggableTest >> testDraggingSelectedContainerDragsInnerShapesOfAllSelectedContainers [
 	| dragInteraction draggedNodes |
 	canvas propertyAt: #selectedShapes put: { containerShape1 . containerShape2 }.

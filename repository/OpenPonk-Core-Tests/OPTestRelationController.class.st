@@ -19,3 +19,16 @@ OPTestRelationController class >> diagramElementClass [
 OPTestRelationController class >> viewModelClass [
 	^ OPTestRelationViewModel
 ]
+
+{ #category : 'connecting' }
+OPTestRelationController >> canBeSourceFor: aController [
+
+	^ aController modelClass = OPTestRelationModel
+]
+
+{ #category : 'connecting' }
+OPTestRelationController >> canBeTargetFor: aController [
+
+	^ aController modelClass = OPTestRelationModel and: [
+		  aController source isNil or: [ aController source diagramElement ~= self diagramElement ] ]
+]

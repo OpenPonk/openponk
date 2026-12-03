@@ -9,7 +9,9 @@ Class {
 		'sourceDiagramElement',
 		'sourceModel',
 		'targetDiagramElement',
-		'targetModel'
+		'targetModel',
+		'sourceAnchorBalance',
+		'targetAnchorBalance'
 	],
 	#category : 'OpenPonk-Core-UndoRedo',
 	#package : 'OpenPonk-Core',
@@ -49,10 +51,11 @@ OPCreateEdgeCommand >> completeFirstExecution [
 
 { #category : 'executing' }
 OPCreateEdgeCommand >> prepareControllerBeforeCreation [
-	controller source ifNil: [
-		controller source: (diagramController controllerForModel: sourceModel) ].
-	controller target ifNil: [
-		controller target: (diagramController controllerForModel: targetModel) ]
+
+	controller source ifNil: [ controller source: (diagramController controllerForModel: sourceModel) ].
+	controller target ifNil: [ controller target: (diagramController controllerForModel: targetModel) ].
+	sourceAnchorBalance ifNotNil: [ controller sourceAnchorBalance: sourceAnchorBalance ].
+	targetAnchorBalance ifNotNil: [ controller targetAnchorBalance: targetAnchorBalance ]
 ]
 
 { #category : 'executing' }
@@ -68,6 +71,12 @@ OPCreateEdgeCommand >> redoDomainModel [
 ]
 
 { #category : 'accessing' }
+OPCreateEdgeCommand >> sourceAnchorBalance: aNumberOrNil [
+
+	sourceAnchorBalance := aNumberOrNil
+]
+
+{ #category : 'accessing' }
 OPCreateEdgeCommand >> sourceDiagramElement: aDiagramElement [
 	sourceDiagramElement := aDiagramElement
 ]
@@ -75,6 +84,12 @@ OPCreateEdgeCommand >> sourceDiagramElement: aDiagramElement [
 { #category : 'accessing' }
 OPCreateEdgeCommand >> sourceModel: aModel [
 	sourceModel := aModel
+]
+
+{ #category : 'accessing' }
+OPCreateEdgeCommand >> targetAnchorBalance: aNumberOrNil [
+
+	targetAnchorBalance := aNumberOrNil
 ]
 
 { #category : 'accessing' }

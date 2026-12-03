@@ -82,6 +82,47 @@ OPEdgeEndpointAnchorIntegrationTest >> tearDown [
 ]
 
 { #category : 'tests' }
+OPEdgeEndpointAnchorIntegrationTest >> testClickPositionCreationSetsInitialBalancesAndPreservesAcrossUndoRedo [
+
+	| nodeA nodeB nodeC hostController newController createdEdge secondController secondEdge undoManager |
+	nodeA := self addEntityNamed: 'A' at: 0 @ 0.
+	nodeB := self addEntityNamed: 'B' at: 200 @ 0.
+	nodeC := self addEntityNamed: 'C' at: 100 @ 120.
+	hostController := self addRelationFrom: nodeA model to: nodeB model.
+	"Host edge runs from 25@0 to 175@0 (length 150); x = 62.5 is balance 0.25, x = 137.5 is balance 0.75"
+	undoManager := projectController undoManager.
+
+	"Node -> Edge created with click position on host edge"
+	newController := OPTestRelationController new.
+	nodeC addAsSourceFor: newController onPosition: 100 @ 120.
+	hostController addAsTargetFor: newController onPosition: 62.5 @ 0.
+	createdEdge := newController diagramElement.
+	self assert: createdEdge sourceAnchorBalance identicalTo: nil.
+	self assert: createdEdge targetAnchorBalance closeTo: 0.25.
+	self assert: createdEdge targetEndpointAnchor balance closeTo: 0.25.
+
+	undoManager undo.
+	self deny: createdEdge isRendered description: 'Undoing creation must remove edge render'.
+	undoManager redo.
+	self assert: createdEdge isRendered description: 'Redoing creation must re-render edge'.
+	self assert: createdEdge targetAnchorBalance closeTo: 0.25.
+	self assert: createdEdge targetEndpointAnchor balance closeTo: 0.25.
+
+	"Edge -> Edge created with click positions on both host edges"
+	secondController := OPTestRelationController new.
+	hostController addAsSourceFor: secondController onPosition: 137.5 @ 0.
+	createdEdge roassalShape update.
+	(diagramController controllerForModel: createdEdge modelElement)
+		addAsTargetFor: secondController
+		onPosition: createdEdge roassalShape controlPoints first.
+	secondEdge := secondController diagramElement.
+	self assert: secondEdge sourceAnchorBalance closeTo: 0.75.
+	self assert: secondEdge sourceEndpointAnchor balance closeTo: 0.75.
+	self assert: secondEdge targetAnchorBalance closeTo: 0.0.
+	self assert: secondEdge targetEndpointAnchor balance closeTo: 0.0
+]
+
+{ #category : 'tests' }
 OPEdgeEndpointAnchorIntegrationTest >> testCycleDetectionAndSourceTargetAndRenderGuards [
 
 	| nodeA nodeB childNode grandchildNode edgeOne edgeTwo edgeThree edgeLabel unrenderedHost unrenderedChild corruptedEdgeA corruptedEdgeB |
@@ -163,6 +204,90 @@ OPEdgeEndpointAnchorIntegrationTest >> testCycleDetectionAndSourceTargetAndRende
 		description: 'Cycle traversal must detect self-reachability in a cycle'.
 	self deny: (corruptedEdgeA dependsOnDiagramElement: nodeA) description: 'Cycle traversal must terminate on missing element'.
 	self should: [ corruptedEdgeA sourceRoassalShape ] raise: AssertionFailure
+]
+
+{ #category : 'tests' }
+OPEdgeEndpointAnchorIntegrationTest >> testDiagramControllerHandlesEdgeAnchorChangedEventWithUndoRedoAndGuards [
+
+	| nodeA nodeB nodeC hostController childController childEdge undoManager unregisteredLine modelClearedLine |
+	nodeA := self addEntityNamed: 'A' at: 0 @ 0.
+	nodeB := self addEntityNamed: 'B' at: 200 @ 0.
+	nodeC := self addEntityNamed: 'C' at: 100 @ 120.
+	hostController := self addRelationFrom: nodeA model to: nodeB model.
+	childController := self addRelationFrom: nodeC model to: hostController model.
+	childEdge := childController diagramElement.
+	undoManager := projectController undoManager.
+
+	"Guards: nil line, unregistered line, non-edge shape, and unchanged balance are ignored"
+	unregisteredLine := RSLine new.
+	canvas announce: (OPRSEdgeAnchorChangedEvent new
+			 line: nil;
+			 endpoint: #target;
+			 oldBalance: 0.5;
+			 newBalance: 0.25;
+			 yourself).
+	canvas announce: (OPRSEdgeAnchorChangedEvent new
+			 line: unregisteredLine;
+			 endpoint: #target;
+			 oldBalance: 0.5;
+			 newBalance: 0.25;
+			 yourself).
+	canvas announce: (OPRSEdgeAnchorChangedEvent new
+			 line: nodeA roassalShape;
+			 endpoint: #target;
+			 oldBalance: 0.5;
+			 newBalance: 0.25;
+			 yourself).
+	canvas announce: (OPRSEdgeAnchorChangedEvent new
+			 line: childEdge roassalShape;
+			 endpoint: #target;
+			 oldBalance: 0.5;
+			 newBalance: 0.5;
+			 yourself).
+	self deny: undoManager canUndo description: 'Guarded anchor change events must not record undo commands'.
+
+	"Valid anchor change via line model and via controllerForRoassalShape fallback"
+	canvas announce: (OPRSEdgeAnchorChangedEvent new
+			 line: childEdge roassalShape;
+			 endpoint: #target;
+			 oldBalance: 0.5;
+			 newBalance: 0.25;
+			 yourself).
+	self assert: childEdge targetAnchorBalance closeTo: 0.25.
+	self assert: childEdge targetEndpointAnchor balance closeTo: 0.25.
+	self assert: undoManager canUndo description: 'Anchor change event must record an undoable command'.
+
+	modelClearedLine := childEdge roassalShape.
+	modelClearedLine model: nil.
+	[
+		canvas announce: (OPRSEdgeAnchorChangedEvent new
+				 line: modelClearedLine;
+				 endpoint: #target;
+				 oldBalance: 0.25;
+				 newBalance: 0.75;
+				 yourself) ] ensure: [ modelClearedLine model: childEdge ].
+	self assert: childEdge targetAnchorBalance closeTo: 0.75.
+
+	"Undo/Redo reentrancy guard ignores events while undo/redo is executing"
+	undoManager instVarNamed: #isExecutingUndoRedo put: true.
+	[
+		canvas announce: (OPRSEdgeAnchorChangedEvent new
+				 line: childEdge roassalShape;
+				 endpoint: #target;
+				 oldBalance: 0.75;
+				 newBalance: 0.1;
+				 yourself) ] ensure: [ undoManager instVarNamed: #isExecutingUndoRedo put: false ].
+	self assert: childEdge targetAnchorBalance closeTo: 0.75.
+
+	undoManager undo.
+	self assert: childEdge targetAnchorBalance closeTo: 0.25.
+	undoManager undo.
+	self assert: childEdge targetAnchorBalance closeTo: 0.5.
+	self assert: childEdge targetEndpointAnchor balance closeTo: 0.5.
+
+	undoManager redo.
+	self assert: childEdge targetAnchorBalance closeTo: 0.25.
+	self assert: childEdge targetEndpointAnchor balance closeTo: 0.25
 ]
 
 { #category : 'tests' }

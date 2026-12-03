@@ -84,6 +84,125 @@ OPPaletteToolsTest >> testConnectionCreationToolDenyFeedbackGuardsAndCancelBefor
 ]
 
 { #category : 'tests' }
+OPPaletteToolsTest >> testConnectionCreationToolOnEdgeSetsClickBalancesAndPreviewAnchor [
+
+	| nodeAModel nodeBModel nodeCModel hostModel nodeACtrl nodeBCtrl nodeCCtrl hostCtrl hostEdge bentLine firstQuarterPoint expectedFirstBalance connTool targetPlaceholder previewEdge previewStartPos createdEdge edgeLabel labelClickPoint expectedLabelBalance secondCreatedEdge defaultPreviewPos |
+	nodeAModel := OPTestEntityModel new.
+	nodeBModel := OPTestEntityModel new.
+	nodeCModel := OPTestEntityModel new.
+	container
+		add: nodeAModel;
+		add: nodeBModel;
+		add: nodeCModel.
+	nodeACtrl := diagramController showInDiagramModel: nodeAModel.
+	nodeBCtrl := diagramController showInDiagramModel: nodeBModel.
+	nodeCCtrl := diagramController showInDiagramModel: nodeCModel.
+	nodeACtrl diagramElement
+		bounds: (OPNodeBounds withPosition: 0 @ 0 extent: 50 @ 50);
+		updateRenderFromSelf.
+	nodeBCtrl diagramElement
+		bounds: (OPNodeBounds withPosition: 200 @ 0 extent: 50 @ 50);
+		updateRenderFromSelf.
+	nodeCCtrl diagramElement
+		bounds: (OPNodeBounds withPosition: 100 @ 140 extent: 50 @ 50);
+		updateRenderFromSelf.
+
+	hostModel := OPTestRelationModel new
+		             source: nodeAModel;
+		             target: nodeBModel;
+		             yourself.
+	container add: hostModel.
+	hostCtrl := diagramController showInDiagramModel: hostModel.
+	hostEdge := hostCtrl diagramElement.
+	hostEdge
+		waypoints: {
+				(25 @ 0).
+				(100 @ 60).
+				(175 @ 0) };
+		updateRenderFromSelf.
+	bentLine := hostEdge roassalShape.
+	bentLine update.
+	firstQuarterPoint := OPRSEdgeEndpointAnchor pointOn: bentLine atBalance: 0.25.
+	expectedFirstBalance := OPRSEdgeEndpointAnchor balanceForPoint: firstQuarterPoint on: bentLine.
+
+	"1. Selecting bent host edge as source with click position anchors preview at clicked point and cleans up on deselect"
+	connTool := OPConnectionCreationTool new
+		            palette: palette;
+		            factory: [ OPTestRelationController new ];
+		            yourself.
+	palette selectTool: connTool.
+	connTool selectedControllers: { hostCtrl } onPosition: firstQuarterPoint.
+	targetPlaceholder := connTool instVarNamed: #edgeCreationTargetController.
+	previewEdge := (targetPlaceholder instVarNamed: #edgeController) diagramElement.
+	previewStartPos := targetPlaceholder diagramElement roassalShape position.
+	self assert: previewStartPos x closeTo: firstQuarterPoint x.
+	self assert: previewStartPos y closeTo: firstQuarterPoint y.
+	self assert: previewEdge sourceEndpointAnchor balance closeTo: expectedFirstBalance.
+
+	connTool deselect.
+	self assert: (testCanvas shapes count: [ :each | each hasProperty: OPRSEdgeEndpointAnchor ]) equals: 0.
+
+	"1b. Selecting bent host edge without click position defaults preview anchor to midpoint (0.5)"
+	connTool := OPConnectionCreationTool new
+		            palette: palette;
+		            factory: [ OPTestRelationController new ];
+		            yourself.
+	palette selectTool: connTool.
+	connTool selectedControllers: { hostCtrl }.
+	targetPlaceholder := connTool instVarNamed: #edgeCreationTargetController.
+	defaultPreviewPos := OPRSEdgeEndpointAnchor pointOn: bentLine atBalance: 0.5.
+	self assert: targetPlaceholder diagramElement roassalShape position x closeTo: defaultPreviewPos x.
+	self assert: targetPlaceholder diagramElement roassalShape position y closeTo: defaultPreviewPos y.
+	connTool deselect.
+
+	"2. Completing Edge -> Node creation preserves clicked source balance"
+	createdEdge := nil.
+	connTool := OPConnectionCreationTool new
+		            palette: palette;
+		            factory: [ OPTestRelationController new ];
+		            whenCreated: [ :ctrl | createdEdge := ctrl diagramElement ];
+		            yourself.
+	palette selectTool: connTool.
+	connTool selectedControllers: { hostCtrl } onPosition: firstQuarterPoint.
+	connTool selectedControllers: { nodeCCtrl } onPosition: 100 @ 140.
+	self assert: createdEdge sourceAnchorBalance closeTo: expectedFirstBalance.
+	self assert: createdEdge targetAnchorBalance identicalTo: nil.
+	self assert: createdEdge sourceEndpointAnchor balance closeTo: expectedFirstBalance.
+
+	"3. Hovering and clicking an OPEdgeLabel resolves to the host edge and sets target balance from click position"
+	edgeLabel := OPTestEdgeLabel in: hostEdge.
+	edgeLabel renderIn: testCanvas.
+	labelClickPoint := edgeLabel roassalShape position copy.
+	expectedLabelBalance := OPRSEdgeEndpointAnchor balanceForPoint: labelClickPoint on: bentLine.
+
+	secondCreatedEdge := nil.
+	connTool := OPConnectionCreationTool new
+		            palette: palette;
+		            factory: [ OPTestRelationController new ];
+		            whenCreated: [ :ctrl | secondCreatedEdge := ctrl diagramElement ];
+		            yourself.
+	palette selectTool: connTool.
+	diagramController editor instVarNamed: #palette put: palette.
+	connTool selectedControllers: { nodeCCtrl } onPosition: 100 @ 140.
+
+	edgeLabel roassalShape announce: (RSMouseEnter new
+			 shape: edgeLabel roassalShape;
+			 position: labelClickPoint;
+			 canvas: testCanvas;
+			 yourself).
+	self assert: (connTool instVarNamed: #feedback) value class identicalTo: OPRSLineADFeedback.
+
+	edgeLabel roassalShape announce: (RSMouseLeftClick new
+			 shape: edgeLabel roassalShape;
+			 position: labelClickPoint;
+			 canvas: testCanvas;
+			 yourself).
+	self assert: secondCreatedEdge target identicalTo: hostEdge.
+	self assert: secondCreatedEdge targetAnchorBalance closeTo: expectedLabelBalance.
+	self assert: secondCreatedEdge targetEndpointAnchor balance closeTo: expectedLabelBalance
+]
+
+{ #category : 'tests' }
 OPPaletteToolsTest >> testFilteredCommonItemsSignalsInformativeNotificationWithoutDeprecation [
 
 	| initializer controllerWithIncompatibles notifications deprecations filtered |

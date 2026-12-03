@@ -110,6 +110,80 @@ OPRSEdgeEndpointAnchorTest >> testAnchorShapeIsExcludedFromSelectionHitTestingAn
 ]
 
 { #category : 'tests' }
+OPRSEdgeEndpointAnchorTest >> testAttachedAnchorsRegistryOnHostLineAndCleanupOnRemove [
+
+	| firstAnchor secondAnchor |
+	self assertEmpty: (OPRSEdgeEndpointAnchor attachedAnchorsOn: hostLine).
+	firstAnchor := OPRSEdgeEndpointAnchor on: hostLine balance: 0.25.
+	secondAnchor := OPRSEdgeEndpointAnchor on: hostLine balance: 0.75.
+	self assertCollection: (OPRSEdgeEndpointAnchor attachedAnchorsOn: hostLine) hasSameElements: {
+			firstAnchor.
+			secondAnchor }.
+
+	firstAnchor remove.
+	self assertCollection: (OPRSEdgeEndpointAnchor attachedAnchorsOn: hostLine) hasSameElements: { secondAnchor }.
+
+	secondAnchor remove.
+	self assertEmpty: (OPRSEdgeEndpointAnchor attachedAnchorsOn: hostLine).
+	self
+		deny: (hostLine hasProperty: OPRSEdgeEndpointAnchor attachedAnchorsPropertyKey)
+		description: 'Removing the last attached anchor should clean up the host line property'
+]
+
+{ #category : 'tests' }
+OPRSEdgeEndpointAnchorTest >> testBalanceForPointAndPointAtBalanceAcrossLineOrientations [
+
+	| verticalSource verticalTarget verticalLine bentLine |
+	"Horizontal host line from 10@0 to 190@0"
+	self assert: (OPRSEdgeEndpointAnchor balanceForPoint: 10 @ 0 on: hostLine) closeTo: 0.0.
+	self assert: (OPRSEdgeEndpointAnchor balanceForPoint: 55 @ 20 on: hostLine) closeTo: 0.25.
+	self assert: (OPRSEdgeEndpointAnchor balanceForPoint: 100 @ -15 on: hostLine) closeTo: 0.5.
+	self assert: (OPRSEdgeEndpointAnchor balanceForPoint: 250 @ 0 on: hostLine) closeTo: 1.0.
+	self assert: (OPRSEdgeEndpointAnchor pointOn: hostLine atBalance: 0.25) equals: 55.0 @ 0.0.
+	self assert: (OPRSEdgeEndpointAnchor pointOn: hostLine atBalance: -0.5) equals: 10.0 @ 0.0.
+	self assert: (OPRSEdgeEndpointAnchor pointOn: hostLine atBalance: 1.5) equals: 190.0 @ 0.0.
+
+	"Vertical host line from 0@10 to 0@210"
+	verticalSource := RSBox new
+		                  extent: 20 @ 20;
+		                  translateTo: 0 @ 0;
+		                  yourself.
+	verticalTarget := RSBox new
+		                  extent: 20 @ 20;
+		                  translateTo: 0 @ 220;
+		                  yourself.
+	canvas
+		add: verticalSource;
+		add: verticalTarget.
+	verticalLine := self newPolylineFrom: verticalSource to: verticalTarget.
+	self assert: (OPRSEdgeEndpointAnchor balanceForPoint: 30 @ 60 on: verticalLine) closeTo: 0.25.
+	self assert: (OPRSEdgeEndpointAnchor pointOn: verticalLine atBalance: 0.75) equals: 0.0 @ 160.0.
+
+	"Bent 2-segment host line of total length 200: (0@0)->(100@0)->(100@100)"
+	bentLine := RSPolyline new
+		            from: 0 @ 0;
+		            to: 100 @ 100;
+		            controlPoints: {
+				            (0 @ 0).
+				            (100 @ 0).
+				            (100 @ 100) };
+		            yourself.
+	canvas add: bentLine.
+	self assert: (OPRSEdgeEndpointAnchor balanceForPoint: 50 @ -10 on: bentLine) closeTo: 0.25.
+	self assert: (OPRSEdgeEndpointAnchor balanceForPoint: 110 @ 50 on: bentLine) closeTo: 0.75.
+	self assert: (OPRSEdgeEndpointAnchor pointOn: bentLine atBalance: 0.75) equals: 100.0 @ 50.0.
+
+	"Degenerate and nil host lines fall back cleanly"
+	self assert: (OPRSEdgeEndpointAnchor balanceForPoint: 10 @ 10 on: nil) equals: 0.5.
+	self assert: (OPRSEdgeEndpointAnchor pointOn: nil atBalance: 0.25) equals: 0 @ 0.
+	self
+		assert: (OPRSEdgeEndpointAnchor balanceForPoint: 10 @ 10 on: (RSPolyline new
+					  controlPoints: #(  );
+					  yourself))
+		equals: 0.5
+]
+
+{ #category : 'tests' }
 OPRSEdgeEndpointAnchorTest >> testDeferredCanvasAttachmentPositionsAnchorWithoutInflatingBounds [
 
 	| detachedSource detachedTarget detachedLine anchor boundsBefore boundsAfter |

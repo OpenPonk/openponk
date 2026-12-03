@@ -69,42 +69,48 @@ OPConnectionCreationTool >> select [
 OPConnectionCreationTool >> selectSource [
 
 	hoverAction := [ :sourceController | self hoveredSourceController: sourceController ].
-	selectionAction := [ :sourceControllers | self selectedSourceControllers: sourceControllers ]
+	selectionAction := [ :sourceControllers :position | self selectedSourceControllers: sourceControllers onPosition: position ]
 ]
 
 { #category : 'protocol' }
 OPConnectionCreationTool >> selectTarget [
 
 	hoverAction := [ :targetController | self hoveredTargetController: targetController ].
-	selectionAction := [ :targetControllers | self selectedTargetControllers: targetControllers ]
+	selectionAction := [ :targetControllers :position | self selectedTargetControllers: targetControllers onPosition: position ]
 ]
 
 { #category : 'hooks' }
 OPConnectionCreationTool >> selectedControllers: aCollectionOfControllers [
 
-	^ selectionAction value: aCollectionOfControllers
+	^ self selectedControllers: aCollectionOfControllers onPosition: nil
+]
+
+{ #category : 'canvas events' }
+OPConnectionCreationTool >> selectedControllers: aCollectionOfControllers onPosition: aPoint [
+
+	^ selectionAction value: aCollectionOfControllers value: aPoint
 ]
 
 { #category : 'callbacks' }
-OPConnectionCreationTool >> selectedSourceControllers: aCollectionOfControllers [
+OPConnectionCreationTool >> selectedSourceControllers: aCollectionOfControllers onPosition: aPoint [
 
 	| targetController |
 	aCollectionOfControllers size = 1 ifFalse: [ ^ self ].
 	targetController := aCollectionOfControllers anyOne.
 	(targetController canBeSourceFor: controller) ifFalse: [ ^ self ].
-	targetController addAsSourceFor: controller.
+	targetController addAsSourceFor: controller onPosition: aPoint.
 	edgeCreationTargetController := OPEdgeCreationTargetController renderForEdgeController: controller.
 	self selectTarget
 ]
 
 { #category : 'callbacks' }
-OPConnectionCreationTool >> selectedTargetControllers: aCollectionOfControllers [
+OPConnectionCreationTool >> selectedTargetControllers: aCollectionOfControllers onPosition: aPoint [
 
 	| targetController |
 	aCollectionOfControllers size = 1 ifFalse: [ ^ self ].
 	targetController := aCollectionOfControllers anyOne.
 	(targetController canBeTargetFor: controller) ifFalse: [ ^ self ].
-	targetController addAsTargetFor: controller.
+	targetController addAsTargetFor: controller onPosition: aPoint.
 	self palette selectSelectionTool.
 	controller roassalShape propertyAt: OPRSSelectable ifPresent: [ :selectable | selectable fakeClicked: controller roassalShape ].
 	self doOnCompleteActions.

@@ -52,11 +52,17 @@ OPEdgeCreationTargetController >> remove [
 { #category : 'hooks' }
 OPEdgeCreationTargetController >> render [
 
+	| startPosition |
+	startPosition := edgeController source diagramElement isEdge
+		                 ifTrue: [
+			                 OPRSEdgeEndpointAnchor
+				                 pointOn: edgeController source roassalShape
+				                 atBalance: (edgeController sourceAnchorBalance ifNil: [ 0.5 ]) ]
+		                 ifFalse: [ edgeController source roassalShape position ].
+
 	diagramElement := OPInvisibleOnMouseShape
-		                  renderToPosition:
-		                  edgeController source roassalShape position
-		                  onCanvas:
-		                  edgeController source diagramController canvas.
+		                  renderToPosition: startPosition
+		                  onCanvas: edgeController source diagramController canvas.
 
 	edgeController target: self.
 	edgeController
@@ -65,7 +71,5 @@ OPEdgeCreationTargetController >> render [
 
 	edgeController diagramController roassalShape
 		propertyAt: #ignoredElementsForEvents
-		put: (Set
-				 with: diagramElement roassalShape
-				 with: edgeController roassalShape)
+		put: (Set with: diagramElement roassalShape with: edgeController roassalShape)
 ]

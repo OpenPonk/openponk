@@ -28,18 +28,11 @@ Class {
 
 { #category : 'events' }
 OPDiagramController >> addCanvasInteractionEventsFor: aCanvas [
-	aCanvas
-		when: OPRSElementsDraggedEvent
-		send: #elementsDragged:
-		to: self.
-	aCanvas
-		when: OPRSShapeResizedEvent
-		send: #shapeResized:
-		to: self.
-	aCanvas
-		when: OPRSEdgeWaypointsChangedEvent
-		send: #edgeWaypointsChanged:
-		to: self
+
+	aCanvas when: OPRSElementsDraggedEvent send: #elementsDragged: to: self.
+	aCanvas when: OPRSShapeResizedEvent send: #shapeResized: to: self.
+	aCanvas when: OPRSEdgeWaypointsChangedEvent send: #edgeWaypointsChanged: to: self.
+	aCanvas when: OPRSEdgeAnchorChangedEvent send: #edgeAnchorChanged: to: self
 ]
 
 { #category : 'controllers management' }
@@ -348,6 +341,28 @@ OPDiagramController >> diagramFocused [
 	self diagramElement canvas: self canvas.
 	(self sortDiagramElementsTopologically: self diagramElement ownedElements) do: [ :each | self showDiagramElement: each ].
 	self diagramElement updateRenderFromSelf
+]
+
+{ #category : 'event handling' }
+OPDiagramController >> edgeAnchorChanged: anEvent [
+
+	| targetLine targetEdge command |
+	self undoManager isExecutingUndoRedo ifTrue: [ ^ self ].
+	targetLine := anEvent line.
+	targetLine ifNil: [ ^ self ].
+	targetEdge := (targetLine model isKindOf: OPEdge)
+		              ifTrue: [ targetLine model ]
+		              ifFalse: [
+				              (self controllerForRoassalShape: targetLine ifNone: [ nil ]) ifNotNil: [ :edgeController |
+					              (edgeController diagramElement isKindOf: OPEdge) ifTrue: [ edgeController diagramElement ] ] ].
+	targetEdge ifNil: [ ^ self ].
+	anEvent oldBalance = anEvent newBalance ifTrue: [ ^ self ].
+	command := OPModifyEdgeAnchorCommand
+		           edge: targetEdge
+		           endpoint: anEvent endpoint
+		           oldBalance: anEvent oldBalance
+		           newBalance: anEvent newBalance.
+	self undoManager execute: command
 ]
 
 { #category : 'event handling' }

@@ -175,6 +175,12 @@ OPRSAnchorConstraintUpdater >> moveShapeAwayFromCollisions [
 { #category : 'building' }
 OPRSAnchorConstraintUpdater >> nearestPointInfo [
 
+	^ self nearestPointInfoForPoint: shape position
+]
+
+{ #category : 'building' }
+OPRSAnchorConstraintUpdater >> nearestPointInfoForPoint: aPoint [
+
 	| currentNearest totalLengthFromStart |
 	totalLengthFromStart := 0.
 	currentNearest := OPRSAnchorConstraintNearestPoint new.
@@ -183,16 +189,15 @@ OPRSAnchorConstraintUpdater >> nearestPointInfo [
 		point: self segments first from;
 		previousSegmentsLength: totalLengthFromStart.
 
-	self segments do: [ :each | 
-		| nearestPoint |
-		nearestPoint := each nearestPointTo: shape position.
-		(nearestPoint distanceTo: shape position)
-		< (currentNearest distanceTo: shape position) ifTrue: [ 
-			currentNearest
-				segment: each;
-				point: nearestPoint;
-				previousSegmentsLength: totalLengthFromStart ].
-		totalLengthFromStart := totalLengthFromStart + each length ].
+	self segments do: [ :each |
+			| nearestPoint |
+			nearestPoint := each nearestPointTo: aPoint.
+			(nearestPoint distanceTo: aPoint) < (currentNearest distanceTo: aPoint) ifTrue: [
+					currentNearest
+						segment: each;
+						point: nearestPoint;
+						previousSegmentsLength: totalLengthFromStart ].
+			totalLengthFromStart := totalLengthFromStart + each length ].
 	currentNearest lineLength: totalLengthFromStart.
 	^ currentNearest
 ]

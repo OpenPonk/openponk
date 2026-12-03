@@ -7,7 +7,9 @@ Class {
 	#superclass : 'OPElementController',
 	#instVars : [
 		'source',
-		'target'
+		'target',
+		'sourceAnchorBalance',
+		'targetAnchorBalance'
 	],
 	#category : 'OpenPonk-Core-Controllers',
 	#package : 'OpenPonk-Core',
@@ -17,13 +19,18 @@ Class {
 { #category : 'construction' }
 OPDirectionalRelationshipController >> createDiagramElement [
 
+	| sourceElement targetElement |
 	super createDiagramElement.
 	self ensureSourceIn: diagramController.
 	self ensureTargetIn: diagramController.
+	sourceElement := self source ensureDiagramElement.
+	targetElement := self target ensureDiagramElement.
+	self diagramElement
+		source: sourceElement;
+		target: targetElement.
+	sourceElement isEdge ifTrue: [ self diagramElement sourceAnchorBalance: sourceAnchorBalance ].
+	targetElement isEdge ifTrue: [ self diagramElement targetAnchorBalance: targetAnchorBalance ].
 	^ self diagramElement
-		  source: self source ensureDiagramElement;
-		  target: self target ensureDiagramElement;
-		  yourself
 ]
 
 { #category : 'construction' }
@@ -41,16 +48,23 @@ OPDirectionalRelationshipController >> createModelIn: aParentModel [
 
 { #category : 'creation' }
 OPDirectionalRelationshipController >> creationCommandIn: aParentModel andShowInDiagram: aDiagramController [
-	^ OPCreateEdgeCommand
-		controller: self
-		source: self source
-		target: self target
-		parentModel: aParentModel
-		diagramController: aDiagramController
+
+	^ (OPCreateEdgeCommand
+		   controller: self
+		   source: self source
+		   target: self target
+		   parentModel: aParentModel
+		   diagramController: aDiagramController)
+		  sourceAnchorBalance: sourceAnchorBalance;
+		  targetAnchorBalance: targetAnchorBalance;
+		  yourself
 ]
 
 { #category : 'creation' }
 OPDirectionalRelationshipController >> creationCommandIn: aParentModel andShowInDiagram: aDiagramController onPosition: aPoint [
+
+	(aPoint isNotNil and: [ self target diagramElement isEdge ]) ifTrue: [
+		self targetAnchorBalance: (OPRSEdgeEndpointAnchor balanceForPoint: aPoint on: self target roassalShape) ].
 	^ self creationCommandIn: aParentModel andShowInDiagram: aDiagramController
 ]
 
@@ -106,6 +120,18 @@ OPDirectionalRelationshipController >> source: aSourceController [
 ]
 
 { #category : 'accessing' }
+OPDirectionalRelationshipController >> sourceAnchorBalance [
+
+	^ sourceAnchorBalance
+]
+
+{ #category : 'accessing' }
+OPDirectionalRelationshipController >> sourceAnchorBalance: aNumberOrNil [
+
+	sourceAnchorBalance := aNumberOrNil
+]
+
+{ #category : 'accessing' }
 OPDirectionalRelationshipController >> target [
 
 	^ target
@@ -115,4 +141,10 @@ OPDirectionalRelationshipController >> target [
 OPDirectionalRelationshipController >> target: aTargetController [
 
 	^ target := aTargetController
+]
+
+{ #category : 'accessing' }
+OPDirectionalRelationshipController >> targetAnchorBalance: aNumberOrNil [
+
+	targetAnchorBalance := aNumberOrNil
 ]

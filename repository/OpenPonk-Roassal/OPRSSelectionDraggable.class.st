@@ -201,10 +201,20 @@ OPRSSelectionDraggable >> innerShapesProvider: anInnerShapesProvider [
 { #category : 'events' }
 OPRSSelectionDraggable >> movedLinesWithControlPointsBy: anEvent [
 
-	^ ((draggedNodes flatCollect: #connectedLines as: Bag)
-		   valuesAndCounts associations select: [ :each | each value > 1 ])
-		  collect: #key
-		  as: Set
+	| movingEndpoints movedLines changed |
+	movingEndpoints := draggedNodes asIdentitySet.
+	movedLines := Set new.
+	changed := true.
+	[ changed ] whileTrue: [
+			changed := false.
+			((movingEndpoints flatCollect: #connectedLines as: Bag) valuesAndCounts associations
+				 select: [ :each | each value > 1 ]
+				 thenCollect: #key) do: [ :eachLine |
+					(movedLines includes: eachLine) ifFalse: [
+							movedLines add: eachLine.
+							changed := true.
+							movingEndpoints addAll: ((OPRSEdgeEndpointAnchor attachedAnchorsOn: eachLine) collect: #anchorShape) ] ] ].
+	^ movedLines
 ]
 
 { #category : 'hooks' }

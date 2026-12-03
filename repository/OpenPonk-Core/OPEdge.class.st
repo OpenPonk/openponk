@@ -32,11 +32,15 @@ OPEdge class >> isNode [
 { #category : 'rendering' }
 OPEdge class >> renderSimplifiedForController: aController [
 
-	^ self new
-		  source: aController source diagramElement;
-		  target: aController target diagramElement;
-		  renderBasicShapeIn: aController diagramController canvas;
-		  yourself
+	| edge sourceElement |
+	sourceElement := aController source diagramElement.
+	edge := self new
+		        source: sourceElement;
+		        target: aController target diagramElement;
+		        yourself.
+	sourceElement isEdge ifTrue: [ edge sourceAnchorBalance: aController sourceAnchorBalance ].
+	edge renderBasicShapeIn: aController diagramController canvas.
+	^ edge
 ]
 
 { #category : 'ston-core' }

@@ -32,6 +32,14 @@ OPController >> addAsSourceFor: aController [
 	aController source: self
 ]
 
+{ #category : 'connecting' }
+OPController >> addAsSourceFor: aController onPosition: aPoint [
+
+	self addAsSourceFor: aController.
+	(aPoint isNotNil and: [ self diagramElement isEdge ]) ifTrue: [
+		aController sourceAnchorBalance: (OPRSEdgeEndpointAnchor balanceForPoint: aPoint on: self roassalShape) ]
+]
+
 { #category : 'user interface' }
 OPController >> addAsTargetFor: aController [
 	self addAsTargetFor: aController onPosition: nil

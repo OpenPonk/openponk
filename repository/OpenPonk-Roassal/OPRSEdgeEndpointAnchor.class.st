@@ -16,6 +16,27 @@ Class {
 	#tag : 'AnchorConstraint'
 }
 
+{ #category : 'accessing' }
+OPRSEdgeEndpointAnchor class >> attachedAnchorsOn: aHostLine [
+
+	^ aHostLine propertyAt: self attachedAnchorsPropertyKey ifAbsent: [ #(  ) ]
+]
+
+{ #category : 'accessing' }
+OPRSEdgeEndpointAnchor class >> attachedAnchorsPropertyKey [
+
+	^ #opEdgeEndpointAnchors
+]
+
+{ #category : 'accessing' }
+OPRSEdgeEndpointAnchor class >> balanceForPoint: aPoint on: aHostLine [
+
+	(aHostLine isNil or: [ aHostLine controlPoints size < 2 ]) ifTrue: [ ^ 0.5 ].
+	^ ((OPRSAnchorConstraintUpdater new
+		    line: aHostLine;
+		    yourself) nearestPointInfoForPoint: aPoint) balance
+]
+
 { #category : 'instance creation' }
 OPRSEdgeEndpointAnchor class >> on: aHostLine [
 
@@ -29,6 +50,19 @@ OPRSEdgeEndpointAnchor class >> on: aHostLine balance: aNumber [
 		  balance: aNumber;
 		  attachTo: aHostLine;
 		  yourself
+]
+
+{ #category : 'accessing' }
+OPRSEdgeEndpointAnchor class >> pointOn: aHostLine atBalance: aNumber [
+
+	| clampedBalance |
+	(aHostLine isNil or: [ aHostLine controlPoints size < 2 ]) ifTrue: [
+		^ aHostLine ifNil: [ 0 @ 0 ] ifNotNil: [ aHostLine position ] ].
+	clampedBalance := (aNumber min: 1) max: 0.
+	^ (OPRSAnchorConstraintUpdater new
+		   line: aHostLine;
+		   positionReference: (OPRSAnchorConstraintBalanceReference balance: clampedBalance);
+		   yourself) anchorPoint
 ]
 
 { #category : 'building' }
@@ -54,6 +88,7 @@ OPRSEdgeEndpointAnchor >> anchorShape [
 OPRSEdgeEndpointAnchor >> attachTo: aHostLine [
 
 	hostLine := aHostLine.
+	(hostLine propertyAt: self class attachedAnchorsPropertyKey ifAbsentPut: [ IdentitySet new ]) add: self.
 	self updatePosition.
 	self subscribeToHostLine.
 	hostLine isInACanvas
@@ -80,10 +115,7 @@ OPRSEdgeEndpointAnchor >> balance: aNumber [
 { #category : 'updating' }
 OPRSEdgeEndpointAnchor >> computeAnchorPoint [
 
-	^ (OPRSAnchorConstraintUpdater new
-		   line: hostLine;
-		   positionReference: (OPRSAnchorConstraintBalanceReference balance: balance);
-		   yourself) anchorPoint
+	^ self class pointOn: hostLine atBalance: balance
 ]
 
 { #category : 'accessing' }
@@ -107,6 +139,9 @@ OPRSEdgeEndpointAnchor >> remove [
 	subscribedEndpoints do: [ :each | each announcer unsubscribe: self ].
 	subscribedEndpoints removeAll.
 	hostLine ifNotNil: [
+			hostLine propertyAt: self class attachedAnchorsPropertyKey ifPresent: [ :anchors |
+					anchors remove: self ifAbsent: [ ].
+					anchors ifEmpty: [ hostLine removeKey: self class attachedAnchorsPropertyKey ] ].
 			hostLine announcer unsubscribe: self.
 			hostLine := nil ].
 	anchorShape ifNotNil: [

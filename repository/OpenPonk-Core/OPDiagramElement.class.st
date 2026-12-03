@@ -91,13 +91,14 @@ OPDiagramElement >> addDraggableInteraction [
 
 { #category : 'interactions' }
 OPDiagramElement >> addEventForwardingFrom: anOriginalRoassalShape to: aTargetRoassalShape [
+
 	| forward |
-	forward := [ :event | aTargetRoassalShape announce: event ].
+	self addPointerEventForwardingFrom: anOriginalRoassalShape to: aTargetRoassalShape.
+	forward := [ :event |
+		           aTargetRoassalShape announce: (event copy
+				            shape: aTargetRoassalShape;
+				            yourself) ].
 	anOriginalRoassalShape
-		when: RSMouseEnter do: forward for: self;
-		when: RSMouseLeave do: forward for: self;
-		when: RSMouseClick do: forward for: self;
-		when: RSMouseDoubleClick do: forward for: self;
 		when: RSMouseDragStart do: forward for: self;
 		when: RSMouseDragEnd do: forward for: self;
 		when: RSMouseDragging do: forward for: self
@@ -120,16 +121,39 @@ OPDiagramElement >> addInteractions [
 	self shouldBeResizableByUser ifTrue: [ self addResizableInteraction ].
 
 	self shouldBeSelectable ifTrue: [
-		self addSelectableInteraction.
-		self shouldBePositionableByUser ifTrue: [
-			self addSelectionDraggableInteraction ].
-		^ self ].
+			self addSelectableInteraction.
+			self shouldBePositionableByUser ifTrue: [ self addSelectionDraggableInteraction ].
+			^ self ].
 
 	self shouldBePositionableByUser ifTrue: [
-		self addDraggableInteraction.
-		^ self ].
+			self addDraggableInteraction.
+			self addPointerEventForwardingToOwner.
+			^ self ].
 
 	self addEventForwardingToOwner
+]
+
+{ #category : 'interactions' }
+OPDiagramElement >> addPointerEventForwardingFrom: anOriginalRoassalShape to: aTargetRoassalShape [
+
+	| forward |
+	forward := [ :event |
+		           aTargetRoassalShape announce: (event copy
+				            shape: aTargetRoassalShape;
+				            yourself) ].
+	anOriginalRoassalShape
+		when: RSMouseEnter do: forward for: self;
+		when: RSMouseLeave do: forward for: self;
+		when: RSMouseClick do: forward for: self;
+		when: RSMouseDoubleClick do: forward for: self
+]
+
+{ #category : 'interactions' }
+OPDiagramElement >> addPointerEventForwardingToOwner [
+
+	| ownerRoassalShape |
+	ownerRoassalShape := self owningElement ifExists: [ :owner | owner roassalShape ifNil: [ ^ self ] ] else: [ ^ self ].
+	self addPointerEventForwardingFrom: roassalShape to: ownerRoassalShape
 ]
 
 { #category : 'interactions' }

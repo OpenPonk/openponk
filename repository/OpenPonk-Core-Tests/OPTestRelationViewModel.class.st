@@ -27,6 +27,22 @@ OPTestRelationViewModel >> basicRemoveModel [
 ]
 
 { #category : 'accessing' }
+OPTestRelationViewModel >> creationPriority [
+
+	^ 200
+]
+
+{ #category : 'accessing' }
+OPTestRelationViewModel >> dependingOnElements [
+
+	| dependencies |
+	dependencies := super dependingOnElements asSet.
+	self modelSource ifNotNil: [ :sourceModel | dependencies add: sourceModel ].
+	self modelTarget ifNotNil: [ :targetModel | dependencies add: targetModel ].
+	^ dependencies
+]
+
+{ #category : 'accessing' }
 OPTestRelationViewModel >> modelSource [
 
 	^ self model source

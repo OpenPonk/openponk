@@ -160,6 +160,21 @@ OPCompositeCommandTest >> testUndoLIFO [
 ]
 
 { #category : 'tests' }
+OPCompositeCommandTest >> testUndoTwoPhaseRunsBothModelAndDiagramInLIFOOrder [
+
+	| log composite |
+	log := OrderedCollection new.
+	composite := OPCompositeCommand withAll: {
+			             (OPUndoTestTwoPhaseLoggingCommand log: log value: 1).
+			             (OPUndoTestTwoPhaseLoggingCommand log: log value: 2).
+			             (OPUndoTestTwoPhaseLoggingCommand log: log value: 3) }.
+
+	composite undo.
+
+	self assert: log asArray equals: #( 'undoModel:3' 'undoModel:2' 'undoModel:1' 'undoDiagram:3' 'undoDiagram:2' 'undoDiagram:1' )
+]
+
+{ #category : 'tests' }
 OPCompositeCommandTest >> testWithSingleCommandAndEmptyQueries [
 
 	| emptyComposite singleCommand singleComposite |

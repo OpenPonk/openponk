@@ -41,12 +41,10 @@ OPDiagramElementVisibilityCommand >> diagramController [
 
 { #category : 'execution' }
 OPDiagramElementVisibilityCommand >> reRenderInDiagram [
+
 	self openDiagramController ifNotNil: [ :openDiagramController |
-		(descriptors reject: [ :eachDescriptor | eachDescriptor diagramElement isEdge ]) do: [ :eachDescriptor |
-			openDiagramController showDiagramElement: eachDescriptor diagramElement ].
-		(descriptors select: [ :eachDescriptor | eachDescriptor diagramElement isEdge ]) do: [ :eachDescriptor |
-			openDiagramController showDiagramElement: eachDescriptor diagramElement ].
-		openDiagramController updateCanvas ]
+			self sortedDescriptors do: [ :eachDescriptor | openDiagramController showDiagramElement: eachDescriptor diagramElement ].
+			openDiagramController updateCanvas ]
 ]
 
 { #category : 'executing' }
@@ -61,10 +59,8 @@ OPDiagramElementVisibilityCommand >> restoreDiagramElement: aDescriptor [
 
 { #category : 'executing' }
 OPDiagramElementVisibilityCommand >> restoreDiagramElements [
-	(descriptors reject: [ :eachDescriptor | eachDescriptor diagramElement isEdge ]) do: [ :eachDescriptor |
-		self restoreDiagramElement: eachDescriptor ].
-	(descriptors select: [ :eachDescriptor | eachDescriptor diagramElement isEdge ]) do: [ :eachDescriptor |
-		self restoreDiagramElement: eachDescriptor ]
+
+	self sortedDescriptors do: [ :eachDescriptor | self restoreDiagramElement: eachDescriptor ]
 ]
 
 { #category : 'initialization' }
@@ -73,4 +69,21 @@ OPDiagramElementVisibilityCommand >> setModel: aModel diagramController: aDiagra
 	diagram := aDiagramController diagramElement.
 	projectController := aDiagramController projectController.
 	descriptors := OrderedCollection new
+]
+
+{ #category : 'private' }
+OPDiagramElementVisibilityCommand >> sortedDescriptors [
+
+	| descriptorsByElement registry |
+	descriptors size <= 1 ifTrue: [ ^ descriptors asArray ].
+	descriptorsByElement := IdentityDictionary new.
+	descriptors do: [ :eachDescriptor | descriptorsByElement at: eachDescriptor diagramElement put: eachDescriptor ].
+	registry := projectController viewModelRegistry.
+	^ OPDependencyTopologicalSorter
+		  sort: descriptors
+		  byDependencies: [ :eachDescriptor |
+				  eachDescriptor dependencyElements
+					  collect: [ :eachDependencyElement | descriptorsByElement at: eachDependencyElement ifAbsent: [ nil ] ]
+					  thenSelect: #isNotNil ]
+		  tieBreaker: [ :eachDescriptor | (registry viewModelFor: eachDescriptor diagramElement ownModelElement) creationPriority ]
 ]

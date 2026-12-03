@@ -166,6 +166,185 @@ OPEdgeEndpointAnchorIntegrationTest >> testCycleDetectionAndSourceTargetAndRende
 ]
 
 { #category : 'tests' }
+OPEdgeEndpointAnchorIntegrationTest >> testDiagramFocusedLiftsNestedContainerDependenciesBeforeSiblingEdges [
+
+	| containerNode innerNodeA innerNodeB outerNode hostEdge childEdge diagram containerShape innerShapeA innerShapeB outerShape hostShape childShape reopenedCanvas reopenedController renderedOrder |
+	containerNode := OPTestEntityModel new.
+	containerNode instVarNamed: #uuid put: UUID new.
+	innerNodeA := OPTestEntityModel new.
+	innerNodeA instVarNamed: #uuid put: UUID new.
+	innerNodeB := OPTestEntityModel new.
+	innerNodeB instVarNamed: #uuid put: UUID new.
+	outerNode := OPTestEntityModel new.
+	outerNode instVarNamed: #uuid put: UUID new.
+	hostEdge := OPTestRelationModel new
+		            source: innerNodeA;
+		            target: innerNodeB;
+		            yourself.
+	hostEdge instVarNamed: #uuid put: UUID new.
+	childEdge := OPTestRelationModel new
+		             source: outerNode;
+		             target: hostEdge;
+		             yourself.
+	childEdge instVarNamed: #uuid put: UUID new.
+	diagramController model
+		add: containerNode;
+		add: innerNodeA;
+		add: innerNodeB;
+		add: outerNode;
+		add: hostEdge;
+		add: childEdge.
+
+	diagram := OPOpenPonkDiagram forModelElement: diagramController model.
+	project addDiagram: diagram.
+	containerShape := OPTestBoundNode in: diagram forModelElement: containerNode.
+	innerShapeA := OPTestBoundNode in: containerShape forModelElement: innerNodeA.
+	innerShapeB := OPTestBoundNode in: containerShape forModelElement: innerNodeB.
+	outerShape := OPTestBoundNode in: diagram forModelElement: outerNode.
+	hostShape := OPTestEdge new
+		             modelElement: hostEdge;
+		             source: innerShapeA;
+		             target: innerShapeB;
+		             owningElement: diagram;
+		             yourself.
+	childShape := OPTestEdge new
+		              modelElement: childEdge;
+		              source: outerShape;
+		              target: hostShape;
+		              targetAnchorBalance: 0.4;
+		              owningElement: diagram;
+		              yourself.
+
+	diagram ownedElements removeAll.
+	{
+		childShape.
+		hostShape.
+		outerShape.
+		containerShape } do: [ :each | diagram ownedElements uncheckedAdd: each ].
+
+	renderedOrder := OrderedCollection new.
+	{
+		containerShape.
+		innerShapeA.
+		innerShapeB.
+		outerShape.
+		hostShape.
+		childShape } do: [ :eachShape |
+			eachShape announcer
+				when: OPDiagramElementRenderedAnnouncement
+				do: [ :announcement | renderedOrder add: announcement diagramElement ]
+				for: self ].
+
+	reopenedCanvas := RSCanvas new.
+	reopenedController := OPTestDiagramController new.
+	projectController addDiagramController: reopenedController.
+	reopenedController
+		model: diagramController model;
+		diagramElement: diagram;
+		canvasPresenter: (OPHeadlessCanvasPresenter new
+				 canvas: reopenedCanvas;
+				 yourself).
+
+	[ reopenedController diagramFocused ] ensure: [
+			{
+				containerShape.
+				innerShapeA.
+				innerShapeB.
+				outerShape.
+				hostShape.
+				childShape } do: [ :eachShape | eachShape announcer unsubscribe: self ] ].
+
+	self
+		assert: (renderedOrder indexOf: containerShape) < (renderedOrder indexOf: hostShape)
+		description: 'Sibling container owning edge endpoints must be rendered before the edge'.
+	self
+		assert: (renderedOrder indexOf: hostShape) < (renderedOrder indexOf: childShape)
+		description: 'Host edge must be rendered before child edge attached to it'.
+	self assert: childShape targetAnchorBalance closeTo: 0.4.
+	self assert: childShape targetEndpointAnchor class identicalTo: OPRSEdgeEndpointAnchor
+]
+
+{ #category : 'tests' }
+OPEdgeEndpointAnchorIntegrationTest >> testDiagramFocusedRendersReversedEdgeOnEdgeChainAndPriorityInTopologicalOrder [
+
+	| nodeA nodeB nodeC nodeD hostEdge childEdge grandchildEdge boundaryElement noteElement controllerlessElement diagram reopenedCanvas reopenedController allShapes renderedOrder |
+	nodeA := self addEntityNamed: 'A' at: 0 @ 0.
+	nodeB := self addEntityNamed: 'B' at: 200 @ 0.
+	nodeC := self addEntityNamed: 'C' at: 100 @ 120.
+	nodeD := self addEntityNamed: 'D' at: 220 @ 160.
+	hostEdge := (self addRelationFrom: nodeA model to: nodeB model) diagramElement.
+	childEdge := (self addRelationFrom: nodeC model to: hostEdge modelElement) diagramElement.
+	childEdge
+		targetAnchorBalance: 0.3;
+		updateRenderFromSelf.
+	grandchildEdge := (self addRelationFrom: nodeD model to: childEdge modelElement) diagramElement.
+	grandchildEdge
+		targetAnchorBalance: 0.7;
+		updateRenderFromSelf.
+
+	diagram := diagramController diagramElement.
+	boundaryElement := OPBoundary in: diagram.
+	noteElement := OPNote in: diagram.
+	controllerlessElement := OPTestPlainDiagramElement in: diagram.
+	diagramController showDiagramElement: boundaryElement.
+	diagramController showDiagramElement: noteElement.
+
+	projectController removeDiagramController: diagramController.
+	diagramController removeAllControllers.
+	diagramController removeRender.
+
+	allShapes := {
+		             grandchildEdge.
+		             childEdge.
+		             hostEdge.
+		             controllerlessElement.
+		             noteElement.
+		             boundaryElement.
+		             nodeD diagramElement.
+		             nodeC diagramElement.
+		             nodeB diagramElement.
+		             nodeA diagramElement }.
+	diagram ownedElements removeAll.
+	allShapes do: [ :each | diagram ownedElements uncheckedAdd: each ].
+
+	renderedOrder := OrderedCollection new.
+	allShapes do: [ :eachShape |
+			eachShape announcer
+				when: OPDiagramElementRenderedAnnouncement
+				do: [ :announcement | renderedOrder add: announcement diagramElement ]
+				for: self ].
+
+	reopenedCanvas := RSCanvas new.
+	reopenedController := OPTestDiagramController new.
+	projectController addDiagramController: reopenedController.
+	reopenedController
+		model: diagramController model;
+		diagramElement: diagram;
+		canvasPresenter: (OPHeadlessCanvasPresenter new
+				 canvas: reopenedCanvas;
+				 yourself).
+
+	[ reopenedController diagramFocused ] ensure: [ allShapes do: [ :eachShape | eachShape announcer unsubscribe: self ] ].
+
+	self assert: reopenedController controllers size equals: 9.
+	self
+		assert: (renderedOrder indexOf: boundaryElement) < (renderedOrder indexOf: noteElement)
+		description: 'Boundary (priority 5) must be rendered before Note (priority 10)'.
+	self
+		assert: (renderedOrder indexOf: nodeA diagramElement) < (renderedOrder indexOf: hostEdge)
+		description: 'Endpoint nodes must be rendered before host edge'.
+	self
+		assert: (renderedOrder indexOf: hostEdge) < (renderedOrder indexOf: childEdge)
+		description: 'Host edge must be rendered before child edge'.
+	self
+		assert: (renderedOrder indexOf: childEdge) < (renderedOrder indexOf: grandchildEdge)
+		description: 'Child edge must be rendered before grandchild edge'.
+	self assert: childEdge targetAnchorBalance closeTo: 0.3.
+	self assert: grandchildEdge targetAnchorBalance closeTo: 0.7.
+	self assert: (reopenedCanvas shapes count: [ :each | each hasProperty: OPRSEdgeEndpointAnchor ]) equals: 2
+]
+
+{ #category : 'tests' }
 OPEdgeEndpointAnchorIntegrationTest >> testEdgeToEdgeAndThreeHopPropagationOnHostMoveAndWaypoints [
 
 	| nodeA nodeB nodeC nodeD nodeE hostOne hostTwo bridgeEdge thirdHopEdge |

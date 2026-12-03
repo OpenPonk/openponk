@@ -21,6 +21,23 @@ OPDiagramExplorer class >> on: aDiagramController [
 		yourself
 ]
 
+{ #category : 'private' }
+OPDiagramExplorer >> collectTransitiveDependenciesOf: aCollectionOfModelObjects [
+
+	| allModels queue |
+	allModels := Set new.
+	queue := OrderedCollection withAll: aCollectionOfModelObjects.
+	[ queue isNotEmpty ] whileTrue: [
+			| currentModel |
+			currentModel := queue removeFirst.
+			(allModels includes: currentModel) ifFalse: [
+					allModels add: currentModel.
+					currentModel = diagramController model ifFalse: [
+							queue addAll: ((self viewModelRegistry viewModelFor: currentModel) dependingOnElements select: [ :eachDependency |
+									 eachDependency isNotNil and: [ (allModels includes: eachDependency) not ] ]) ] ] ].
+	^ allModels
+]
+
 { #category : 'accessing' }
 OPDiagramExplorer >> dependentFor: aModelObject [
 
@@ -94,43 +111,28 @@ OPDiagramExplorer >> showElement: aModelObject [
 
 { #category : 'operations' }
 OPDiagramExplorer >> showElements: aCollectionOfModelObjects [
-	| allModels queue toShow sortedElements transactionLabel |
+
+	| toShow sortedElements transactionLabel |
 	aCollectionOfModelObjects ifEmpty: [ ^ self ].
 
-	allModels := Set new.
-	queue := OrderedCollection withAll: aCollectionOfModelObjects.
-	[ queue isNotEmpty ] whileTrue: [
-		| currentModel |
-		currentModel := queue removeFirst.
-		(allModels includes: currentModel) ifFalse: [
-			allModels add: currentModel.
-			(self viewModelRegistry hasViewModelFor: currentModel) ifTrue: [
-				| currentViewModel |
-				currentViewModel := self viewModelRegistry viewModelFor: currentModel.
-				currentViewModel dependingOnElements do: [ :eachDependency |
-					eachDependency ifNotNil: [
-						(allModels includes: eachDependency) ifFalse: [
-							queue add: eachDependency ] ] ] ] ] ].
-
-	toShow := allModels reject: [ :eachModelObject |
-		eachModelObject = diagramController model or: [
-			diagramController hasControllerForModel: eachModelObject ] ].
+	toShow := (self collectTransitiveDependenciesOf: aCollectionOfModelObjects) reject: [ :eachModelObject |
+		          eachModelObject = diagramController model or: [ diagramController hasControllerForModel: eachModelObject ] ].
 	toShow ifEmpty: [
-		aCollectionOfModelObjects do: [ :eachModelObject |
-			diagramController
-				controllerForModel: eachModelObject
-				ifFound: [ :elementController | elementController modelChanged ] ].
-		^ self ].
+			aCollectionOfModelObjects do: [ :eachModelObject |
+				diagramController controllerForModel: eachModelObject ifFound: [ :elementController | elementController modelChanged ] ].
+			^ self ].
 
-	sortedElements := toShow sorted: [ :firstModel :secondModel |
-		(self viewModelRegistry viewModelFor: firstModel) creationPriority <= (self viewModelRegistry viewModelFor: secondModel) creationPriority ].
+	sortedElements := OPDependencyTopologicalSorter
+		                  sort: toShow
+		                  byDependencies: [ :eachModel | (self viewModelRegistry viewModelFor: eachModel) dependingOnElements ]
+		                  tieBreaker: [ :eachModel | (self viewModelRegistry viewModelFor: eachModel) creationPriority ].
 
-	transactionLabel := sortedElements size > 1 ifTrue: [ 'Show Elements' ] ifFalse: [ 'Show Element' ].
+	transactionLabel := sortedElements size > 1
+		                    ifTrue: [ 'Show Elements' ]
+		                    ifFalse: [ 'Show Element' ].
 	self undoManager inTransactionLabeled: transactionLabel do: [
-		sortedElements do: [ :eachModelObject |
-			self undoManager execute: (OPShowDiagramElementCommand
-				model: eachModelObject
-				diagramController: diagramController) ] ]
+			sortedElements do: [ :eachModelObject |
+				self undoManager execute: (OPShowDiagramElementCommand model: eachModelObject diagramController: diagramController) ] ]
 ]
 
 { #category : 'accessing' }

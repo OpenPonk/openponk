@@ -12,48 +12,89 @@ Class {
 { #category : 'execution' }
 OPHideDiagramElementCommand >> captureStateWith: aDiagramController [
 
-	| targetController affectedControllers queue sortedControllers |
+	| targetController controllersWithShape controllersByElement sortedControllers registry |
 	targetController := aDiagramController controllerForModel: model ifNone: [ ^ self ].
 	targetController diagramElement ifNotExists: [ ^ self ].
 
-	affectedControllers := Set new.
-	affectedControllers add: targetController.
-	queue := OrderedCollection with: targetController.
+	controllersWithShape := (self collectAffectedControllersFrom: targetController in: aDiagramController) select: [ :eachController |
+		                        eachController diagramElement exists ].
+	controllersByElement := IdentityDictionary new.
+	controllersWithShape do: [ :eachController | controllersByElement at: eachController diagramElement put: eachController ].
+	registry := aDiagramController viewModelRegistry.
+	sortedControllers := OPDependencyTopologicalSorter
+		                     sort: controllersWithShape
+		                     byDependencies: [ :eachController | self controllerDependenciesOf: eachController in: controllersByElement ]
+		                     tieBreaker: [ :eachController | (registry viewModelFor: eachController model) creationPriority ].
+	descriptors addAll: (sortedControllers collect: [ :eachController | self createDescriptorFor: eachController diagramElement ])
+]
 
+{ #category : 'private' }
+OPHideDiagramElementCommand >> collectAffectedControllersFrom: aTargetController in: aDiagramController [
+
+	| affectedControllers queue visitedDiagramElements |
+	affectedControllers := Set with: aTargetController.
+	queue := OrderedCollection with: aTargetController.
+	visitedDiagramElements := IdentitySet new.
 	[ queue isNotEmpty ] whileTrue: [
-			| currentController currentDiagramElement |
+			| currentController |
 			currentController := queue removeFirst.
-			currentDiagramElement := currentController diagramElement.
-
 			currentController dependentControllers do: [ :eachDependentController |
 					(affectedControllers includes: eachDependentController) ifFalse: [
 							affectedControllers add: eachDependentController.
 							queue add: eachDependentController ] ].
+			currentController diagramElement ifExists: [ :currentDiagramElement |
+					self
+						collectVisualDependentControllersOf: currentDiagramElement
+						in: aDiagramController
+						visited: visitedDiagramElements
+						do: [ :eachDependentController |
+								(affectedControllers includes: eachDependentController) ifFalse: [
+										affectedControllers add: eachDependentController.
+										queue add: eachDependentController ] ] ] ].
+	^ affectedControllers
+]
 
-			currentDiagramElement ifExists: [
-					aDiagramController controllers do: [ :eachController |
-							| eachDiagramElement |
-							eachDiagramElement := eachController diagramElement.
-							(eachDiagramElement exists and: [
-									 eachDiagramElement isEdge and: [
-										 eachDiagramElement source == currentDiagramElement or: [ eachDiagramElement target == currentDiagramElement ] ] ])
-								ifTrue: [
-										(affectedControllers includes: eachController) ifFalse: [
-												affectedControllers add: eachController.
-												queue add: eachController ] ] ] ] ].
+{ #category : 'private' }
+OPHideDiagramElementCommand >> collectVisualDependentControllersOf: aDiagramElement in: aDiagramController visited: aVisitedSet do: aBlock [
 
-	sortedControllers := affectedControllers asArray sorted: [ :firstController :secondController |
-			                     (aDiagramController viewModelRegistry viewModelFor: firstController model) creationPriority
-			                     <= (aDiagramController viewModelRegistry viewModelFor: secondController model) creationPriority ].
+	| elementQueue |
+	aVisitedSet add: aDiagramElement.
+	elementQueue := OrderedCollection new.
+	elementQueue
+		addAll: aDiagramElement sourceEdges;
+		addAll: aDiagramElement targetEdges;
+		addAll: aDiagramElement ownedElements.
+	[ elementQueue isNotEmpty ] whileTrue: [
+			| eachVisualElement |
+			eachVisualElement := elementQueue removeFirst.
+			(aVisitedSet includes: eachVisualElement) ifFalse: [
+					eachVisualElement shouldHaveController
+						ifTrue: [ aDiagramController controllerForModel: eachVisualElement ownModelElement ifFound: aBlock ]
+						ifFalse: [
+								aVisitedSet add: eachVisualElement.
+								elementQueue
+									addAll: eachVisualElement sourceEdges;
+									addAll: eachVisualElement targetEdges;
+									addAll: eachVisualElement ownedElements ] ] ]
+]
 
-	sortedControllers do: [ :eachController |
-		eachController diagramElement ifExists: [ :eachDiagramElement | descriptors add: (self createDescriptorFor: eachDiagramElement) ] ]
+{ #category : 'private' }
+OPHideDiagramElementCommand >> controllerDependenciesOf: aController in: aControllersByElement [
+
+	^ aController diagramElement directDependencyElements
+		  collect: [ :eachDependency | aControllersByElement at: eachDependency nearestControllerBearingElement ifAbsent: [ nil ] ]
+		  thenSelect: #isNotNil
 ]
 
 { #category : 'executing' }
 OPHideDiagramElementCommand >> execute [
+
 	self openDiagramController ifNotNil: [ :openDiagramController |
-		openDiagramController hideModelFromDiagram: model ]
+			self sortedDescriptors reverseDo: [ :eachDescriptor |
+					openDiagramController
+						controllerForModel: eachDescriptor diagramElement ownModelElement
+						ifFound: [ :controller | controller removeControllerAndDiagramElement ] ].
+			openDiagramController updateCanvas ]
 ]
 
 { #category : 'initialization' }

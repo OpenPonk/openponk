@@ -65,7 +65,7 @@ OPEdge >> captureGeometryMemento [
 	^ {
 		  self source.
 		  self target.
-		  (self waypoints ifNotNil: [ :currentWaypoints | currentWaypoints copy ]).
+		  (self waypoints ifEmpty: [ nil ] ifNotEmpty: [ :currentWaypoints | currentWaypoints copy ]).
 		  self sourceAnchorBalance.
 		  self targetAnchorBalance }
 ]
@@ -80,6 +80,15 @@ OPEdge >> createEndpointAnchorOn: aHostEdge balance: aBalanceOrNil [
 	hostLine := aHostEdge roassalShape.
 	self assert: hostLine isNotNil description: 'Host edge must be rendered before attaching an endpoint anchor'.
 	^ OPRSEdgeEndpointAnchor on: hostLine balance: (aBalanceOrNil ifNil: [ 0.5 ])
+]
+
+{ #category : 'accessing' }
+OPEdge >> directDependencyElements [
+
+	^ Array streamContents: [ :stream |
+			  super directDependencyElements do: [ :each | stream nextPut: each ].
+			  (self source isNotNil and: [ self source exists ]) ifTrue: [ stream nextPut: self source ].
+			  (self target isNotNil and: [ self target exists ]) ifTrue: [ stream nextPut: self target ] ]
 ]
 
 { #category : 'testing' }

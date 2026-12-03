@@ -268,6 +268,15 @@ OPDiagramElement >> diagramElementOfType: aType withModelElement: anElement ifFo
 ]
 
 { #category : 'accessing' }
+OPDiagramElement >> directDependencyElements [
+	"Answer diagram elements that must exist and be rendered before the receiver."
+
+	^ self owningElement exists
+		  ifTrue: [ { self owningElement } ]
+		  ifFalse: [ #(  ) ]
+]
+
+{ #category : 'accessing' }
 OPDiagramElement >> directNodeRoassalShapes [
 	"Answers roassal shapes of direct positionable node children, used for hierarchical layout calculations."
 	^ (self ownedElements
@@ -494,6 +503,15 @@ OPDiagramElement >> modelElements: aCollection [
 OPDiagramElement >> movesWithOtherShape [
 
 	^ false
+]
+
+{ #category : 'accessing' }
+OPDiagramElement >> nearestControllerBearingElement [
+
+	| cursor |
+	cursor := self.
+	[ cursor exists and: [ cursor shouldHaveController not ] ] whileTrue: [ cursor := cursor owningElement ].
+	^ cursor
 ]
 
 { #category : 'accessing' }

@@ -136,8 +136,9 @@ OPCompositeCommand >> undo [
 
 { #category : 'undo/redo' }
 OPCompositeCommand >> undoDiagram [
-	"Phase 2: Diagram synchronization once the entire model is consistent."
-	commands do: [ :each | each undoDiagram ]
+	"Phase 2: Diagram synchronization once the entire model is consistent, in LIFO order matching #undoModel."
+
+	commands reverseDo: [ :each | each undoDiagram ]
 ]
 
 { #category : 'undo/redo' }

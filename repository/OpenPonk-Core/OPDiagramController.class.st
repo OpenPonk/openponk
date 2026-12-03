@@ -292,6 +292,13 @@ OPDiagramController >> controllers [
 	^ controllers ifNil: [ controllers := Set new ]
 ]
 
+{ #category : 'showing elements' }
+OPDiagramController >> creationPriorityForDiagramElement: aDiagramElement [
+
+	aDiagramElement shouldHaveController ifFalse: [ ^ 100 ].
+	^ (self viewModelRegistry viewModelFor: aDiagramElement ownModelElement) creationPriority
+]
+
 { #category : 'selection' }
 OPDiagramController >> deselectAll [
 	self editor ifNotNil: [ :activeEditor |
@@ -339,8 +346,7 @@ OPDiagramController >> diagramFocused [
 	self isRendered ifTrue: [ ^ self ].
 
 	self diagramElement canvas: self canvas.
-	self diagramElement ownedElements do: [ :each |
-		self showDiagramElement: each ].
+	(self sortDiagramElementsTopologically: self diagramElement ownedElements) do: [ :each | self showDiagramElement: each ].
 	self diagramElement updateRenderFromSelf
 ]
 
@@ -676,28 +682,37 @@ OPDiagramController >> shapeResized: anEvent [
 
 { #category : 'ui interaction' }
 OPDiagramController >> showAllElements [
-	self allModelElementsWithPossibleController do: [ :eachModelElement |
-		self showWithoutDependentInDiagramModel: eachModelElement ]
+
+	| sortedModelElements |
+	sortedModelElements := OPDependencyTopologicalSorter
+		                       sort: self allModelElementsWithPossibleController
+		                       byDependencies: [ :eachModelElement |
+				                       eachModelElement = self model
+					                       ifTrue: [ #(  ) ]
+					                       ifFalse: [ (self viewModelRegistry viewModelFor: eachModelElement) dependingOnElements ] ]
+		                       tieBreaker: [ :eachModelElement |
+				                       eachModelElement = self model
+					                       ifTrue: [ 0 ]
+					                       ifFalse: [ (self viewModelRegistry viewModelFor: eachModelElement) creationPriority ] ].
+	sortedModelElements do: [ :eachModelElement | self showWithoutDependentInDiagramModel: eachModelElement ]
 ]
 
 { #category : 'showing elements' }
 OPDiagramController >> showDiagramElement: aDiagramElement [
 	"Show diagram element and recursively traverse all owned diagram elements regardless of prior rendering state."
+
 	aDiagramElement shouldHaveController ifTrue: [
-		| controller |
-		controller := self
-			              controllerForModel: aDiagramElement ownModelElement
-			              ifFound: [ :foundController |
-				              (foundController isRendered and: [ aDiagramElement isRendered not ]) ifTrue: [
-					              self error: 'Controller is already rendered by a different diagram element' ].
-				              foundController ]
-			              ifNone: [
-				              self newControllerFor: aDiagramElement ownModelElement ].
-		controller diagramElement = aDiagramElement ifFalse: [
-			controller diagramElement: aDiagramElement ].
-		controller isRendered ifFalse: [
-			controller showWithoutDependentInDiagram: self ] ].
-	aDiagramElement ownedElements do: [ :eachChildElement |
+			| controller |
+			controller := self
+				              controllerForModel: aDiagramElement ownModelElement
+				              ifFound: [ :foundController |
+						              (foundController isRendered and: [ aDiagramElement isRendered not ]) ifTrue: [
+							              self error: 'Controller is already rendered by a different diagram element' ].
+						              foundController ]
+				              ifNone: [ self newControllerFor: aDiagramElement ownModelElement ].
+			controller diagramElement = aDiagramElement ifFalse: [ controller diagramElement: aDiagramElement ].
+			controller isRendered ifFalse: [ controller showWithoutDependentInDiagram: self ] ].
+	(self sortDiagramElementsTopologically: aDiagramElement ownedElements) do: [ :eachChildElement |
 		self showDiagramElement: eachChildElement ]
 ]
 
@@ -725,6 +740,33 @@ OPDiagramController >> showWithoutDependentInDiagramModel: aModel [
 	^ (self newControllerFor: aModel)
 		  showWithoutDependentInDiagram: self;
 		  yourself
+]
+
+{ #category : 'showing elements' }
+OPDiagramController >> siblingDependenciesOf: aDiagramElement in: aSiblingSet [
+
+	^ Array streamContents: [ :stream |
+			  aDiagramElement directDependencyElements do: [ :eachDependency |
+					  | cursor |
+					  cursor := eachDependency.
+					  [ cursor isNotNil and: [ cursor exists ] ] whileTrue: [
+							  (aSiblingSet includes: cursor)
+								  ifTrue: [
+										  stream nextPut: cursor.
+										  cursor := nil ]
+								  ifFalse: [ cursor := cursor owningElement ] ] ] ]
+]
+
+{ #category : 'showing elements' }
+OPDiagramController >> sortDiagramElementsTopologically: aCollection [
+
+	| elementSet |
+	aCollection size <= 1 ifTrue: [ ^ aCollection ].
+	elementSet := aCollection asIdentitySet.
+	^ OPDependencyTopologicalSorter
+		  sort: aCollection
+		  byDependencies: [ :eachElement | self siblingDependenciesOf: eachElement in: elementSet ]
+		  tieBreaker: [ :eachElement | self creationPriorityForDiagramElement: eachElement ]
 ]
 
 { #category : 'undo/redo' }

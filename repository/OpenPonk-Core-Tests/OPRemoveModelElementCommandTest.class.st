@@ -114,6 +114,185 @@ OPRemoveModelElementCommandTest >> testCaptureDiagramElementsSynchronizesBoundsF
 ]
 
 { #category : 'tests' }
+OPRemoveModelElementCommandTest >> testCascadeRemovalAndUndoRedoForEdgeOnEdgeChainAcrossOpenAndClosedDiagrams [
+
+	| project container nodeA nodeB nodeC nodeD hostEdge childEdge grandchildEdge triangleEdge openDiagram closedDiagram manager projectController openController closedNodeA closedNodeB closedNodeC closedNodeD closedHost closedChild closedGrandchild closedTriangle reopenedClosedCanvas reopenedClosedController |
+	project := OPProject new.
+	container := OPTestContainerModel new.
+	container instVarNamed: #uuid put: UUID new.
+	nodeA := OPTestEntityModel new.
+	nodeA instVarNamed: #uuid put: UUID new.
+	nodeB := OPTestEntityModel new.
+	nodeB instVarNamed: #uuid put: UUID new.
+	nodeC := OPTestEntityModel new.
+	nodeC instVarNamed: #uuid put: UUID new.
+	nodeD := OPTestEntityModel new.
+	nodeD instVarNamed: #uuid put: UUID new.
+	hostEdge := OPTestRelationModel new
+		            source: nodeA;
+		            target: nodeB;
+		            yourself.
+	hostEdge instVarNamed: #uuid put: UUID new.
+	childEdge := OPTestRelationModel new
+		             source: nodeC;
+		             target: hostEdge;
+		             yourself.
+	childEdge instVarNamed: #uuid put: UUID new.
+	grandchildEdge := OPTestRelationModel new
+		                  source: nodeD;
+		                  target: childEdge;
+		                  yourself.
+	grandchildEdge instVarNamed: #uuid put: UUID new.
+	triangleEdge := OPTestRelationModel new
+		                source: nodeA;
+		                target: hostEdge;
+		                yourself.
+	triangleEdge instVarNamed: #uuid put: UUID new.
+	container
+		add: nodeA;
+		add: nodeB;
+		add: nodeC;
+		add: nodeD;
+		add: hostEdge;
+		add: childEdge;
+		add: grandchildEdge;
+		add: triangleEdge.
+	project addModel: container.
+
+	openDiagram := OPOpenPonkDiagram forModelElement: container.
+	closedDiagram := OPOpenPonkDiagram forModelElement: container.
+	project addDiagram: openDiagram.
+	project addDiagram: closedDiagram.
+
+	manager := OPUndoManager new.
+	projectController := OPProjectController forProject: project.
+	projectController instVarNamed: #undoManager put: manager.
+
+	openController := OPTestDiagramController new.
+	projectController addDiagramController: openController.
+	openController
+		model: container;
+		diagramElement: openDiagram;
+		canvasPresenter: (OPHeadlessCanvasPresenter new
+				 canvas: RSCanvas new;
+				 yourself).
+	openController
+		showInDiagramModel: nodeA;
+		showInDiagramModel: nodeB;
+		showInDiagramModel: nodeC;
+		showInDiagramModel: nodeD;
+		showInDiagramModel: hostEdge;
+		showInDiagramModel: childEdge;
+		showInDiagramModel: grandchildEdge;
+		showInDiagramModel: triangleEdge.
+	(openController controllerForModel: childEdge) diagramElement
+		targetAnchorBalance: 0.35;
+		updateRenderFromSelf.
+	(openController controllerForModel: grandchildEdge) diagramElement
+		targetAnchorBalance: 0.7;
+		updateRenderFromSelf.
+	(openController controllerForModel: triangleEdge) diagramElement
+		targetAnchorBalance: 0.6;
+		updateRenderFromSelf.
+
+	closedNodeA := OPTestBoundNode in: closedDiagram forModelElement: nodeA.
+	closedNodeB := OPTestBoundNode in: closedDiagram forModelElement: nodeB.
+	closedNodeC := OPTestBoundNode in: closedDiagram forModelElement: nodeC.
+	closedNodeD := OPTestBoundNode in: closedDiagram forModelElement: nodeD.
+	closedHost := OPTestEdge new
+		              modelElement: hostEdge;
+		              source: closedNodeA;
+		              target: closedNodeB;
+		              owningElement: closedDiagram;
+		              yourself.
+	closedChild := OPTestEdge new
+		               modelElement: childEdge;
+		               source: closedNodeC;
+		               target: closedHost;
+		               targetAnchorBalance: 0.35;
+		               owningElement: closedDiagram;
+		               yourself.
+	closedGrandchild := OPTestEdge new
+		                    modelElement: grandchildEdge;
+		                    source: closedNodeD;
+		                    target: closedChild;
+		                    targetAnchorBalance: 0.7;
+		                    owningElement: closedDiagram;
+		                    yourself.
+	closedTriangle := OPTestEdge new
+		                  modelElement: triangleEdge;
+		                  source: closedNodeA;
+		                  target: closedHost;
+		                  targetAnchorBalance: 0.6;
+		                  owningElement: closedDiagram;
+		                  yourself.
+
+	manager inTransaction: [ manager execute: (OPRemoveModelElementCommand model: hostEdge projectController: projectController) ].
+
+	self assert: container entities size equals: 4.
+	self assert: openController controllers size equals: 4.
+	self assert: closedDiagram ownedElements size equals: 4.
+	self assert: (openController canvas shapes count: [ :each | each hasProperty: OPRSEdgeEndpointAnchor ]) equals: 0.
+
+	manager undo.
+
+	self assert: container entities size equals: 8.
+	self assert: openController controllers size equals: 8.
+	self assert: closedDiagram ownedElements size equals: 8.
+	self assert: (openController controllerForModel: childEdge) diagramElement targetAnchorBalance closeTo: 0.35.
+	self assert: (openController controllerForModel: grandchildEdge) diagramElement targetAnchorBalance closeTo: 0.7.
+	self assert: (openController controllerForModel: triangleEdge) diagramElement targetAnchorBalance closeTo: 0.6.
+	self assert: closedChild target identicalTo: closedHost.
+	self assert: closedGrandchild target identicalTo: closedChild.
+	self assert: closedTriangle target identicalTo: closedHost.
+	self assert: (openController canvas shapes count: [ :each | each hasProperty: OPRSEdgeEndpointAnchor ]) equals: 3.
+
+	manager redo.
+
+	self assert: container entities size equals: 4.
+	self assert: openController controllers size equals: 4.
+	self assert: closedDiagram ownedElements size equals: 4.
+	self assert: (openController canvas shapes count: [ :each | each hasProperty: OPRSEdgeEndpointAnchor ]) equals: 0.
+
+	manager undo.
+
+	self assert: container entities size equals: 8.
+	self assert: openController controllers size equals: 8.
+	self assert: (openController canvas shapes count: [ :each | each hasProperty: OPRSEdgeEndpointAnchor ]) equals: 3.
+
+	manager inTransaction: [ manager execute: (OPRemoveModelElementCommand model: nodeA projectController: projectController) ].
+
+	self assert: container entities size equals: 3.
+	self assert: openController controllers size equals: 3.
+	self assert: closedDiagram ownedElements size equals: 3.
+	self assert: (openController canvas shapes count: [ :each | each hasProperty: OPRSEdgeEndpointAnchor ]) equals: 0.
+
+	manager undo.
+
+	self assert: container entities size equals: 8.
+	self assert: openController controllers size equals: 8.
+	self assert: closedDiagram ownedElements size equals: 8.
+	self assert: (openController controllerForModel: childEdge) diagramElement targetAnchorBalance closeTo: 0.35.
+	self assert: (openController controllerForModel: grandchildEdge) diagramElement targetAnchorBalance closeTo: 0.7.
+	self assert: (openController controllerForModel: triangleEdge) diagramElement targetAnchorBalance closeTo: 0.6.
+	self assert: (openController canvas shapes count: [ :each | each hasProperty: OPRSEdgeEndpointAnchor ]) equals: 3.
+
+	reopenedClosedCanvas := RSCanvas new.
+	reopenedClosedController := OPTestDiagramController new.
+	projectController addDiagramController: reopenedClosedController.
+	reopenedClosedController
+		model: container;
+		diagramElement: closedDiagram;
+		canvasPresenter: (OPHeadlessCanvasPresenter new
+				 canvas: reopenedClosedCanvas;
+				 yourself).
+	reopenedClosedController diagramFocused.
+
+	self assert: reopenedClosedController controllers size equals: 8.
+	self assert: (reopenedClosedCanvas shapes count: [ :each | each hasProperty: OPRSEdgeEndpointAnchor ]) equals: 3
+]
+
+{ #category : 'tests' }
 OPRemoveModelElementCommandTest >> testCascadeRemovalAndUndoRedoMultiDiagramWithEdgeAndWaypoints [
 
 	| project container nodeA nodeB edge diagram1 diagram2 controller1 controller2 manager command nodeElement1 nodeElement2 edgeElement1 edgeElement2 initialWaypoints projectController |

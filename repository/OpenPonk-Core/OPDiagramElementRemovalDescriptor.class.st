@@ -8,7 +8,8 @@ Class {
 		'diagram',
 		'diagramElement',
 		'owningElement',
-		'geometryMemento'
+		'geometryMemento',
+		'dependencyElements'
 	],
 	#category : 'OpenPonk-Core-UndoRedo',
 	#package : 'OpenPonk-Core',
@@ -17,9 +18,19 @@ Class {
 
 { #category : 'initialization' }
 OPDiagramElementRemovalDescriptor >> captureFrom: aDiagramElement [
+
 	diagramElement := aDiagramElement.
 	owningElement := aDiagramElement owningElement.
+	dependencyElements := aDiagramElement directDependencyElements
+		                      collect: [ :eachDependency | eachDependency nearestControllerBearingElement ]
+		                      thenSelect: #exists.
 	geometryMemento := aDiagramElement captureGeometryMemento
+]
+
+{ #category : 'accessing' }
+OPDiagramElementRemovalDescriptor >> dependencyElements [
+
+	^ dependencyElements
 ]
 
 { #category : 'accessing' }

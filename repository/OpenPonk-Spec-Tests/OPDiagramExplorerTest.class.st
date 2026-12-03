@@ -173,6 +173,81 @@ OPDiagramExplorerTest >> testShowAndHideRootModelAndDependentsAndIdempotentShow 
 ]
 
 { #category : 'tests' }
+OPDiagramExplorerTest >> testShowChildEdgeWithUncachedViewModelsTransitivelyShowsHostChainAndUndoesRedoesCleanly [
+
+	| extraNodeA extraNodeB extraNodeC hostEdgeModel childEdgeModel grandchildEdgeModel recordedCommands showOrder |
+	extraNodeA := OPTestEntityModel new.
+	extraNodeA instVarNamed: #uuid put: UUID new.
+	extraNodeB := OPTestEntityModel new.
+	extraNodeB instVarNamed: #uuid put: UUID new.
+	extraNodeC := OPTestEntityModel new.
+	extraNodeC instVarNamed: #uuid put: UUID new.
+	hostEdgeModel := OPTestRelationModel new
+		                 source: extraNodeA;
+		                 target: extraNodeB;
+		                 yourself.
+	hostEdgeModel instVarNamed: #uuid put: UUID new.
+	childEdgeModel := OPTestRelationModel new
+		                  source: extraNodeC;
+		                  target: hostEdgeModel;
+		                  yourself.
+	childEdgeModel instVarNamed: #uuid put: UUID new.
+	grandchildEdgeModel := OPTestRelationModel new
+		                       source: extraNodeA;
+		                       target: childEdgeModel;
+		                       yourself.
+	grandchildEdgeModel instVarNamed: #uuid put: UUID new.
+	containerModel
+		add: extraNodeA;
+		add: extraNodeB;
+		add: extraNodeC;
+		add: hostEdgeModel;
+		add: childEdgeModel;
+		add: grandchildEdgeModel.
+
+	self
+		deny: (projectController viewModelRegistry hasViewModelFor: grandchildEdgeModel)
+		description: 'Grandchild edge ViewModel must start uncached before showElements:'.
+
+	explorer showElements: { grandchildEdgeModel }.
+
+	self assert: diagramController controllers size equals: 9.
+	recordedCommands := undoManager undoStack last commands.
+	showOrder := recordedCommands collect: #model.
+	self assert: showOrder size equals: 6.
+	self
+		assert: (showOrder indexOf: extraNodeA) < (showOrder indexOf: hostEdgeModel)
+		description: 'Host edge endpoint A must be shown before host edge'.
+	self
+		assert: (showOrder indexOf: extraNodeB) < (showOrder indexOf: hostEdgeModel)
+		description: 'Host edge endpoint B must be shown before host edge'.
+	self
+		assert: (showOrder indexOf: hostEdgeModel) < (showOrder indexOf: childEdgeModel)
+		description: 'Host edge must be shown before child edge'.
+	self
+		assert: (showOrder indexOf: childEdgeModel) < (showOrder indexOf: grandchildEdgeModel)
+		description: 'Child edge must be shown before grandchild edge'.
+
+	undoManager undo.
+
+	self assert: diagramController controllers size equals: 3.
+	self deny: (diagramController hasControllerForModel: extraNodeA) description: 'Undo must not leave endpoint A orphaned'.
+	self deny: (diagramController hasControllerForModel: hostEdgeModel) description: 'Undo must hide host edge'.
+	self deny: (diagramController hasControllerForModel: childEdgeModel) description: 'Undo must hide child edge'.
+	self deny: (diagramController hasControllerForModel: grandchildEdgeModel) description: 'Undo must hide grandchild edge'.
+
+	undoManager redo.
+
+	self assert: diagramController controllers size equals: 9.
+	self
+		assert: (diagramController controllerForModel: childEdgeModel) diagramElement targetEndpointAnchor class
+		identicalTo: OPRSEdgeEndpointAnchor.
+	self
+		assert: (diagramController controllerForModel: grandchildEdgeModel) diagramElement targetEndpointAnchor class
+		identicalTo: OPRSEdgeEndpointAnchor
+]
+
+{ #category : 'tests' }
 OPDiagramExplorerTest >> testShowElementAndUndo [
 
 	| hiddenNode shownController |

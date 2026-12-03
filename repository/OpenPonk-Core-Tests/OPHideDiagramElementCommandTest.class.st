@@ -73,6 +73,84 @@ OPHideDiagramElementCommandTest >> testCaptureStateIgnoresNoShapeDiagramElement 
 ]
 
 { #category : 'tests' }
+OPHideDiagramElementCommandTest >> testHideHostEdgeCascadesToChildAndGrandchildEdgesAndUndoRedoRestoresInOrder [
+
+	| nodeModel3 nodeModel4 childEdgeModel grandchildEdgeModel hostEdgeElement childEdgeElement grandchildEdgeElement hideCommand capturedElements |
+	nodeModel3 := OPTestEntityModel new.
+	nodeModel3 instVarNamed: #uuid put: UUID new.
+	nodeModel4 := OPTestEntityModel new.
+	nodeModel4 instVarNamed: #uuid put: UUID new.
+	childEdgeModel := OPTestRelationModel new
+		                  source: nodeModel3;
+		                  target: edgeModel;
+		                  yourself.
+	childEdgeModel instVarNamed: #uuid put: UUID new.
+	grandchildEdgeModel := OPTestRelationModel new
+		                       source: nodeModel4;
+		                       target: childEdgeModel;
+		                       yourself.
+	grandchildEdgeModel instVarNamed: #uuid put: UUID new.
+	containerModel
+		add: nodeModel3;
+		add: nodeModel4;
+		add: childEdgeModel;
+		add: grandchildEdgeModel.
+
+	diagramController
+		showInDiagramModel: nodeModel3;
+		showInDiagramModel: nodeModel4;
+		showInDiagramModel: childEdgeModel;
+		showInDiagramModel: grandchildEdgeModel.
+
+	hostEdgeElement := (diagramController controllerForModel: edgeModel) diagramElement.
+	childEdgeElement := (diagramController controllerForModel: childEdgeModel) diagramElement.
+	grandchildEdgeElement := (diagramController controllerForModel: grandchildEdgeModel) diagramElement.
+	childEdgeElement
+		targetAnchorBalance: 0.3;
+		updateRenderFromSelf.
+	grandchildEdgeElement
+		targetAnchorBalance: 0.7;
+		updateRenderFromSelf.
+
+	hideCommand := OPHideDiagramElementCommand model: edgeModel diagramController: diagramController.
+	capturedElements := (hideCommand instVarNamed: #descriptors) collect: #diagramElement.
+	self assert: capturedElements asArray equals: {
+			hostEdgeElement.
+			childEdgeElement.
+			grandchildEdgeElement }.
+
+	undoManager inTransaction: [ undoManager execute: hideCommand ].
+
+	self assert: diagramController controllers size equals: 4.
+	self deny: (diagramController hasControllerForModel: edgeModel) description: 'Host edge must be hidden'.
+	self
+		deny: (diagramController hasControllerForModel: childEdgeModel)
+		description: 'Child edge attached to host edge must be hidden'.
+	self
+		deny: (diagramController hasControllerForModel: grandchildEdgeModel)
+		description: 'Grandchild edge attached to child edge must be hidden'.
+	self assert: (diagramController canvas shapes count: [ :each | each hasProperty: OPRSEdgeEndpointAnchor ]) equals: 0.
+
+	undoManager undo.
+
+	self assert: diagramController controllers size equals: 7.
+	self assert: (diagramController hasControllerForModel: edgeModel) description: 'Undo must restore host edge'.
+	self assert: (diagramController hasControllerForModel: childEdgeModel) description: 'Undo must restore child edge'.
+	self assert: (diagramController hasControllerForModel: grandchildEdgeModel) description: 'Undo must restore grandchild edge'.
+	self assert: (diagramController controllerForModel: childEdgeModel) diagramElement targetAnchorBalance closeTo: 0.3.
+	self assert: (diagramController controllerForModel: grandchildEdgeModel) diagramElement targetAnchorBalance closeTo: 0.7.
+	self assert: (diagramController canvas shapes count: [ :each | each hasProperty: OPRSEdgeEndpointAnchor ]) equals: 2.
+
+	undoManager redo.
+
+	self assert: diagramController controllers size equals: 4.
+	self deny: (diagramController hasControllerForModel: edgeModel) description: 'Redo must hide host edge again'.
+	self deny: (diagramController hasControllerForModel: childEdgeModel) description: 'Redo must hide child edge again'.
+	self deny: (diagramController hasControllerForModel: grandchildEdgeModel) description: 'Redo must hide grandchild edge again'.
+	self assert: (diagramController canvas shapes count: [ :each | each hasProperty: OPRSEdgeEndpointAnchor ]) equals: 0
+]
+
+{ #category : 'tests' }
 OPHideDiagramElementCommandTest >> testHideModelNotInDiagramIsNoOp [
 
 	| missingModel command |
@@ -144,12 +222,54 @@ OPHideDiagramElementCommandTest >> testHideNodeCapturesConnectedEdgeOutsideDepen
 
 	command := OPHideDiagramElementCommand model: nodeModel1 diagramController: diagramController.
 	undoManager inTransaction: [ undoManager execute: command ].
+
+	self deny: (diagramController hasControllerForModel: nodeModel1) description: 'Executing hide must remove node1 controller'.
+	self
+		deny: (diagramController hasControllerForModel: edgeModel)
+		description: 'Executing hide must also remove visually attached edge controller outside dependentControllers'.
+
 	undoManager undo.
 
 	self assert: (diagramController hasControllerForModel: nodeModel1) description: 'Undoing hide must restore node1'.
 	self
 		assert: (diagramController hasControllerForModel: edgeModel)
 		description: 'Undoing hide must restore connected visual edge discovered outside dependentControllers'
+]
+
+{ #category : 'tests' }
+OPHideDiagramElementCommandTest >> testHideNodeTraversesControllerlessWrapperToOwnedChildController [
+
+	| childModel node1Element wrapperElement childElement childController hideCommand |
+	childModel := OPTestEntityModel new.
+	childModel instVarNamed: #uuid put: UUID new.
+	containerModel add: childModel.
+	childController := diagramController showInDiagramModel: childModel.
+
+	node1Element := (diagramController controllerForModel: nodeModel1) diagramElement.
+	wrapperElement := OPTestPlainDiagramElement in: node1Element.
+	childElement := childController diagramElement.
+	childElement owningElement: wrapperElement.
+
+	hideCommand := OPHideDiagramElementCommand model: nodeModel1 diagramController: diagramController.
+	self assert: ((hideCommand instVarNamed: #descriptors) collect: #diagramElement as: Array) equals: {
+			node1Element.
+			childElement.
+			(diagramController controllerForModel: edgeModel) diagramElement }.
+
+	undoManager inTransaction: [ undoManager execute: hideCommand ].
+
+	self deny: (diagramController hasControllerForModel: nodeModel1) description: 'Parent node must be hidden'.
+	self
+		deny: (diagramController hasControllerForModel: childModel)
+		description: 'Child inside controllerless wrapper must be hidden'.
+
+	undoManager undo.
+
+	self assert: (diagramController hasControllerForModel: nodeModel1) description: 'Undo must restore parent node'.
+	self
+		assert: (diagramController hasControllerForModel: childModel)
+		description: 'Undo must restore child inside controllerless wrapper'.
+	self assert: childElement owningElement identicalTo: wrapperElement
 ]
 
 { #category : 'tests' }

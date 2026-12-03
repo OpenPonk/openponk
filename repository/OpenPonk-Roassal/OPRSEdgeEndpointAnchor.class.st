@@ -140,7 +140,7 @@ OPRSEdgeEndpointAnchor >> remove [
 	subscribedEndpoints removeAll.
 	hostLine ifNotNil: [
 			hostLine propertyAt: self class attachedAnchorsPropertyKey ifPresent: [ :anchors |
-					anchors remove: self ifAbsent: [ ].
+					anchors remove: self.
 					anchors ifEmpty: [ hostLine removeKey: self class attachedAnchorsPropertyKey ] ].
 			hostLine announcer unsubscribe: self.
 			hostLine := nil ].

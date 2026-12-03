@@ -54,13 +54,6 @@ OPRSEdgeEndpointAnchorHandle >> createShape [
 		  yourself
 ]
 
-{ #category : 'private' }
-OPRSEdgeEndpointAnchorHandle >> dragStepFrom: anEvent [
-
-	anEvent step ifNil: [ ^ 0 @ 0 ].
-	^ anEvent camera ifNotNil: [ :camera | camera distanceFromPixelToSpace: anEvent step ] ifNil: [ anEvent step ]
-]
-
 { #category : 'accessing' }
 OPRSEdgeEndpointAnchorHandle >> endpoint [
 
@@ -102,7 +95,6 @@ OPRSEdgeEndpointAnchorHandle >> onDragEnd: anEvent [
 
 	| targetLine targetEndpoint oldBalance newBalance |
 	self removeAlignmentLine.
-	(line isNil or: [ anchor isNil ]) ifTrue: [ ^ self ].
 	targetLine := line.
 	targetEndpoint := endpoint.
 	oldBalance := initialBalance ifNil: [ anchor balance ].
@@ -121,7 +113,6 @@ OPRSEdgeEndpointAnchorHandle >> onDragEnd: anEvent [
 { #category : 'events' }
 OPRSEdgeEndpointAnchorHandle >> onDragStart: anEvent [
 
-	(line isNil or: [ anchor isNil ]) ifTrue: [ ^ self ].
 	self removeAlignmentLine.
 	initialBalance := anchor balance.
 	dragPosition := anchor anchorShape position copy
@@ -131,13 +122,11 @@ OPRSEdgeEndpointAnchorHandle >> onDragStart: anEvent [
 OPRSEdgeEndpointAnchorHandle >> onDragging: anEvent [
 
 	| hostLine rawNearest snapMargin snapCandidate |
-	(line isNil or: [ anchor isNil or: [ anchor hostLine isNil ] ]) ifTrue: [ ^ self ].
 	hostLine := anchor hostLine.
-	hostLine controlPoints size < 2 ifTrue: [ ^ self ].
 	initialBalance ifNil: [
 			initialBalance := anchor balance.
 			dragPosition := anchor anchorShape position copy ].
-	dragPosition := dragPosition + (self dragStepFrom: anEvent).
+	dragPosition := dragPosition + (anEvent camera distanceFromPixelToSpace: anEvent step).
 	rawNearest := (OPRSAnchorConstraintUpdater new
 		               line: hostLine;
 		               yourself) nearestPointInfoForPoint: dragPosition.
@@ -273,6 +262,5 @@ OPRSEdgeEndpointAnchorHandle >> snapMarginFor: anEvent [
 { #category : 'updating' }
 OPRSEdgeEndpointAnchorHandle >> updatePosition [
 
-	(clickBox isNil or: [ anchor isNil ]) ifTrue: [ ^ self ].
 	clickBox translateTo: anchor anchorShape position
 ]

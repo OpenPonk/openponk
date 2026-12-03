@@ -151,9 +151,7 @@ OPDiagramElement >> addPointerEventForwardingFrom: anOriginalRoassalShape to: aT
 { #category : 'interactions' }
 OPDiagramElement >> addPointerEventForwardingToOwner [
 
-	| ownerRoassalShape |
-	ownerRoassalShape := self owningElement ifExists: [ :owner | owner roassalShape ifNil: [ ^ self ] ] else: [ ^ self ].
-	self addPointerEventForwardingFrom: roassalShape to: ownerRoassalShape
+	self owningElement ifExists: [ :owner | self addPointerEventForwardingFrom: roassalShape to: owner roassalShape ]
 ]
 
 { #category : 'interactions' }

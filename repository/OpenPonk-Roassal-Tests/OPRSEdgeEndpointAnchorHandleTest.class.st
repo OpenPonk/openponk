@@ -164,14 +164,8 @@ OPRSEdgeEndpointAnchorHandleTest >> testAnchorHandleEdgeCasesAndClosestSnapCandi
 	Drag from 46@0 by +55@0 -> raw 101@0 (1px from midpoint 100, 3px from orthogonal 104) -> midpoint wins"
 	handle onDragging: (RSMouseDragging new
 			 shape: handle clickBox;
-			 step: 55 @ 0;
-			 yourself).
-	self assert: anchor balance closeTo: 0.5.
-
-	"Drag event with nil step is a no-op"
-	handle onDragging: (RSMouseDragging new
-			 shape: handle clickBox;
 			 canvas: canvas;
+			 step: 55 @ 0;
 			 yourself).
 	self assert: anchor balance closeTo: 0.5.
 
@@ -182,13 +176,9 @@ OPRSEdgeEndpointAnchorHandleTest >> testAnchorHandleEdgeCasesAndClosestSnapCandi
 		oldBalance: 0.5
 		newBalance: 0.5.
 
-	"Drag end without prior dragStart, then calls after removal are safe no-ops"
+	"Drag end without prior dragStart exits cleanly without recording a bogus change"
 	handle onDragEnd: RSMouseDragEnd new.
 	interaction remove.
-	handle updatePosition.
-	handle onDragStart: RSMouseDragStart new.
-	handle onDragging: RSMouseDragging new.
-	handle onDragEnd: RSMouseDragEnd new.
 	self assert: handle anchor identicalTo: nil.
 
 	"2. Source-endpoint handle on a bent edge snaps to innerControlPoints first"
@@ -213,7 +203,7 @@ OPRSEdgeEndpointAnchorHandleTest >> testAnchorHandleEdgeCasesAndClosestSnapCandi
 	self assert: sourceAnchor anchorShape position x closeTo: 80.0.
 	sourceInteraction remove.
 
-	"3. Degenerate zero-length and empty host lines handle snapping safely"
+	"3. Degenerate zero-length host line handles snapping safely"
 	degenerateHost := RSPolyline new
 		                  from: 50 @ 50;
 		                  to: 50 @ 50;
@@ -235,13 +225,6 @@ OPRSEdgeEndpointAnchorHandleTest >> testAnchorHandleEdgeCasesAndClosestSnapCandi
 			 step: 1 @ 0;
 			 yourself).
 	self assert: degenerateAnchor balance equals: 0.5.
-	degenerateHost controlPoints: #(  ).
-	self assert: (OPRSEdgeEndpointAnchor pointOn: degenerateHost atBalance: 0.5) equals: degenerateHost position.
-	degenerateHandle onDragging: (RSMouseDragging new
-			 shape: degenerateHandle clickBox;
-			 canvas: canvas;
-			 step: 1 @ 0;
-			 yourself).
 	degenerateInteraction remove
 ]
 

@@ -76,7 +76,7 @@ OPProjectTreeTest >> testContextMenuAccessorsWindowAndCollapseFallbacks [
 	standaloneTree := OPProjectTree newApplication: SpApplication defaultApplication.
 	self assertEmpty: standaloneTree expandedViewModels.
 	standaloneTree
-		expandViewModel: nil
+		expandItem: nil
 		atPath: #( 1 )
 		currentDepth: 4
 		maxDepth: 3.

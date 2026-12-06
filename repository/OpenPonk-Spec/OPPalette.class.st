@@ -109,70 +109,58 @@ OPPalette >> items [
 	^ items
 ]
 
-{ #category : 'protocol' }
+{ #category : 'creating - entries' }
 OPPalette >> newConnectionCreationEntry: aFactoryBlock [
-	| entry |
-	entry := self addEntry.
-	entry tool: (OPConnectionCreationTool new palette: self).
-	entry factory: aFactoryBlock.
-	^ entry
+
+	^ self newEntryWithTool: OPConnectionCreationTool new factory: aFactoryBlock
 ]
 
-{ #category : 'protocol' }
+{ #category : 'creating - entries' }
 OPPalette >> newConnectionCreationTool: aFactoryBlock [
-	| item tool |
-	item := self addEntry.
-	(tool := OPConnectionCreationTool new)
-		palette: self;
-		factory: aFactoryBlock.
-	item action: [ self selectItem: item tool: tool ].
-	^ item
+
+	^ self newTool: OPConnectionCreationTool new factory: aFactoryBlock
 ]
 
-{ #category : 'protocol' }
+{ #category : 'creating - entries' }
 OPPalette >> newConnectionCreationTool: aLabel factory: aBlock icon: anIcon [
-	| item tool |
-	item := self addEntry.
-	(tool := OPConnectionCreationTool new)
-		palette: self;
-		factory: aBlock.
-	item
-		label: aLabel;
-		icon: anIcon;
-		action: [ self selectItem: item tool: tool ]
+
+	self
+		newTool: OPConnectionCreationTool new
+		label: aLabel
+		factory: aBlock
+		icon: anIcon
 ]
 
-{ #category : 'protocol' }
+{ #category : 'creating - entries' }
 OPPalette >> newCreationEntry: aFactoryBlock [
+
+	^ self newEntryWithTool: OPNodeCreationTool new factory: aFactoryBlock
+]
+
+{ #category : 'creating - entries' }
+OPPalette >> newCreationTool: aFactoryBlock [
+
+	^ self newTool: OPNodeCreationTool new factory: aFactoryBlock
+]
+
+{ #category : 'creating - entries' }
+OPPalette >> newCreationTool: aLabel factory: aBlock icon: anIcon [
+
+	self
+		newTool: OPNodeCreationTool new
+		label: aLabel
+		factory: aBlock
+		icon: anIcon
+]
+
+{ #category : 'private' }
+OPPalette >> newEntryWithTool: aTool factory: aFactoryBlock [
+
 	| entry |
 	entry := self addEntry.
-	entry tool: (OPNodeCreationTool new palette: self).
+	entry tool: (aTool palette: self).
 	entry factory: aFactoryBlock.
 	^ entry
-]
-
-{ #category : 'protocol' }
-OPPalette >> newCreationTool: aFactoryBlock [
-	| item tool |
-	item := self addEntry.
-	(tool := OPNodeCreationTool new)
-		palette: self;
-		factory: aFactoryBlock.
-	item action: [ self selectItem: item tool: tool ].
-	^ item
-]
-
-{ #category : 'protocol' }
-OPPalette >> newCreationTool: aLabel factory: aBlock icon: anIcon [
-	| item tool |
-	item := self addEntry.
-	(tool := OPNodeCreationTool new)
-		palette: self;
-		factory: aBlock.
-	item
-		label: aLabel;
-		icon: anIcon;
-		action: [ self selectItem: item tool: tool ]
 ]
 
 { #category : 'private' }
@@ -193,6 +181,28 @@ OPPalette >> newSeparator [
 	| item |
 	item := self newLabel.
 	items add: item
+]
+
+{ #category : 'private' }
+OPPalette >> newTool: aTool factory: aFactoryBlock [
+
+	| item |
+	item := self addEntry.
+	aTool
+		palette: self;
+		factory: aFactoryBlock.
+	item action: [ self selectItem: item tool: aTool ].
+	^ item
+]
+
+{ #category : 'private' }
+OPPalette >> newTool: aTool label: aLabel factory: aBlock icon: anIcon [
+
+	| item |
+	item := self newTool: aTool factory: aBlock.
+	item
+		label: aLabel;
+		icon: anIcon
 ]
 
 { #category : 'building widgets' }

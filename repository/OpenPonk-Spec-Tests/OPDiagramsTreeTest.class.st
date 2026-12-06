@@ -167,7 +167,7 @@ OPDiagramsTreeTest >> testExpansionScrollRestorationAndEdgeFallbacks [
 	standaloneTree selectActiveDiagram.
 	self assertEmpty: (standaloneTree childrenForNode: nil).
 	standaloneTree
-		expandNode: nil
+		expandItem: nil
 		atPath: #( 1 )
 		currentDepth: 4
 		maxDepth: 3.

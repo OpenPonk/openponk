@@ -17,6 +17,21 @@ OPLayouter class >> supports: aLayoutCommand [
 	^ self supportedLayoutCommands includes: aLayoutCommand
 ]
 
+{ #category : 'layouts' }
+OPLayouter >> applyHierarchicalLayout: aLayoutClass [
+	"Applies a hierarchical Roassal layout to boxes, falling back silently to grid layout if cyclic dependencies are detected."
+
+	self applyLayout: [ :boxes :links |
+			| centerY |
+			(OPLayoutLoopDetector haveLoopsBoxes: boxes links: links) ifTrue: [ ^ self gridLayout ].
+			aLayoutClass new
+				verticalGap: 100;
+				horizontalGap: 100;
+				on: boxes edges: links.
+			centerY := (RSGroup withAll: boxes) encompassingRectangle center y.
+			boxes do: [ :each | each translateBy: 0 @ 2 * (centerY - each position y) ] ]
+]
+
 { #category : 'userinterface' }
 OPLayouter >> applyLayout: aTwoArgBlock [
 
@@ -79,17 +94,7 @@ OPLayouter >> roassalShapesFor: aCollection [
 OPLayouter >> sugiyamaLayout [
 	"Applies a Sugiyama layout to boxes, falling back silently to grid layout if cyclic dependencies are detected."
 
-	self applyLayout: [ :boxes :links |
-		| centerY |
-		(OPLayoutLoopDetector haveLoopsBoxes: boxes links: links)
-			ifTrue: [ ^ self gridLayout ].
-		RSSugiyamaLayout new
-			verticalGap: 100;
-			horizontalGap: 100;
-			on: boxes edges: links.
-		centerY := (RSGroup withAll: boxes) encompassingRectangle center y.
-		boxes do: [ :each |
-			each translateBy: 0 @ 2 * (centerY - each position y) ] ]
+	self applyHierarchicalLayout: RSSugiyamaLayout
 ]
 
 { #category : 'as yet unclassified' }
@@ -101,17 +106,7 @@ OPLayouter >> supports: aLayoutCommand [
 OPLayouter >> treeLayout [
 	"Applies a tree layout to boxes, falling back silently to grid layout if cyclic dependencies are detected."
 
-	self applyLayout: [ :boxes :links |
-		| centerY |
-		(OPLayoutLoopDetector haveLoopsBoxes: boxes links: links)
-			ifTrue: [ ^ self gridLayout ].
-		RSTreeLayout new
-			verticalGap: 100;
-			horizontalGap: 100;
-			on: boxes edges: links.
-		centerY := (RSGroup withAll: boxes) encompassingRectangle center y.
-		boxes do: [ :each |
-			each translateBy: 0 @ 2 * (centerY - each position y) ] ]
+	self applyHierarchicalLayout: RSTreeLayout
 ]
 
 { #category : 'userinterface' }

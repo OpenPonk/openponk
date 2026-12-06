@@ -3,16 +3,12 @@ Spec presenter that displays detailed metadata for a specific OpenPonk version, 
 "
 Class {
 	#name : 'OPVersionInfo',
-	#superclass : 'SpPresenter',
+	#superclass : 'OPAbstractVersionInfo',
 	#instVars : [
-		'version',
 		'releaseNameLabel',
 		'releaseName',
 		'buildDateLabel',
-		'buildDate',
-		'loadingProcess',
-		'loadingGeneration',
-		'isClosed'
+		'buildDate'
 	],
 	#category : 'OpenPonk-Spec-Dialogs',
 	#package : 'OpenPonk-Spec',
@@ -45,22 +41,6 @@ OPVersionInfo >> applyFailedDownloadInfoForGeneration: aGeneration [
 	self setFailedInfo
 ]
 
-{ #category : 'private' }
-OPVersionInfo >> cancelActiveLoadingProcess [
-
-	loadingProcess ifNotNil: [ :activeProcess |
-			loadingProcess := nil.
-			(activeProcess ~~ Processor activeProcess and: [ activeProcess isTerminated not ]) ifTrue: [ activeProcess terminate ] ]
-]
-
-{ #category : 'private' }
-OPVersionInfo >> cancelLoading [
-
-	isClosed := true.
-	loadingGeneration := loadingGeneration + 1.
-	self cancelActiveLoadingProcess
-]
-
 { #category : 'initialization' }
 OPVersionInfo >> connectPresenters [
 
@@ -86,8 +66,7 @@ OPVersionInfo >> downloadInfoForGeneration: aGeneration onSuccess: aSuccessBlock
 OPVersionInfo >> initializePresenters [
 
 	| unknownLabel |
-	isClosed := false.
-	loadingGeneration := 0.
+	super initializePresenters.
 	releaseNameLabel := self newLabel.
 	releaseNameLabel label: 'Version: '.
 	releaseName := self newLink.
@@ -111,17 +90,6 @@ OPVersionInfo >> loadAndDeferInfoForGeneration: aGeneration [
 		downloadInfoForGeneration: aGeneration
 		onSuccess: [ self defer: [ self applyDownloadedInfoForGeneration: aGeneration ] ]
 		onFailure: [ self defer: [ self applyFailedDownloadInfoForGeneration: aGeneration ] ]
-]
-
-{ #category : 'private' }
-OPVersionInfo >> newLoadingProcessForGeneration: aGeneration [
-
-	^ [
-		  [ self loadAndDeferInfoForGeneration: aGeneration ] ensure: [
-				  loadingProcess == Processor activeProcess ifTrue: [ loadingProcess := nil ] ] ] newProcess
-		  priority: Processor userBackgroundPriority;
-		  name: 'Loading OpenPonk version info from GitHub';
-		  yourself
 ]
 
 { #category : 'updating' }
@@ -148,23 +116,4 @@ OPVersionInfo >> setFailedInfo [
 OPVersionInfo >> setModelBeforeInitialization: aVersion [
 
 	version := aVersion
-]
-
-{ #category : 'private' }
-OPVersionInfo >> shouldAbortLoadingForGeneration: aGeneration [
-
-	^ isClosed or: [ aGeneration ~= loadingGeneration ]
-]
-
-{ #category : 'private' }
-OPVersionInfo >> startLoadingInfo [
-
-	| currentGeneration process |
-	isClosed ifTrue: [ ^ self ].
-	self cancelActiveLoadingProcess.
-	loadingGeneration := loadingGeneration + 1.
-	currentGeneration := loadingGeneration.
-	process := self newLoadingProcessForGeneration: currentGeneration.
-	loadingProcess := process.
-	process resume
 ]

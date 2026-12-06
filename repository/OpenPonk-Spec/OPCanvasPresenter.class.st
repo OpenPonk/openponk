@@ -97,19 +97,12 @@ OPCanvasPresenter >> editor [
 
 { #category : 'toolbar' }
 OPCanvasPresenter >> exportAsPdf [
-	| dialog |
-	dialog := StSaveFilePresenter new
-		title: 'Choose a PDF file to export the diagram';
-		nameText: (self defaultExportFileNameWithExtension: 'pdf');
-		defaultFolder: self defaultExportFolder;
-		okAction: [ :file |
-			self exportWithCleanCanvasDo: [
-				OPCanvasPDFExporter
-					exportDiagramController: diagramController
-					to: file ] ];
-		extensions: #( pdf ) named: 'PDF documents';
-		yourself.
-	dialog openModal
+
+	self
+		exportWithSaveDialogTitle: 'Choose a PDF file to export the diagram'
+		extension: 'pdf'
+		fileTypeName: 'PDF documents'
+		exporter: OPCanvasPDFExporter
 ]
 
 { #category : 'toolbar' }
@@ -140,19 +133,12 @@ OPCanvasPresenter >> exportAsPng: aFile [
 
 { #category : 'toolbar' }
 OPCanvasPresenter >> exportAsSvg [
-	| dialog |
-	dialog := StSaveFilePresenter new
-		title: 'Choose a SVG file to export the diagram';
-		nameText: (self defaultExportFileNameWithExtension: 'svg');
-		defaultFolder: self defaultExportFolder;
-		okAction: [ :file |
-			self exportWithCleanCanvasDo: [
-				OPCanvasSVGExporter
-					exportDiagramController: diagramController
-					to: file ] ];
-		extensions: #( svg ) named: 'SVG images';
-		yourself.
-	dialog openModal
+
+	self
+		exportWithSaveDialogTitle: 'Choose a SVG file to export the diagram'
+		extension: 'svg'
+		fileTypeName: 'SVG images'
+		exporter: OPCanvasSVGExporter
 ]
 
 { #category : 'exporting' }
@@ -160,6 +146,21 @@ OPCanvasPresenter >> exportWithCleanCanvasDo: aBlock [
 	^ self diagramController
 		ifNotNil: [ :activeDiagramController | activeDiagramController withoutSelectionDo: aBlock ]
 		ifNil: [ aBlock value ]
+]
+
+{ #category : 'private' }
+OPCanvasPresenter >> exportWithSaveDialogTitle: aTitleString extension: anExtensionString fileTypeName: aFileTypeName exporter: anExporterClass [
+
+	| dialog |
+	dialog := StSaveFilePresenter new
+		          title: aTitleString;
+		          nameText: (self defaultExportFileNameWithExtension: anExtensionString);
+		          defaultFolder: self defaultExportFolder;
+		          okAction: [ :file |
+			          self exportWithCleanCanvasDo: [ anExporterClass exportDiagramController: diagramController to: file ] ];
+		          extensions: { anExtensionString asSymbol } named: aFileTypeName;
+		          yourself.
+	dialog openModal
 ]
 
 { #category : 'initialization' }

@@ -4,9 +4,8 @@ Shows the current OpenPonk version alongside the latest release and nightly buil
 "
 Class {
 	#name : 'OPVersionComparisonInfo',
-	#superclass : 'SpPresenter',
+	#superclass : 'OPAbstractVersionInfo',
 	#instVars : [
-		'version',
 		'lastVersion',
 		'lastNightlyVersion',
 		'repositoryNameLabel',
@@ -18,10 +17,7 @@ Class {
 		'lastVersionInfo',
 		'lastNightlyVersionInfo',
 		'lastVersionContainer',
-		'lastNightlyVersionContainer',
-		'loadingProcess',
-		'loadingGeneration',
-		'isClosed'
+		'lastNightlyVersionContainer'
 	],
 	#category : 'OpenPonk-Spec-Dialogs',
 	#package : 'OpenPonk-Spec',
@@ -85,14 +81,6 @@ OPVersionComparisonInfo >> applyLoadedRelease: aReleaseVersion nightly: aNightly
 ]
 
 { #category : 'private' }
-OPVersionComparisonInfo >> cancelActiveLoadingProcess [
-
-	loadingProcess ifNotNil: [ :activeProcess |
-			loadingProcess := nil.
-			(activeProcess ~~ Processor activeProcess and: [ activeProcess isTerminated not ]) ifTrue: [ activeProcess terminate ] ]
-]
-
-{ #category : 'private' }
 OPVersionComparisonInfo >> cancelChildVersionInfos [
 
 	versionInfo ifNotNil: [ versionInfo cancelLoading ].
@@ -103,9 +91,7 @@ OPVersionComparisonInfo >> cancelChildVersionInfos [
 { #category : 'private' }
 OPVersionComparisonInfo >> cancelLoading [
 
-	isClosed := true.
-	loadingGeneration := loadingGeneration + 1.
-	self cancelActiveLoadingProcess.
+	super cancelLoading.
 	self cancelChildVersionInfos
 ]
 
@@ -143,8 +129,7 @@ OPVersionComparisonInfo >> initializeContainer: aContainer withLabelPresenter: a
 OPVersionComparisonInfo >> initializePresenters [
 
 	| versionlabelText |
-	isClosed := false.
-	loadingGeneration := 0.
+	super initializePresenters.
 	repositoryNameLabel := self newLabel.
 	repositoryNameLabel label: 'Plugin build / repository: '.
 	versionInfoLabel := self newLabel label: 'This version / build: '.
@@ -179,24 +164,13 @@ OPVersionComparisonInfo >> initializeWindow: aWindow [
 ]
 
 { #category : 'private' }
-OPVersionComparisonInfo >> loadAndDeferVersionInfoForGeneration: aGeneration [
+OPVersionComparisonInfo >> loadAndDeferInfoForGeneration: aGeneration [
 
 	self
 		fetchVersionInfoForGeneration: aGeneration
 		onSuccess: [ :releaseVersion :nightlyVersion |
 			self defer: [ self applyLoadedRelease: releaseVersion nightly: nightlyVersion generation: aGeneration ] ]
 		onFailure: [ self defer: [ self applyFailedDownloadInfoForGeneration: aGeneration ] ]
-]
-
-{ #category : 'private' }
-OPVersionComparisonInfo >> newLoadingProcessForGeneration: aGeneration [
-
-	^ [
-		  [ self loadAndDeferVersionInfoForGeneration: aGeneration ] ensure: [
-				  loadingProcess == Processor activeProcess ifTrue: [ loadingProcess := nil ] ] ] newProcess
-		  priority: Processor userBackgroundPriority;
-		  name: 'Loading OpenPonk version info from GitHub';
-		  yourself
 ]
 
 { #category : 'private' }
@@ -209,22 +183,9 @@ OPVersionComparisonInfo >> replacePresenter: currentPresenter in: containerPrese
 ]
 
 { #category : 'private' }
-OPVersionComparisonInfo >> shouldAbortLoadingForGeneration: aGeneration [
-
-	^ isClosed or: [ aGeneration ~= loadingGeneration ]
-]
-
-{ #category : 'private' }
 OPVersionComparisonInfo >> thisVersionInfoLoaded [
 
-	| currentGeneration process |
-	isClosed ifTrue: [ ^ self ].
-	self cancelActiveLoadingProcess.
-	loadingGeneration := loadingGeneration + 1.
-	currentGeneration := loadingGeneration.
-	process := self newLoadingProcessForGeneration: currentGeneration.
-	loadingProcess := process.
-	process resume
+	self startLoadingInfo
 ]
 
 { #category : 'private' }

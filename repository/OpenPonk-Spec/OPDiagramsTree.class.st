@@ -3,13 +3,7 @@ Spec presenter displaying the project, its root domain models, and their associa
 "
 Class {
 	#name : 'OPDiagramsTree',
-	#superclass : 'SpPresenter',
-	#instVars : [
-		'tree',
-		'projectViewModel',
-		'expandedViewModels',
-		'projectController'
-	],
+	#superclass : 'OPAbstractProjectTree',
 	#category : 'OpenPonk-Spec-Windows',
 	#package : 'OpenPonk-Spec',
 	#tag : 'Windows'
@@ -34,30 +28,6 @@ OPDiagramsTree >> buildContextMenu [
 	selectedNode isDiagramElement ifTrue: [
 		^ self contextMenuForDiagram: selectedNode ].
 	^ self contextMenuForViewModel: selectedNode
-]
-
-{ #category : 'private' }
-OPDiagramsTree >> captureExpandedViewModels [
-	| capturedViewModels |
-	tree roots ifEmpty: [ ^ self ].
-	capturedViewModels := IdentitySet new.
-	tree roots withIndexDo: [ :eachRootViewModel :rootIndex |
-		self
-			captureExpandedViewModelsOf: eachRootViewModel
-			atPath: { rootIndex }
-			into: capturedViewModels ].
-	expandedViewModels := capturedViewModels
-]
-
-{ #category : 'private' }
-OPDiagramsTree >> captureExpandedViewModelsOf: aNode atPath: aPath into: anIdentitySet [
-	(tree isExpanded: aPath) ifFalse: [ ^ self ].
-	anIdentitySet add: aNode.
-	(tree childrenFor: aNode) withIndexDo: [ :eachChildNode :childIndex |
-		self
-			captureExpandedViewModelsOf: eachChildNode
-			atPath: (aPath copyWith: childIndex)
-			into: anIdentitySet ]
 ]
 
 { #category : 'private' }
@@ -138,23 +108,6 @@ OPDiagramsTree >> copyDiagram: aDiagram [
 	self workbench ifNotNil: [ :activeWorkbench | activeWorkbench openEditorOnDiagram: newDiagram ]
 ]
 
-{ #category : 'private' }
-OPDiagramsTree >> currentShowIndex [
-	^ tree adapter ifNotNil: [ :treeAdapter |
-		treeAdapter widget ifNotNil: [ :tableWidget |
-			tableWidget showIndex ] ]
-]
-
-{ #category : 'layout' }
-OPDiagramsTree >> defaultLayout [
-	^ SpTabLayout new
-		add: (SpBoxLayout newTopToBottom
-			add: tree;
-			yourself)
-		label: self class title;
-		yourself
-]
-
 { #category : 'actions' }
 OPDiagramsTree >> deleteDiagram: aDiagram [
 
@@ -183,58 +136,10 @@ OPDiagramsTree >> displayForNode: aNode [
 ]
 
 { #category : 'private' }
-OPDiagramsTree >> expandNode: aNode atPath: aPath currentDepth: currentDepthInteger maxDepth: maxDepthInteger [
-	currentDepthInteger <= maxDepthInteger ifFalse: [ ^ self ].
-	tree expandPath: aPath.
-	self expandedViewModels add: aNode.
-	currentDepthInteger < maxDepthInteger ifTrue: [
-		(tree childrenFor: aNode) withIndexDo: [ :eachChildNode :childIndex |
-			self
-				expandNode: eachChildNode
-				atPath: (aPath copyWith: childIndex)
-				currentDepth: currentDepthInteger + 1
-				maxDepth: maxDepthInteger ] ]
-]
-
-{ #category : 'actions' }
-OPDiagramsTree >> expandToDepth: maxDepthInteger [
-	tree roots withIndexDo: [ :eachRootNode :rootIndex |
-		self
-			expandNode: eachRootNode
-			atPath: { rootIndex }
-			currentDepth: 2
-			maxDepth: maxDepthInteger ]
-]
-
-{ #category : 'accessing' }
-OPDiagramsTree >> expandedViewModels [
-
-	^ expandedViewModels
-]
-
-{ #category : 'event handling' }
-OPDiagramsTree >> handleExpandChanged: anAnnouncement [
-	anAnnouncement expanded
-		ifTrue: [ self expandedViewModels add: anAnnouncement item ]
-		ifFalse: [ self expandedViewModels remove: anAnnouncement item ifAbsent: [ ] ]
-]
-
-{ #category : 'private' }
 OPDiagramsTree >> iconForNode: aNode [
 	aNode isDiagramElement ifTrue: [
 		^ (self viewModelRegistry viewModelFor: aNode modelElement) icon ].
 	^ aNode icon
-]
-
-{ #category : 'initialization' }
-OPDiagramsTree >> initialize [
-	super initialize.
-	expandedViewModels := IdentitySet new
-]
-
-{ #category : 'initialization' }
-OPDiagramsTree >> initializePresenters [
-	self initializeTree
 ]
 
 { #category : 'initialization' }
@@ -262,46 +167,15 @@ OPDiagramsTree >> openDiagram: aDiagram [
 		self workbench openEditorOnDiagram: aDiagram ]
 ]
 
-{ #category : 'accessing' }
-OPDiagramsTree >> openOn: aProjectViewModel [
-	projectViewModel := aProjectViewModel.
-	expandedViewModels := IdentitySet new.
-	self refresh
+{ #category : 'private' }
+OPDiagramsTree >> postRefresh [
+
+	self selectActiveDiagram
 ]
 
 { #category : 'accessing' }
 OPDiagramsTree >> project [
 	^ self projectController ifNotNil: [ :controller | controller project ]
-]
-
-{ #category : 'accessing' }
-OPDiagramsTree >> projectController [
-	^ projectController ifNil: [
-		owner ifNotNil: [ :activeOwner | activeOwner projectController ] ]
-]
-
-{ #category : 'accessing' }
-OPDiagramsTree >> projectController: aProjectController [
-	projectController := aProjectController
-]
-
-{ #category : 'accessing' }
-OPDiagramsTree >> projectViewModel [
-	^ projectViewModel
-]
-
-{ #category : 'actions' }
-OPDiagramsTree >> refresh [
-	| savedShowIndex |
-	projectViewModel ifNil: [ ^ self ].
-	savedShowIndex := self currentShowIndex.
-	self captureExpandedViewModels.
-	tree roots: { projectViewModel }.
-	self expandedViewModels
-		ifEmpty: [ self expandToDepth: 3 ]
-		ifNotEmpty: [ self restoreExpansion ].
-	self restoreShowIndex: savedShowIndex.
-	self selectActiveDiagram
 ]
 
 { #category : 'actions' }
@@ -323,61 +197,10 @@ OPDiagramsTree >> renameDiagram: aDiagram to: aNewName [
 	self projectController renameDiagram: aDiagram to: aNewName
 ]
 
-{ #category : 'actions' }
-OPDiagramsTree >> restoreExpansion [
-	tree roots withIndexDo: [ :eachRootNode :rootIndex |
-		self restoreExpansionOf: eachRootNode atPath: { rootIndex } ]
-]
-
-{ #category : 'private' }
-OPDiagramsTree >> restoreExpansionOf: aNode atPath: aPath [
-	(self expandedViewModels includes: aNode) ifFalse: [ ^ self ].
-	tree expandPath: aPath.
-	(tree childrenFor: aNode) withIndexDo: [ :eachChildNode :childIndex |
-		self restoreExpansionOf: eachChildNode atPath: (aPath copyWith: childIndex) ]
-]
-
-{ #category : 'private' }
-OPDiagramsTree >> restoreShowIndex: aRowIndex [
-	(aRowIndex isNil or: [ aRowIndex <= 1 ]) ifTrue: [ ^ self ].
-	tree adapter ifNotNil: [ :treeAdapter |
-		treeAdapter widget ifNotNil: [ :tableWidget |
-			| targetRowIndex |
-			targetRowIndex := (aRowIndex min: tableWidget numberOfRows) max: 1.
-			targetRowIndex > 1 ifTrue: [
-				tableWidget moveShowIndexTo: targetRowIndex ] ] ]
-]
-
 { #category : 'private' }
 OPDiagramsTree >> selectActiveDiagram [
 	self project ifNil: [ ^ self ].
 	self project diagrams
 		detect: [ :eachDiagram | eachDiagram isSelected ]
 		ifFound: [ :selectedDiagram | tree selectItem: selectedDiagram ]
-]
-
-{ #category : 'accessing' }
-OPDiagramsTree >> selectedItem [
-	^ tree selectedItem
-]
-
-{ #category : 'accessing - spec' }
-OPDiagramsTree >> tree [
-	^ tree
-]
-
-{ #category : 'event handling' }
-OPDiagramsTree >> undoRedoChanged: anAnnouncement [
-	(anAnnouncement command isNil or: [ anAnnouncement command affectsModel ])
-		ifTrue: [ self refresh ]
-]
-
-{ #category : 'accessing' }
-OPDiagramsTree >> viewModelRegistry [
-	^ self projectController viewModelRegistry
-]
-
-{ #category : 'accessing - spec' }
-OPDiagramsTree >> workbench [
-	^ owner ifNotNil: [ :activeOwner | activeOwner workbench ]
 ]

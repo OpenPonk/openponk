@@ -17,7 +17,12 @@ Class {
 { #category : 'accessing' }
 OPRSLabeled >> color: aColor [
 
-	self shapeBuilder labelShape color: aColor
+	self shapeBuilder labelShape color: aColor.
+	labelShape ifNotNil: [ :currentLabelShape |
+			currentLabelShape isComposite
+				ifTrue: [ currentLabelShape shapes do: [ :each | each color: aColor ] ]
+				ifFalse: [ currentLabelShape color: aColor ].
+			currentLabelShape signalUpdate ]
 ]
 
 { #category : 'accessing' }

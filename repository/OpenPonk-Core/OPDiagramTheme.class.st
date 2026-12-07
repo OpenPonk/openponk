@@ -84,7 +84,8 @@ OPDiagramTheme class >> handleUIThemeChanged: anAnnouncement [
 { #category : 'class initialization' }
 OPDiagramTheme class >> initialize [
 
-	self subscribeToUIThemeChanges
+	self subscribeToUIThemeChanges.
+	OPRSTheme providerBlock: [ self current ]
 ]
 
 { #category : 'accessing' }

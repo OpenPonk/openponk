@@ -14,33 +14,34 @@ OPTColored >> color [
 	^ self shouldBeImplemented
 ]
 
-{ #category : 'initialization' }
-OPTColored >> updateColorFromStyles [
+{ #category : 'accessing' }
+OPTColored >> renderedColor [
 
-	self roassalShape
-		propertyAt: OPRSSelectable
-		ifPresent: [ :selectable |
-			| key |
-			key := selectable copyKey , 'color'.
-			self roassalShape properties at: key ifPresent: [
-				self roassalShape properties
-					at: key
-					put: (OrderedCollection with: self color).
-				^ self ] ].
-	self updateRoassalShapeColorFromStyles
+	^ self shouldBeImplemented
 ]
 
 { #category : 'initialization' }
-OPTColored >> updateRenderFromStyles [
+OPTColored >> updateColorFromStyles [
 
-	self isRendered ifFalse: [ ^ self ].
+	self roassalShape propertyAt: OPRSSelectable ifPresent: [ :selectable |
+			| key |
+			key := selectable copyKey , 'color'.
+			self roassalShape properties at: key ifPresent: [
+					self roassalShape properties at: key put: (OrderedCollection with: self renderedColor).
+					^ self ] ].
+	self updateRoassalShapeColorFromStyles
+]
+
+{ #category : 'rendering' }
+OPTColored >> updateOwnRenderFromStyles [
+
 	self updateColorFromStyles.
-	super updateRenderFromStyles.
+	super updateOwnRenderFromStyles.
 	self roassalShape signalUpdate
 ]
 
 { #category : 'initialization' }
 OPTColored >> updateRoassalShapeColorFromStyles [
 
-	self roassalShape color: self color
+	self roassalShape color: self renderedColor
 ]

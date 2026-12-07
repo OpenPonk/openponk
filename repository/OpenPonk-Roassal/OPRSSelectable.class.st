@@ -29,7 +29,7 @@ OPRSSelectable class >> highlightBorderColor: aColor [
 { #category : 'accessing' }
 OPRSSelectable class >> highlightBorderColorBlue [
 
-	^ self highlightBorderColor: Color blue
+	^ self highlightBorderColor: [ OPRSTheme current selectionColor ]
 ]
 
 { #category : 'accessing' }
@@ -43,7 +43,7 @@ OPRSSelectable class >> highlightColor: aColor [
 { #category : 'accessing' }
 OPRSSelectable class >> highlightColorBlue [
 
-	^ self highlightColor: Color blue
+	^ self highlightColor: [ OPRSTheme current selectionColor ]
 ]
 
 { #category : 'announcer' }
@@ -163,13 +163,7 @@ OPRSSelectable >> propertyKey [
 { #category : 'initialization' }
 OPRSSelectable >> setBorderColorOf: aShape to: aColor [
 
-	self
-		record: aShape
-		selector: #border
-		value:
-			((aShape border
-				  ifNil: [ RSBorder new ]
-				  ifNotNil: [ :val | val copy ])
-				 color: aColor;
-				 yourself)
+	self record: aShape selector: #border value: ((aShape border ifNil: [ RSBorder new ] ifNotNil: [ :val | val copy ])
+			 color: (aColor rsValue: aShape);
+			 yourself)
 ]

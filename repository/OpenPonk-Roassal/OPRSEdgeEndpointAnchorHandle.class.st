@@ -46,11 +46,11 @@ OPRSEdgeEndpointAnchorHandle >> createShape [
 	^ RSBox new
 		  size: self size;
 		  rotateByDegrees: 45;
-		  color: Color white;
+		  color: OPRSTheme current handleFillColor;
 		  borderDo: [ :b |
 				  b
 					  width: 2;
-					  color: Color orange ];
+					  color: OPRSTheme current anchorHandleBorderColor ];
 		  yourself
 ]
 
@@ -239,7 +239,7 @@ OPRSEdgeEndpointAnchorHandle >> showAlignmentLineFrom: aStartPoint to: anEndPoin
 	alignmentLineShape := RSLine new
 		                      from: aStartPoint;
 		                      to: anEndPoint;
-		                      color: (Color lightOrange alpha: 0.8);
+		                      color: OPRSTheme current alignmentLineColor;
 		                      yourself.
 	line canvas add: alignmentLineShape
 ]

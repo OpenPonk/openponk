@@ -47,11 +47,11 @@ OPRSAcceptDenyFeedbackBuilderTest >> testLineFeedbackChangesRestoresAndIsIdempot
 
 	firstFeedback := OPRSAcceptDenyFeedbackBuilder acceptFeedbackFor: line.
 	self assert: firstFeedback class equals: OPRSLineADFeedback.
-	self assert: line color equals: Color green.
+	self assert: line color equals: OPRSTheme current acceptColor.
 	self assert: (line propertyAt: firstFeedback originalColorSymbol) equals: Color black.
 
 	secondFeedback := OPRSAcceptDenyFeedbackBuilder denyFeedbackFor: line.
-	self assert: line color equals: Color green.
+	self assert: line color equals: OPRSTheme current acceptColor.
 	self assert: (line propertyAt: firstFeedback originalColorSymbol) equals: Color black.
 
 	firstFeedback remove.

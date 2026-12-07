@@ -10,12 +10,11 @@ Trait {
 	#tag : 'DiagramElements'
 }
 
-{ #category : 'initialization' }
-OPTColoredAsFillAndBorderColoredAsStroke >> updateRenderFromStyles [
+{ #category : 'rendering' }
+OPTColoredAsFillAndBorderColoredAsStroke >> updateOwnRenderFromStyles [
 
-	self isRendered ifFalse: [ ^ self ].
 	self updateColorFromStyles.
 	self updateBorderColorFromStyles.
-	super updateRenderFromStyles.
+	super updateOwnRenderFromStyles.
 	self roassalShape signalUpdate
 ]

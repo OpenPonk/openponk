@@ -19,7 +19,8 @@ Class {
 		'canvasPresenter',
 		'roassalShapeToControllerCache',
 		'roassalShapesBeingAdded',
-		'projectController'
+		'projectController',
+		'highlighters'
 	],
 	#category : 'OpenPonk-Core-Controllers',
 	#package : 'OpenPonk-Core',
@@ -570,6 +571,19 @@ OPDiagramController >> redo [
 	"Redo the latest undone action in the active project."
 
 	self undoManager redo
+]
+
+{ #category : 'highlighting' }
+OPDiagramController >> refreshHighlightersAfterThemeChange [
+
+	highlighters ifNil: [ ^ self ].
+	highlighters copy do: [ :eachHighlighter | eachHighlighter refreshAfterThemeChange ]
+]
+
+{ #category : 'highlighting' }
+OPDiagramController >> registerHighlighter: aHighlighter [
+
+	(highlighters ifNil: [ highlighters := WeakSet new ]) add: aHighlighter
 ]
 
 { #category : 'destruction' }

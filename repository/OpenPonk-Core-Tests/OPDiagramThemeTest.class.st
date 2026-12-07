@@ -348,6 +348,7 @@ OPDiagramThemeTest >> testInitializeSubscribesIdempotentlyToUIThemeChanged [
 	| receivedCount |
 	OPDiagramTheme initialize.
 	OPDiagramTheme initialize.
+	self assert: OPRSTheme current equals: OPDiagramTheme current.
 	receivedCount := 0.
 	OPDiagramTheme announcer when: OPThemeChanged do: [ :announcement | receivedCount := receivedCount + 1 ] for: self.
 

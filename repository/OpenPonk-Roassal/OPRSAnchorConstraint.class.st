@@ -27,6 +27,7 @@ OPRSAnchorConstraint >> addAnchorAndGuideLine [
 	self guideLine
 		from: shape;
 		to: (positionReference guideLineTargetFor: self).
+	self updateGuideLineColor.
 	shape canvas add: self guideLine.
 	self moveShape.
 	shape signalUpdate
@@ -36,8 +37,7 @@ OPRSAnchorConstraint >> addAnchorAndGuideLine [
 OPRSAnchorConstraint >> alwaysShowGuideLine [
 
 	alwaysShowGuideLine := true.
-	self guideLine color = (Color gray: 0.9) ifTrue: [ 
-		self guideLine color: Color black ]
+	self updateGuideLineColor
 ]
 
 { #category : 'building' }
@@ -235,8 +235,19 @@ OPRSAnchorConstraint >> stick: aShape on: aLine [
 	self build
 ]
 
+{ #category : 'updating' }
+OPRSAnchorConstraint >> updateGuideLineColor [
+
+	self guideLine color isTransparent ifTrue: [ ^ self ].
+	self guideLine
+		color: (alwaysShowGuideLine
+				 ifTrue: [ OPRSTheme current inkColor ]
+				 ifFalse: [ OPRSTheme current mutedInkColor ]);
+		signalUpdate
+]
+
 { #category : 'actions' }
 OPRSAnchorConstraint >> useGuideLine [
 
-	self guideLine color: (Color gray: 0.9)
+	self guideLine color: OPRSTheme current mutedInkColor
 ]

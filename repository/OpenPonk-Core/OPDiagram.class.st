@@ -7,7 +7,8 @@ Class {
 	#superclass : 'OPBoundNode',
 	#instVars : [
 		'name',
-		'styleSheet'
+		'styleSheet',
+		'diagramThemeOverride'
 	],
 	#category : 'OpenPonk-Core-DiagramElements',
 	#package : 'OpenPonk-Core',
@@ -40,6 +41,12 @@ OPDiagram >> defaultStyleSheet [
 	^ self findPlugin
 		ifNotNil: [ :plugin | plugin styleSheet copy ]
 		ifNil: [ OPStyleSheet new ]
+]
+
+{ #category : 'accessing' }
+OPDiagram >> diagramTheme [
+
+	^ diagramThemeOverride ifNil: [ OPDiagramTheme current ]
 ]
 
 { #category : 'private' }
@@ -143,4 +150,22 @@ OPDiagram >> updateFromRender [
 	self bounds: (OPNodeBounds
 		withPosition: 0 @ 0
 		extent: roassalShape encompassingRectangle extent)
+]
+
+{ #category : 'rendering' }
+OPDiagram >> updateRenderFromTheme [
+
+	self isRendered ifFalse: [ ^ self ].
+	diagramThemeOverride
+		ifNotNil: [ :override | OPDiagramTheme use: override during: [ super updateRenderFromTheme ] ]
+		ifNil: [ super updateRenderFromTheme ]
+]
+
+{ #category : 'accessing' }
+OPDiagram >> useDiagramTheme: aDiagramTheme during: aBlock [
+
+	| previousOverride |
+	previousOverride := diagramThemeOverride.
+	diagramThemeOverride := aDiagramTheme.
+	^ aBlock ensure: [ diagramThemeOverride := previousOverride ]
 ]

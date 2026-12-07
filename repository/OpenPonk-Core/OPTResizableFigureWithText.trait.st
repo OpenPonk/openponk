@@ -23,17 +23,14 @@ OPTResizableFigureWithText >> removeRender [
 OPTResizableFigureWithText >> renderLabel [
 
 	labeled := OPRSLabeled new.
-	labeled shapeBuilder wrapStrategy:
-		(RSWrapStrategy new wrapMaxWidth: self wrapMaxWidth).
+	labeled shapeBuilder wrapStrategy: (RSWrapStrategy new wrapMaxWidth: self wrapMaxWidth).
 	labeled locationDo: [ :location | self setupLabelLocation: location ].
+	labeled color: self diagramTheme textColor.
 	self updateText.
 
 	self roassalShape @ labeled.
 
-	self roassalShape
-		when: RSExtentChangedEvent
-		do: [ self updateText ]
-		for: self
+	self roassalShape when: RSExtentChangedEvent do: [ self updateText ] for: self
 ]
 
 { #category : 'rendering' }
@@ -61,6 +58,13 @@ OPTResizableFigureWithText >> text [
 { #category : 'creating - subelements' }
 OPTResizableFigureWithText >> textPadding [
 	^ 8
+]
+
+{ #category : 'rendering' }
+OPTResizableFigureWithText >> updateOwnRenderFromStyles [
+
+	labeled ifNotNil: [ :currentLabeled | currentLabeled color: self diagramTheme textColor ].
+	super updateOwnRenderFromStyles
 ]
 
 { #category : 'update' }

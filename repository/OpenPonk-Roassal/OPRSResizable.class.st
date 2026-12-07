@@ -20,7 +20,7 @@ Class {
 OPRSResizable >> boxShape [
 
 	^ super boxShape
-		  borderColor: Color blue translucent;
+		  borderColor: OPRSTheme current selectionColor translucent;
 		  yourself
 ]
 
@@ -47,15 +47,16 @@ OPRSResizable >> connectWithCanvas [
 
 { #category : 'accessing - shapes' }
 OPRSResizable >> createHandleFor: association [
+
 	| handle |
 	handle := super createHandleFor: association.
 	handle
 		size: 14;
-		color: Color white;
-		borderDo: [ :b | 
-			b
-				width: 2;
-				color: Color blue ].
+		color: OPRSTheme current handleFillColor;
+		borderDo: [ :b |
+				b
+					width: 2;
+					color: OPRSTheme current handleBorderColor ].
 	handle
 		when: RSMouseDragStart send: #handleDragStarted: to: self;
 		when: RSMouseDragEnd send: #handleDragEnded: to: self.

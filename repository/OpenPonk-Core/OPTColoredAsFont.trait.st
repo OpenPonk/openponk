@@ -36,3 +36,15 @@ OPTColoredAsFont >> fontColor: aColor [
 
 	^ self stylePropertyNamed: #fontColor put: aColor
 ]
+
+{ #category : 'accessing' }
+OPTColoredAsFont >> renderedColor [
+
+	^ self renderedFontColor
+]
+
+{ #category : 'accessing' }
+OPTColoredAsFont >> renderedFontColor [
+
+	^ self diagramTheme adaptFontColor: self fontColor
+]

@@ -42,8 +42,10 @@ OPNoteTest >> testBoundaryAndControllerRenderingAndStyles [
 	boundary fillColor: Color orange.
 	boundary strokeColor: Color brown.
 	boundary updateRenderFromStyles.
-	self assert: boundary roassalShape color equals: Color orange.
-	self assert: boundary roassalShape borderColor equals: Color brown.
+	self assert: boundary fillColor equals: Color orange.
+	self assert: boundary strokeColor equals: Color brown.
+	self assert: boundary roassalShape color equals: boundary renderedFillColor.
+	self assert: boundary roassalShape borderColor equals: boundary renderedStrokeColor.
 	boundary removeRender
 ]
 
@@ -104,16 +106,18 @@ OPNoteTest >> testNoteAndControllerRenderingStylesAndPrinting [
 	note fillColor: Color green.
 	note strokeColor: Color red.
 	note updateRenderFromStyles.
+	self assert: note fillColor equals: Color green.
+	self assert: note strokeColor equals: Color red.
 	nonTriangleShapes := note attachedElementShapes allButLast.
 	triangleShape := note attachedElementShapes last.
 	leftFillBox := nonTriangleShapes at: 8.
 	self
-		assert: (nonTriangleShapes allSatisfy: [ :each | each color = Color green ])
-		description: 'Note body boxes should have exact fillColor'.
-	self assert: triangleShape color equals: Color green slightlyDarker.
+		assert: (nonTriangleShapes allSatisfy: [ :each | each color = note renderedFillColor ])
+		description: 'Note body boxes should have exact rendered fillColor'.
+	self assert: triangleShape color equals: note renderedFillColor slightlyDarker.
 	self
-		assert: (note lines allSatisfy: [ :each | each color = Color red ])
-		description: 'Note border lines should have exact strokeColor'.
+		assert: (note lines allSatisfy: [ :each | each color = note renderedStrokeColor ])
+		description: 'Note border lines should have exact rendered strokeColor'.
 
 	initialTrianglePosition := triangleShape position.
 	initialLeftFillExtent := leftFillBox extent.

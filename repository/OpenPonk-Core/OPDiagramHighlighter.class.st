@@ -10,7 +10,9 @@ Class {
 		'originalBorderStates',
 		'flashProcesses',
 		'activeBatchControllers',
-		'uiDispatcher'
+		'uiDispatcher',
+		'activeFillColors',
+		'activeStrokeHighlights'
 	],
 	#category : 'OpenPonk-Core-Controllers',
 	#package : 'OpenPonk-Core',
@@ -23,6 +25,19 @@ OPDiagramHighlighter class >> on: aDiagramController [
 	^ self new
 		  diagramController: aDiagramController;
 		  yourself
+]
+
+{ #category : 'private' }
+OPDiagramHighlighter >> applyStrokeHighlightOn: aShape color: aColor width: aWidthOrNil [
+
+	aShape hasBorder ifTrue: [ aShape border: aShape border copy ].
+	aShape isLine
+		ifTrue: [
+				aShape color: aColor.
+				aWidthOrNil ifNotNil: [ :lineWidth | aShape width: lineWidth ] ]
+		ifFalse: [
+				aShape borderColor: aColor.
+				aWidthOrNil ifNotNil: [ :borderWidth | aShape borderWidth: borderWidth ] ]
 ]
 
 { #category : 'highlighting' }
@@ -47,7 +62,8 @@ OPDiagramHighlighter >> diagramController [
 { #category : 'accessing' }
 OPDiagramHighlighter >> diagramController: aDiagramController [
 
-	diagramController := aDiagramController
+	diagramController := aDiagramController.
+	diagramController ifNotNil: [ :controller | controller registerHighlighter: self ]
 ]
 
 { #category : 'private' }
@@ -63,6 +79,7 @@ OPDiagramHighlighter >> flashFillOfController: aController color: aColor duratio
 	| shape |
 	shape := self renderedShapeForController: aController ifAbsent: [ ^ self ].
 	originalFillColors at: aController ifAbsentPut: [ shape color ].
+	activeFillColors at: aController put: aColor.
 	flashProcesses at: aController ifPresent: [ :existingProcess | existingProcess terminate ].
 	shape color: aColor.
 	shape signalUpdate.
@@ -85,6 +102,7 @@ OPDiagramHighlighter >> highlightFillOfController: aController color: aColor [
 	self recordBatchController: aController.
 	(flashProcesses removeKey: aController ifAbsent: [ nil ]) ifNotNil: [ :existingProcess | existingProcess terminate ].
 	originalFillColors at: aController ifAbsentPut: [ shape color ].
+	activeFillColors at: aController put: aColor.
 	shape color: aColor.
 	shape signalUpdate
 ]
@@ -104,18 +122,16 @@ OPDiagramHighlighter >> highlightStrokeOfController: aController color: aColor [
 { #category : 'highlighting' }
 OPDiagramHighlighter >> highlightStrokeOfController: aController color: aColor width: aWidthOrNil [
 
-	| shape |
+	| shape effectiveWidth |
 	shape := self renderedShapeForController: aController ifAbsent: [ ^ self ].
 	self recordBatchController: aController.
 	originalBorderStates at: aController ifAbsentPut: [ self snapshotBorderStateOf: shape ].
-	shape hasBorder ifTrue: [ shape border: shape border copy ].
-	shape isLine
-		ifTrue: [
-				shape color: aColor.
-				aWidthOrNil ifNotNil: [ :lineWidth | shape width: lineWidth ] ]
-		ifFalse: [
-				shape borderColor: aColor.
-				aWidthOrNil ifNotNil: [ :borderWidth | shape borderWidth: borderWidth ] ].
+	effectiveWidth := aWidthOrNil ifNil: [
+		                  activeStrokeHighlights at: aController ifPresent: [ :previous | previous second ] ifAbsent: [ nil ] ].
+	activeStrokeHighlights at: aController put: {
+			aColor.
+			effectiveWidth }.
+	self applyStrokeHighlightOn: shape color: aColor width: aWidthOrNil.
 	shape signalUpdate
 ]
 
@@ -139,6 +155,8 @@ OPDiagramHighlighter >> initialize [
 	super initialize.
 	originalFillColors := IdentityDictionary new.
 	originalBorderStates := IdentityDictionary new.
+	activeFillColors := IdentityDictionary new.
+	activeStrokeHighlights := IdentityDictionary new.
 	flashProcesses := IdentityDictionary new.
 	uiDispatcher := [ :aBlock | UIManager default defer: aBlock ]
 ]
@@ -147,6 +165,43 @@ OPDiagramHighlighter >> initialize [
 OPDiagramHighlighter >> recordBatchController: aController [
 
 	activeBatchControllers ifNotNil: [ :batch | batch add: aController ]
+]
+
+{ #category : 'highlighting' }
+OPDiagramHighlighter >> refreshAfterThemeChange [
+
+	| highlightedControllers |
+	highlightedControllers := IdentitySet new.
+	highlightedControllers
+		addAll: originalFillColors keys;
+		addAll: originalBorderStates keys.
+	highlightedControllers do: [ :eachController | self refreshControllerAfterThemeChange: eachController ]
+]
+
+{ #category : 'private' }
+OPDiagramHighlighter >> refreshControllerAfterThemeChange: aController [
+
+	| shape fillColor strokeHighlight |
+	shape := self renderedShapeForController: aController ifAbsent: [
+			         originalFillColors removeKey: aController ifAbsent: [ ].
+			         originalBorderStates removeKey: aController ifAbsent: [ ].
+			         activeFillColors removeKey: aController ifAbsent: [ ].
+			         activeStrokeHighlights removeKey: aController ifAbsent: [ ].
+			         ^ self ].
+	fillColor := activeFillColors at: aController ifAbsent: [ nil ].
+	strokeHighlight := activeStrokeHighlights at: aController ifAbsent: [ nil ].
+	self restoreFillOf: shape for: aController.
+	self restoreBorderOf: shape for: aController.
+	aController diagramElement updateRenderFromTheme.
+	fillColor ifNotNil: [
+			originalFillColors at: aController put: shape color.
+			activeFillColors at: aController put: fillColor.
+			shape color: fillColor ].
+	strokeHighlight ifNotNil: [
+			originalBorderStates at: aController put: (self snapshotBorderStateOf: shape).
+			activeStrokeHighlights at: aController put: strokeHighlight.
+			self applyStrokeHighlightOn: shape color: strokeHighlight first width: strokeHighlight second ].
+	shape signalUpdate
 ]
 
 { #category : 'private' }
@@ -192,6 +247,7 @@ OPDiagramHighlighter >> replaceHighlightsDuring: aBlock [
 OPDiagramHighlighter >> restoreBorderOf: aShape for: aController [
 
 	| originalBorderState |
+	activeStrokeHighlights removeKey: aController ifAbsent: [ ].
 	originalBorderState := originalBorderStates removeKey: aController ifAbsent: [ ^ false ].
 	originalBorderState == #noBorder ifTrue: [
 			aShape hasBorder ifFalse: [ ^ false ].
@@ -211,6 +267,8 @@ OPDiagramHighlighter >> restoreController: aController [
 	shape := self renderedShapeForController: aController ifAbsent: [
 			         originalFillColors removeKey: aController ifAbsent: [ ].
 			         originalBorderStates removeKey: aController ifAbsent: [ ].
+			         activeFillColors removeKey: aController ifAbsent: [ ].
+			         activeStrokeHighlights removeKey: aController ifAbsent: [ ].
 			         ^ self ].
 	fillChanged := self restoreFillOf: shape for: aController.
 	borderChanged := self restoreBorderOf: shape for: aController.
@@ -221,6 +279,7 @@ OPDiagramHighlighter >> restoreController: aController [
 OPDiagramHighlighter >> restoreFillOf: aShape for: aController [
 
 	| originalColor |
+	activeFillColors removeKey: aController ifAbsent: [ ].
 	originalColor := originalFillColors removeKey: aController ifAbsent: [ ^ false ].
 	aShape color = originalColor ifTrue: [ ^ false ].
 	aShape color: originalColor.
@@ -234,6 +293,7 @@ OPDiagramHighlighter >> restoreFillOfController: aController [
 	(flashProcesses removeKey: aController ifAbsent: [ nil ]) ifNotNil: [ :existingProcess | existingProcess terminate ].
 	shape := self renderedShapeForController: aController ifAbsent: [
 			         originalFillColors removeKey: aController ifAbsent: [ ].
+			         activeFillColors removeKey: aController ifAbsent: [ ].
 			         ^ self ].
 	(self restoreFillOf: shape for: aController) ifTrue: [ shape signalUpdate ]
 ]
@@ -286,6 +346,7 @@ OPDiagramHighlighter >> restoreStrokeOfController: aController [
 	| shape |
 	shape := self renderedShapeForController: aController ifAbsent: [
 			         originalBorderStates removeKey: aController ifAbsent: [ ].
+			         activeStrokeHighlights removeKey: aController ifAbsent: [ ].
 			         ^ self ].
 	(self restoreBorderOf: shape for: aController) ifTrue: [ shape signalUpdate ]
 ]

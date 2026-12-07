@@ -179,8 +179,8 @@ OPRSSelectableTest >> testSelectableAndSelectableCanvasInteraction [
 	| selectableCanvas selectable1 selectable2 selectable3 box3 adornmentIcon baseShapeCount |
 	selectableCanvas := OPRSSelectableCanvas new.
 	canvas @ selectableCanvas.
-	self assert: selectableCanvas color equals: (Color black alpha: 0.2).
-	self assert: selectableCanvas defaultBox color equals: (Color black alpha: 0.2).
+	self assert: selectableCanvas color equals: OPRSTheme current selectionBoxColor.
+	self assert: selectableCanvas defaultBox color equals: OPRSTheme current selectionBoxColor.
 	self assert: selectableCanvas boxStartEvent equals: RSMouseLeftDragStart.
 	self assert: selectableCanvas dragStartEvent equals: RSMouseRightDragStart.
 
@@ -205,7 +205,7 @@ OPRSSelectableTest >> testSelectableAndSelectableCanvasInteraction [
 	self assertCollection: selectableCanvas selectedShapes asArray equals: { box1 }.
 
 	selectable1 announceHighlight: box1 source: canvas.
-	self assert: box1 border color equals: Color blue.
+	self assert: box1 border color equals: OPRSTheme current selectionColor.
 	selectable1 announceUnHightlight: box1 source: canvas.
 
 	baseShapeCount := canvas shapes size.
@@ -215,7 +215,7 @@ OPRSSelectableTest >> testSelectableAndSelectableCanvasInteraction [
 	self assert: canvas shapes size equals: baseShapeCount.
 
 	selectable3 announceHighlight: box3 source: canvas.
-	self assert: box3 color equals: Color blue.
+	self assert: box3 color equals: OPRSTheme current selectionColor.
 	selectable3 announceUnHightlight: box3 source: canvas.
 	self assert: box3 color equals: Color white.
 

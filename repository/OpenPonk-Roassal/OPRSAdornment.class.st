@@ -98,8 +98,7 @@ OPRSAdornment >> shape [
 
 	shape := RSBox new.
 	shape extent: self icon extent + (padding * 2).
-	shape color: Color white.
-	shape borderColor: Color lightGray.
+	self updateColorsFromTheme.
 
 	shape when: RSMouseLeftClick do: self action for: self action receiver.
 
@@ -116,27 +115,30 @@ OPRSAdornment >> showOnShape: anOriginalShape horizontal: aHorizontalLocation ve
 	| updateBlock |
 	self icon model: anOriginalShape.
 	self shape model: anOriginalShape.
+	self updateColorsFromTheme.
 	updateBlock := [
-	               aVerticalLocation
-		               offset: 0 @ offset y;
-		               move: self shape on: anOriginalShape.
-	               aHorizontalLocation
-		               offset:
-			               offset x
-			               @ (shape position y - anOriginalShape position y);
-		               move: self shape on: anOriginalShape ].
+		               aVerticalLocation
+			               offset: 0 @ offset y;
+			               move: self shape on: anOriginalShape.
+		               aHorizontalLocation
+			               offset: offset x @ (shape position y - anOriginalShape position y);
+			               move: self shape on: anOriginalShape ].
 	anOriginalShape
 		when: RSPositionChangedEvent do: updateBlock for: self;
 		when: RSExtentChangedEvent do: updateBlock for: self.
 	updateBlock value.
 
-	anOriginalShape
-		when: RSShapeRemovedEvent
-		do: [ self remove ]
-		for: self.
-	self shape
-		when: RSShapeRemovedEvent
-		do: [ anOriginalShape announcer unsubscribe: self ]
-		for: self.
+	anOriginalShape when: RSShapeRemovedEvent do: [ self remove ] for: self.
+	self shape when: RSShapeRemovedEvent do: [ anOriginalShape announcer unsubscribe: self ] for: self.
 	anOriginalShape canvas add: self shape
+]
+
+{ #category : 'updating' }
+OPRSAdornment >> updateColorsFromTheme [
+
+	shape ifNil: [ ^ self ].
+	shape
+		color: OPRSTheme current adornmentBackgroundColor;
+		borderColor: OPRSTheme current adornmentBorderColor;
+		signalUpdate
 ]

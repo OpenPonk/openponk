@@ -258,7 +258,7 @@ OPRSSelectionDraggable >> replaceAlignmentLinesWith: alignmentLines [
 			                       RSLine new
 				                       from: each draggedAdapted;
 				                       to: each compared;
-				                       color: (Color lightOrange alpha: 0.8);
+				                       color: OPRSTheme current alignmentLineColor;
 				                       yourself ].
 	(alignmentLineShapes isNotEmpty and: [ draggedNodes isNotEmpty ]) ifTrue: [
 		draggedNodes anyOne canvas addAll: alignmentLineShapes ]

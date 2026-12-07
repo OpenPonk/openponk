@@ -15,6 +15,7 @@ Class {
 { #category : 'accessing' }
 OPRSEmptyShapeProxy >> color: aColor [
 
+	shape color: OPRSTheme current surfaceColor.
 	shape borderColor: aColor
 ]
 
@@ -27,6 +28,7 @@ OPRSEmptyShapeProxy >> doesNotUnderstand: aMessage [
 OPRSEmptyShapeProxy >> paint: aPaint [
 
 	aPaint isColor ifFalse: [ ^ self ].
+	shape color: OPRSTheme current surfaceColor.
 	shape borderColor: aPaint
 ]
 

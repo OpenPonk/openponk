@@ -95,6 +95,12 @@ OPLabel >> renderBasicShape [
 		  yourself
 ]
 
+{ #category : 'accessing' }
+OPLabel >> renderedFontColor [
+
+	^ self diagramTheme adaptFontColor: self fontColor
+]
+
 { #category : 'actions' }
 OPLabel >> resetText [
 
@@ -130,6 +136,18 @@ OPLabel >> text: aString [
 ]
 
 { #category : 'rendering' }
+OPLabel >> updateOwnRenderFromStyles [
+
+	self roassalShape
+		fontSize: self fontSize;
+		fontName: self fontName;
+		color: self renderedFontColor;
+		emphasis: self stylesEmphasis.
+	super updateOwnRenderFromStyles.
+	roassalShape signalUpdate
+]
+
+{ #category : 'rendering' }
 OPLabel >> updateRenderFromModel [
 
 	super updateRenderFromModel.
@@ -137,20 +155,6 @@ OPLabel >> updateRenderFromModel [
 	self roassalShape emphasis: self emphasis.
 
 	self roassalShape text: self text.
-
-	roassalShape signalUpdate
-]
-
-{ #category : 'initialization' }
-OPLabel >> updateRenderFromStyles [
-
-	self isRendered ifFalse: [ ^ self ].
-	
-	self roassalShape
-		fontSize: self fontSize;
-		fontName: self fontName;
-		color: self fontColor;
-		emphasis: self stylesEmphasis.
 
 	roassalShape signalUpdate
 ]

@@ -88,6 +88,14 @@ OPBoundary >> renderBasicShape [
 		  yourself
 ]
 
+{ #category : 'accessing' }
+OPBoundary >> renderedStrokeColor [
+
+	| configuredColor |
+	configuredColor := self stylePropertyNamed: #strokeColor ifAbsent: [ ^ self diagramTheme mutedInkColor ].
+	^ self diagramTheme adaptStrokeColor: configuredColor
+]
+
 { #category : 'interactions' }
 OPBoundary >> selectableInteraction [
 

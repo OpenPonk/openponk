@@ -22,6 +22,18 @@ OPTBorderColoredAsStroke >> defaultStrokeColor [
 ]
 
 { #category : 'accessing' }
+OPTBorderColoredAsStroke >> renderedBorderColor [
+
+	^ self renderedStrokeColor
+]
+
+{ #category : 'accessing' }
+OPTBorderColoredAsStroke >> renderedStrokeColor [
+
+	^ self diagramTheme adaptStrokeColor: self strokeColor
+]
+
+{ #category : 'accessing' }
 OPTBorderColoredAsStroke >> strokeColor [
 
 	^ self
@@ -38,30 +50,25 @@ OPTBorderColoredAsStroke >> strokeColor: aColor [
 { #category : 'initialization' }
 OPTBorderColoredAsStroke >> updateBorderColorFromStyles [
 
-	self roassalShape
-		propertyAt: OPRSSelectable
-		ifPresent: [ :selectable |
+	self roassalShape propertyAt: OPRSSelectable ifPresent: [ :selectable |
 			| key |
 			key := selectable copyKey , 'border'.
-			self roassalShape properties
-				at: key
-				ifPresent: [ :previousBorder |
-					previousBorder do: [ :each | each color: self borderColor ].
+			self roassalShape properties at: key ifPresent: [ :previousBorder |
+					previousBorder do: [ :each | each color: self renderedBorderColor ].
 					^ self ] ].
 	self updateRoassalShapeBorderColorFromStyles
 ]
 
-{ #category : 'accessing' }
-OPTBorderColoredAsStroke >> updateRenderFromStyles [
+{ #category : 'rendering' }
+OPTBorderColoredAsStroke >> updateOwnRenderFromStyles [
 
-	self isRendered ifFalse: [ ^ self ].
 	self updateBorderColorFromStyles.
-	super updateRenderFromStyles.
+	super updateOwnRenderFromStyles.
 	self roassalShape signalUpdate
 ]
 
 { #category : 'initialization' }
 OPTBorderColoredAsStroke >> updateRoassalShapeBorderColorFromStyles [
 
-	self roassalShape borderColor: self borderColor
+	self roassalShape borderColor: self renderedBorderColor
 ]

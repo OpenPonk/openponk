@@ -33,11 +33,11 @@ OPRSAbstractDraggableControlPointHandle >> createShape [
 
 	^ RSEllipse new
 		  size: self size;
-		  color: Color white;
-		  borderDo: [ :b | 
-			  b
-				  width: 2;
-				  color: Color blue ];
+		  color: OPRSTheme current handleFillColor;
+		  borderDo: [ :b |
+				  b
+					  width: 2;
+					  color: OPRSTheme current handleBorderColor ];
 		  yourself
 ]
 

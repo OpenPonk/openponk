@@ -23,6 +23,18 @@ OPTColoredAsStroke >> defaultStrokeColor [
 ]
 
 { #category : 'accessing' }
+OPTColoredAsStroke >> renderedColor [
+
+	^ self renderedStrokeColor
+]
+
+{ #category : 'accessing' }
+OPTColoredAsStroke >> renderedStrokeColor [
+
+	^ self diagramTheme adaptStrokeColor: self strokeColor
+]
+
+{ #category : 'accessing' }
 OPTColoredAsStroke >> strokeColor [
 
 	^ self

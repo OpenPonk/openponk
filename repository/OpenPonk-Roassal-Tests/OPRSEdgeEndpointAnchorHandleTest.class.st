@@ -34,7 +34,7 @@ OPRSEdgeEndpointAnchorHandleTest >> newPolylineFrom: aFromShape to: aToShape [
 { #category : 'helpers' }
 OPRSEdgeEndpointAnchorHandleTest >> orangeGuideLinesOnCanvas [
 
-	^ canvas shapes select: [ :each | (each isKindOf: RSLine) and: [ each color = (Color lightOrange alpha: 0.8) ] ]
+	^ canvas shapes select: [ :each | (each isKindOf: RSLine) and: [ each color = OPRSTheme current alignmentLineColor ] ]
 ]
 
 { #category : 'running' }

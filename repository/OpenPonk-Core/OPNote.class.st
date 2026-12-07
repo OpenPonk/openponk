@@ -271,14 +271,17 @@ OPNote >> updateAttachedElements [
 { #category : 'initialization' }
 OPNote >> updateRoassalShapeBorderColorFromStyles [
 
-	lines do: [ :each | each color: self borderColor ].
-	triangle borderColor:
-		(self borderColor alphaMixed: 0.35 with: Color white)
+	| renderedBorder |
+	renderedBorder := self renderedBorderColor.
+	lines do: [ :each | each color: renderedBorder ].
+	triangle borderColor: (renderedBorder alphaMixed: 0.35 with: self diagramTheme surfaceColor)
 ]
 
 { #category : 'initialization' }
 OPNote >> updateRoassalShapeColorFromStyles [
 
-	self attachedElementShapes do: [ :each | each color: self color ].
-	triangle color: self color slightlyDarker
+	| renderedFill |
+	renderedFill := self renderedColor.
+	self attachedElementShapes do: [ :each | each color: renderedFill ].
+	triangle color: renderedFill slightlyDarker
 ]

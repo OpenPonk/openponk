@@ -49,7 +49,8 @@ OPRSSelectableCanvas >> boxUpdated: event [
 
 { #category : 'accessing' }
 OPRSSelectableCanvas >> color [
-	^ Color black alpha: 0.2
+
+	^ OPRSTheme current selectionBoxColor
 ]
 
 { #category : 'event processing' }
@@ -59,11 +60,19 @@ OPRSSelectableCanvas >> createCameraAnimation: event [
 	
 ]
 
+{ #category : 'helper' }
+OPRSSelectableCanvas >> createElasticBox: event [
+
+	baseBox := self defaultBox.
+	^ super createElasticBox: event
+]
+
 { #category : 'initialization' }
 OPRSSelectableCanvas >> defaultBox [
 
 	^ super defaultBox
-		  color: (Color black alpha: 0.2);
+		  borderColor: OPRSTheme current selectionColor;
+		  color: self color;
 		  yourself
 ]
 

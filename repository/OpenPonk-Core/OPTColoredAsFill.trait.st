@@ -36,3 +36,15 @@ OPTColoredAsFill >> fillColor: aColor [
 
 	^ self stylePropertyNamed: #fillColor put: aColor
 ]
+
+{ #category : 'accessing' }
+OPTColoredAsFill >> renderedColor [
+
+	^ self renderedFillColor
+]
+
+{ #category : 'accessing' }
+OPTColoredAsFill >> renderedFillColor [
+
+	^ self diagramTheme adaptFillColor: self fillColor
+]

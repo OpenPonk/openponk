@@ -24,7 +24,8 @@ OPRSAcceptDenyFeedbackBuilder class >> denyFeedbackFor: anObject [
 
 { #category : 'accessing' }
 OPRSAcceptDenyFeedbackBuilder >> acceptColor [
-	^ Color green
+
+	^ OPRSTheme current acceptColor
 ]
 
 { #category : 'protocol' }
@@ -34,7 +35,8 @@ OPRSAcceptDenyFeedbackBuilder >> acceptFeedbackFor: anObject [
 
 { #category : 'accessing' }
 OPRSAcceptDenyFeedbackBuilder >> denyColor [
-	^ Color red
+
+	^ OPRSTheme current denyColor
 ]
 
 { #category : 'protocol' }

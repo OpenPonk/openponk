@@ -290,6 +290,12 @@ OPDiagramElement >> diagramElementOfType: aType withModelElement: anElement ifFo
 ]
 
 { #category : 'accessing' }
+OPDiagramElement >> diagramTheme [
+
+	^ self owningElement ifExists: [ :owner | owner diagramTheme ] else: [ OPDiagramTheme current ]
+]
+
+{ #category : 'accessing' }
 OPDiagramElement >> directDependencyElements [
 	"Answer diagram elements that must exist and be rendered before the receiver."
 
@@ -1022,6 +1028,13 @@ OPDiagramElement >> updateFromRender [
 ]
 
 { #category : 'rendering' }
+OPDiagramElement >> updateOwnRenderFromStyles [
+	"Subclasses and traits update this element's own Roassal shapes from styles without recursing to owned elements."
+
+	
+]
+
+{ #category : 'rendering' }
 OPDiagramElement >> updateRenderFromModel [
 
 	self ownedElements select: #isRendered thenDo: #updateRenderFromModel
@@ -1038,7 +1051,18 @@ OPDiagramElement >> updateRenderFromSelf [
 { #category : 'initialization' }
 OPDiagramElement >> updateRenderFromStyles [
 
+	self isRendered ifFalse: [ ^ self ].
+	self updateOwnRenderFromStyles.
 	self ownedElements select: #isRendered thenDo: #updateRenderFromStyles
+]
+
+{ #category : 'rendering' }
+OPDiagramElement >> updateRenderFromTheme [
+
+	self isRendered ifFalse: [ ^ self ].
+	self updateOwnRenderFromStyles.
+	roassalShape propertyAt: OPRSAnchorConstraint ifPresent: [ :constraint | constraint updateGuideLineColor ].
+	self ownedElements select: #isRendered thenDo: #updateRenderFromTheme
 ]
 
 { #category : 'announcing' }

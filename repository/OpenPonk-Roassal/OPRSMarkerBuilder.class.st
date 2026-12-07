@@ -85,12 +85,12 @@ OPRSMarkerBuilder class >> diamondShapeWithLetter: aCharacter [
 	| label |
 	label := RSLabel new
 		         text: aCharacter asString;
-		         color: Color white;
+		         color: OPRSTheme current surfaceColor;
 		         fontSize: 9;
 		         translateBy: -0.5 @ 10;
 		         yourself.
 	^ OPRSBorderColoringComposite new
-		  shapes: { 
+		  shapes: {
 				  self diamondShape.
 				  label };
 		  useBorderColorAsPaintFor: label;

@@ -290,6 +290,118 @@ OPDiagramHighlighterTest >> testIgnoresHiddenAndUnrenderedElements [
 ]
 
 { #category : 'tests' }
+OPDiagramHighlighterTest >> testRefreshAfterThemeChangeCleansUnrenderedAndHandlesEmptyHighlighter [
+
+	| firstController secondController |
+	OPTestDiagramController new refreshHighlightersAfterThemeChange.
+	highlighter refreshAfterThemeChange.
+	self assertEmpty: (highlighter instVarNamed: #originalFillColors).
+	self assertEmpty: (highlighter instVarNamed: #originalBorderStates).
+
+	firstController := diagramController showInDiagramModel: firstElement.
+	secondController := diagramController showInDiagramModel: secondElement.
+	highlighter
+		highlightFillOfController: firstController color: Color yellow;
+		highlightStrokeOfController: secondController color: Color red width: 2.
+	firstController removeRender.
+	secondController removeRender.
+	highlighter refreshAfterThemeChange.
+	self assertEmpty: (highlighter instVarNamed: #originalFillColors).
+	self assertEmpty: (highlighter instVarNamed: #originalBorderStates).
+	self assertEmpty: (highlighter instVarNamed: #activeFillColors).
+	self assertEmpty: (highlighter instVarNamed: #activeStrokeHighlights)
+]
+
+{ #category : 'tests' }
+OPDiagramHighlighterTest >> testRefreshAfterThemeChangeRestoresNewThemeColorsWidthBorderlessAndFlash [
+
+	| lightTheme darkTheme boundary boundaryController boundaryShape borderlessController borderlessShape sourceNode targetNode edge edgeController edgeShape flashProcess |
+	lightTheme := OPDiagramTheme light.
+	darkTheme := OPDiagramTheme dark.
+
+	OPDiagramTheme use: lightTheme during: [
+			boundary := OPBoundary in: diagramController diagramElement.
+			boundary fillColor: Color white.
+			boundary renderIn: diagramController canvas.
+			boundaryShape := boundary roassalShape.
+			boundaryShape borderWidth: 1.5.
+			boundaryController := OPBoundaryController new
+				                      diagramController: diagramController;
+				                      model: boundary;
+				                      diagramElement: boundary;
+				                      yourself.
+
+			borderlessController := diagramController showInDiagramModel: secondElement.
+			borderlessShape := borderlessController roassalShape.
+			borderlessShape noBorder.
+
+			sourceNode := (OPTestBoundNode in: diagramController diagramElement)
+				              renderIn: diagramController canvas;
+				              yourself.
+			targetNode := (OPTestBoundNode in: diagramController diagramElement)
+				              renderIn: diagramController canvas;
+				              yourself.
+			edge := (OPTestColoredStrokeEdge in: diagramController diagramElement)
+				        source: sourceNode;
+				        target: targetNode;
+				        renderIn: diagramController canvas;
+				        yourself.
+			edgeShape := edge roassalShape.
+			edgeShape width: 1.
+			edgeController := OPTestRelationController new
+				                  diagramController: diagramController;
+				                  model: relationElement;
+				                  diagramElement: edge;
+				                  yourself.
+
+			highlighter
+				highlightFillOfController: boundaryController color: Color yellow;
+				highlightStrokeOfController: boundaryController color: Color red width: 3;
+				highlightStrokeOfController: boundaryController color: Color orange;
+				highlightStrokeOfController: borderlessController color: Color green width: 2;
+				highlightStrokeOfController: edgeController color: Color red width: 3 ].
+
+	OPDiagramTheme use: darkTheme during: [
+			diagramController diagramElement updateRenderFromTheme.
+			diagramController refreshHighlightersAfterThemeChange.
+
+			"Highlights remain visibly active after theme switch"
+			self assert: boundaryShape color equals: Color yellow.
+			self assert: boundaryShape borderColor equals: Color orange.
+			self assert: boundaryShape border width equals: 3.
+			self assert: borderlessShape borderColor equals: Color green.
+			self assert: borderlessShape border width equals: 2.
+			self assert: edgeShape color equals: Color red.
+			self assert: edgeShape border width equals: 3.
+
+			"Clearing restores NEW dark theme colors, original widths, and noBorder"
+			highlighter clearAll.
+			self assert: boundaryShape color equals: darkTheme surfaceColor.
+			self assert: boundaryShape borderColor equals: darkTheme mutedInkColor.
+			self assert: boundaryShape border width equals: 1.5.
+			self
+				deny: borderlessShape hasBorder
+				description: 'Clearing highlight after theme switch must keep originally borderless shape borderless'.
+			self assert: edgeShape color equals: darkTheme inkColor.
+			self assert: edgeShape border width equals: 1 ].
+
+	"Active flash timer survives theme switch and restores NEW theme fill on completion"
+	OPDiagramTheme use: lightTheme during: [
+			diagramController diagramElement updateRenderFromTheme.
+			highlighter flashFillOfController: boundaryController color: Color yellow duration: 5 seconds.
+			flashProcess := (highlighter instVarNamed: #flashProcesses) at: boundaryController ].
+
+	OPDiagramTheme use: darkTheme during: [
+			diagramController diagramElement updateRenderFromTheme.
+			highlighter refreshAfterThemeChange.
+			self deny: flashProcess isTerminated description: 'Theme refresh must not terminate active flash timer'.
+			self assert: boundaryShape color equals: Color yellow.
+			highlighter finishFlashRestoreFor: boundaryController process: flashProcess.
+			self assert: boundaryShape color equals: darkTheme surfaceColor.
+			self assertEmpty: (highlighter instVarNamed: #flashProcesses) ]
+]
+
+{ #category : 'tests' }
 OPDiagramHighlighterTest >> testReplaceHighlightsDuringRestoresInactiveElementsOnly [
 
 	| firstController secondController firstShape secondShape originalFirstColor originalSecondColor |

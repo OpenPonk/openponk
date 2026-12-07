@@ -19,7 +19,7 @@ OPExportFileDialogTest >> testExportBlockExecutedWhenFileSelected [
 	tempFile := FileSystem memory root / 'test.txt'.
 
 	mockPresenter := Mock new.
-	StSaveFilePresenter stub new willReturn: mockPresenter.
+	(StSaveFilePresenter stub newApplication: OPApplication current) willReturn: mockPresenter.
 	mockPresenter stub title: Any.
 	mockPresenter stub extensions: Any named: Any.
 	mockPresenter stub nameText: Any.
@@ -42,7 +42,8 @@ OPExportFileDialogTest >> testExportBlockExecutedWhenFileSelected [
 					notification resume: true ].
 
 		expectedNotification := String streamContents: [ :stream |
-				                        stream << 'Exported to ' << tempFile pathString.
+				                        stream << 'Exported to '.
+				                        stream << tempFile pathString.
 				                        stream cr.
 				                        stream cr.
 				                        stream << 'Click to open location' ].
@@ -54,11 +55,12 @@ OPExportFileDialogTest >> testExportBlockExecutedWhenFileSelected [
 
 { #category : 'tests' }
 OPExportFileDialogTest >> testExportBlockNotExecutedWhenDialogCanceled [
+
 	| mockPresenter executed |
 	executed := false.
 
 	mockPresenter := Mock new.
-	StSaveFilePresenter stub new willReturn: mockPresenter.
+	(StSaveFilePresenter stub newApplication: OPApplication current) willReturn: mockPresenter.
 	mockPresenter stub title: Any.
 	mockPresenter stub extensions: Any named: Any.
 	mockPresenter stub nameText: Any.
@@ -67,12 +69,15 @@ OPExportFileDialogTest >> testExportBlockNotExecutedWhenDialogCanceled [
 
 	[
 		OPExportFileDialog
-			exportBlock: [ executed := true. 'sample content' ]
+			exportBlock: [
+					executed := true.
+					'sample content' ]
 			defaultFileName: 'test.txt'
 			extensions: #( txt )
 			named: 'Text files'
-			title: 'Export Text'
-	] on: ProvideAnswerNotification do: [ :notification | notification resume: true ].
+			title: 'Export Text' ]
+		on: ProvideAnswerNotification
+		do: [ :notification | notification resume: true ].
 
 	self deny: executed description: 'Export block must not be executed when dialog is dismissed without confirmation'
 ]

@@ -107,19 +107,16 @@ OPCanvasPresenter >> exportAsPdf [
 
 { #category : 'toolbar' }
 OPCanvasPresenter >> exportAsPng [
+
 	| dialog |
-	dialog := OPExportImageDialog new
-		title: 'Choose a PNG file to export the diagram';
-		nameText: (self defaultExportFileNameWithExtension: 'png');
-		defaultFolder: self defaultExportFolder;
-		okAction: [ :file :zoom |
-			self exportWithCleanCanvasDo: [
-				OPCanvasPNGExporter
-					exportDiagramController: diagramController
-					to: file
-					zoom: zoom ] ];
-		extensions: #( png ) named: 'PNG images';
-		yourself.
+	dialog := (OPExportImageDialog newApplication: self application)
+		          title: 'Choose a PNG file to export the diagram';
+		          nameText: (self defaultExportFileNameWithExtension: 'png');
+		          defaultFolder: self defaultExportFolder;
+		          okAction: [ :file :zoom |
+			          self exportWithCleanCanvasDo: [ OPCanvasPNGExporter exportDiagramController: diagramController to: file zoom: zoom ] ];
+		          extensions: #( png ) named: 'PNG images';
+		          yourself.
 	dialog openModal
 ]
 
@@ -152,7 +149,7 @@ OPCanvasPresenter >> exportWithCleanCanvasDo: aBlock [
 OPCanvasPresenter >> exportWithSaveDialogTitle: aTitleString extension: anExtensionString fileTypeName: aFileTypeName exporter: anExporterClass [
 
 	| dialog |
-	dialog := StSaveFilePresenter new
+	dialog := (StSaveFilePresenter newApplication: self application)
 		          title: aTitleString;
 		          nameText: (self defaultExportFileNameWithExtension: anExtensionString);
 		          defaultFolder: self defaultExportFolder;

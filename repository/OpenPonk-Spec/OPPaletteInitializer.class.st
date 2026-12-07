@@ -36,11 +36,11 @@ OPPaletteInitializer >> allCommonItemsByName [
 		  (OPNoteController paletteItemName -> [
 			   (palette newCreationEntry: [ OPNoteController new ])
 				   label: 'Note';
-				   icon: (self iconNamed: #announcement) ]).
+				   icon: (palette iconNamed: #announcement) ]).
 		  (OPBoundaryController paletteItemName -> [
 			   (palette newCreationEntry: [ OPBoundaryController new ])
 				   label: 'Boundary';
-				   icon: (self iconNamed: #checkBoxOff) ]) } asDictionary
+				   icon: (palette iconNamed: #checkBoxOff) ]) } asDictionary
 ]
 
 { #category : 'accessing' }

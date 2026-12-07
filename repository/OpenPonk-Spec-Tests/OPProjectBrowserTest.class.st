@@ -116,14 +116,14 @@ OPProjectBrowserTest >> testFileReaderServicesAndMenuRegistration [
 { #category : 'tests' }
 OPProjectBrowserTest >> testOpenProjectOpenFromFileAndRecentContextMenu [
 
-	| projectToOpen mockWorkbench returnedWb sourceProject sourceCtrl archiveFile mockOpenPresenter capturedBlock openedFromDialog openedFromFile nilMenu validMenu |
+	| projectToOpen mockWorkbench returnedWorkbench sourceProject sourceController archiveFile mockOpenPresenter capturedBlock openedFromDialog openedFromFile nilMenu validMenu |
 	capturedBlock := nil.
 	projectToOpen := OPProject named: 'Browser Opened Project'.
 	[
 		mockWorkbench := Mock new.
 		projectToOpen stub open willReturn: mockWorkbench.
-		returnedWb := browser openProject: projectToOpen.
-		self assert: returnedWb identicalTo: mockWorkbench.
+		returnedWorkbench := browser openProject: projectToOpen.
+		self assert: returnedWorkbench identicalTo: mockWorkbench.
 		self assertCollection: OPProjectStorage default projects includesAll: { projectToOpen }.
 
 		nilMenu := browser projectMenu: browser newMenu for: nil.
@@ -140,16 +140,16 @@ OPProjectBrowserTest >> testOpenProjectOpenFromFileAndRecentContextMenu [
 			 name: 'Pkg';
 			 yourself).
 	sourceProject ensureModelsHaveDiagrams.
-	sourceCtrl := OPProjectController forProject: sourceProject.
+	sourceController := OPProjectController forProject: sourceProject.
 	archiveFile := FileSystem memory root / 'browser-open.opp'.
-	sourceCtrl saveProjectTo: archiveFile.
+	sourceController saveProjectTo: archiveFile.
 
-	(browser stub openProject: Any) will: [ :proj | proj ].
+	(browser stub openProject: Any) will: [ :eachProject | eachProject ].
 	openedFromFile := browser openProjectFromFile: archiveFile.
 	self assert: openedFromFile name equals: 'Archive Project'.
 
 	mockOpenPresenter := Mock new.
-	StOpenFilePresenter stub new willReturn: mockOpenPresenter.
+	(StOpenFilePresenter stub newApplication: browser application) willReturn: mockOpenPresenter.
 	mockOpenPresenter stub title: Any.
 	mockOpenPresenter stub extensions: Any named: Any.
 	mockOpenPresenter stub okAction: [ :block | capturedBlock := block ].

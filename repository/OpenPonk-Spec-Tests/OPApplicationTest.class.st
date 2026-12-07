@@ -9,22 +9,136 @@ Class {
 	#tag : 'Application'
 }
 
+{ #category : 'helpers' }
+OPApplicationTest >> averageOpaqueLuminanceOf: aForm [
+
+	| form32 bits opaqueCount luminanceSum |
+	form32 := aForm asFormOfDepth: 32.
+	form32 unhibernate.
+	bits := form32 bits.
+	opaqueCount := 0.
+	luminanceSum := 0.0.
+	1 to: bits size do: [ :index |
+			| pixel alpha |
+			pixel := bits at: index.
+			alpha := pixel bitShift: -24.
+			alpha > 16 ifTrue: [
+					| red green blue |
+					red := ((pixel bitShift: -16) bitAnd: 255) / 255.0.
+					green := ((pixel bitShift: -8) bitAnd: 255) / 255.0.
+					blue := (pixel bitAnd: 255) / 255.0.
+					opaqueCount := opaqueCount + 1.
+					luminanceSum := luminanceSum + (Color r: red g: green b: blue) luminance ] ].
+	opaqueCount = 0 ifTrue: [ ^ 0.0 ].
+	^ luminanceSum / opaqueCount
+]
+
+{ #category : 'tests' }
+OPApplicationTest >> testCompositeIconProviderAdaptsDarkSystemIconsAndResetsCache [
+
+	| application compositeProvider systemNames |
+	application := OPApplication new.
+	compositeProvider := application iconProvider.
+	self assert: compositeProvider class identicalTo: SpCompositeIconProvider.
+	systemNames := #( #checkBoxOff #github #smallLeftFlush #glamorousAdd ).
+
+	OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+			systemNames do: [ :iconName |
+					| lightIcon |
+					lightIcon := compositeProvider iconNamed: iconName ifAbsent: [ nil ].
+					self assert: lightIcon isForm description: 'System icon must resolve to a Form in light mode'.
+					self
+						assert: (self averageOpaqueLuminanceOf: lightIcon) < 0.35
+						description: 'System icon must remain unadapted dark original in light mode' ] ].
+
+	OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+			systemNames do: [ :iconName |
+					| firstDarkIcon secondDarkIcon resetDarkIcon |
+					firstDarkIcon := compositeProvider iconNamed: iconName ifAbsent: [ nil ].
+					secondDarkIcon := compositeProvider iconNamed: iconName ifAbsent: [ nil ].
+					self assert: firstDarkIcon isForm description: 'System icon must resolve to a Form in dark mode'.
+					self assert: (self averageOpaqueLuminanceOf: firstDarkIcon) > 0.65 description: (String streamContents: [ :stream |
+								 stream << 'Dark system icon #'.
+								 stream << iconName asString.
+								 stream << ' must be clearly bright in dark mode' ]).
+					self assert: secondDarkIcon identicalTo: firstDarkIcon.
+					compositeProvider reset.
+					resetDarkIcon := compositeProvider iconNamed: iconName ifAbsent: [ nil ].
+					self deny: resetDarkIcon identicalTo: firstDarkIcon ].
+			self
+				assert: (compositeProvider iconNamed: #smallSave ifAbsent: [ nil ]) isForm
+				description: 'Standard Pharo icons must still resolve via StPharoDefaultIconProvider' ]
+]
+
+{ #category : 'tests' }
+OPApplicationTest >> testCurrentSingletonResetAndUseDuringIsolation [
+
+	| originalCurrent customApplication recreatedApplication |
+	originalCurrent := OPApplication current.
+	self assert: originalCurrent class identicalTo: OPApplication.
+	self assert: OPApplication current identicalTo: originalCurrent.
+
+	customApplication := OPApplication new.
+	OPApplication use: customApplication during: [
+			self assert: OPApplication current identicalTo: customApplication.
+			self
+				should: [
+						OPApplication use: OPApplication new during: [
+								self deny: OPApplication current identicalTo: customApplication.
+								Error signal: 'simulated error' ] ]
+				raise: Error.
+			self assert: OPApplication current identicalTo: customApplication.
+			OPApplication resetCurrent.
+			recreatedApplication := OPApplication current.
+			self assert: recreatedApplication class identicalTo: OPApplication.
+			self deny: recreatedApplication identicalTo: customApplication ].
+
+	self assert: OPApplication current identicalTo: originalCurrent
+]
+
+{ #category : 'tests' }
+OPApplicationTest >> testEntryPointsShareOPApplicationCurrent [
+
+	| customApplication browserWindow project workbench stylePresenter |
+	customApplication := OPApplication new.
+	browserWindow := nil.
+	workbench := nil.
+	project := OPProject named: 'Shared App Project'.
+	OPApplication use: customApplication during: [
+			[
+				browserWindow := OPProjectBrowser open.
+				self assert: browserWindow presenter application identicalTo: customApplication.
+
+				workbench := OPWorkbench openProject: project.
+				self assert: workbench application identicalTo: customApplication.
+
+				stylePresenter := OPNotationStylePresenter forPlugin: OPTestPlugin new.
+				self assert: stylePresenter application identicalTo: customApplication ] ensure: [
+					browserWindow ifNotNil: [ browserWindow close ].
+					workbench ifNotNil: [ workbench withWindowDo: [ :eachWindow | eachWindow close ] ] ] ]
+]
+
 { #category : 'tests' }
 OPApplicationTest >> testIconProviderResolvesStandardOpenPonkNilAndAbsentIcons [
 
-	| provider standardIcon openPonkIcon absentSentinel |
-	provider := OPIconProvider new.
+	| compositeProvider openPonkProvider standardIcon openPonkIcon absentSentinel |
+	compositeProvider := OPApplication new iconProvider.
+	openPonkProvider := OPIconProvider new.
 	absentSentinel := Object new.
 
-	self assert: (provider iconNamed: nil ifAbsent: [ absentSentinel ]) identicalTo: absentSentinel.
+	self assert: compositeProvider class identicalTo: SpCompositeIconProvider.
+	self assert: (compositeProvider iconNamed: nil ifAbsent: [ absentSentinel ]) identicalTo: absentSentinel.
+	self assert: (openPonkProvider iconNamed: nil ifAbsent: [ absentSentinel ]) identicalTo: absentSentinel.
 
-	standardIcon := provider iconNamed: #glamorousInspect ifAbsent: [ absentSentinel ].
+	standardIcon := compositeProvider iconNamed: #glamorousInspect ifAbsent: [ absentSentinel ].
 	self deny: standardIcon identicalTo: absentSentinel.
 
-	openPonkIcon := provider iconNamed: #openponkIcon ifAbsent: [ absentSentinel ].
+	openPonkIcon := compositeProvider iconNamed: #openponkIcon ifAbsent: [ absentSentinel ].
 	self assert: openPonkIcon class identicalTo: Form.
+	self assert: (openPonkProvider iconNamed: #openponkIcon ifAbsent: [ absentSentinel ]) class identicalTo: Form.
 
-	self assert: (provider iconNamed: #nonExistentOpenPonkIconXYZ ifAbsent: [ absentSentinel ]) identicalTo: absentSentinel
+	self assert: (compositeProvider iconNamed: #nonExistentOpenPonkIconXYZ ifAbsent: [ absentSentinel ]) identicalTo: absentSentinel.
+	self assert: (openPonkProvider iconNamed: #nonExistentOpenPonkIconXYZ ifAbsent: [ absentSentinel ]) identicalTo: absentSentinel
 ]
 
 { #category : 'tests' }
@@ -49,15 +163,68 @@ OPApplicationTest >> testOpenProjectOnModelOpensWorkbenchWithNamedProject [
 ]
 
 { #category : 'tests' }
+OPApplicationTest >> testPaletteCommanderAndTreeCommandsRouteIconsThroughApplicationIconProvider [
+
+	| customApplication palette diagramController initializer boundaryEntry toolbar projectMenu newModelItem fallbackMenu fallbackCommand fallbackActivator fallbackGroup createCommand tree specCommand |
+	customApplication := OPApplication new.
+	fallbackGroup := nil.
+	OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+			palette := OPPalette newApplication: customApplication.
+			diagramController := OPTestDiagramController new.
+			initializer := OPPaletteInitializer new
+				               palette: palette;
+				               diagramController: diagramController;
+				               yourself.
+			boundaryEntry := (initializer allCommonItemsByName at: OPBoundaryController paletteItemName) value.
+			self
+				assert: (self averageOpaqueLuminanceOf: boundaryEntry icon) > 0.65
+				description: 'Boundary palette entry icon #checkBoxOff must be adapted through palette application iconProvider'.
+
+			toolbar := OPWorkbenchToolbar newApplication: customApplication.
+			projectMenu := toolbar projectMenu.
+			newModelItem := (projectMenu menuGroups flatCollect: #menuItems) detect: [ :each | each name = 'New model...' ].
+			self
+				assert: (self averageOpaqueLuminanceOf: newModelItem icon) > 0.65
+				description: 'CmdCommandActivator must resolve defaultMenuIconName #glamorousAdd through menu application iconProvider'.
+
+			fallbackCommand := Mock new.
+			fallbackCommand stub defaultMenuIconName willReturn: #nonExistentCommandIconXYZ.
+			fallbackCommand stub defaultMenuIcon willReturn: OPCoreIcons openponkIcon.
+			fallbackCommand stub defaultMenuItemName willReturn: 'Fallback Action'.
+			fallbackActivator := CmdCommandActivator new
+				                     command: fallbackCommand;
+				                     yourself.
+			fallbackActivator stub canExecuteCommand willReturn: true.
+			fallbackActivator stub menuItemName willReturn: 'Fallback Action'.
+			fallbackMenu := SpMenuPresenter newApplication: customApplication.
+			fallbackMenu addGroup: [ :group |
+					fallbackGroup := group.
+					fallbackActivator buildSpecMenuOn: group ].
+			self assert: fallbackGroup menuItems first icon identicalTo: OPCoreIcons openponkIcon.
+
+			tree := OPProjectTree newApplication: customApplication.
+			createCommand := OPCreateDiagramCommand new
+				                 context: tree;
+				                 yourself.
+			specCommand := createCommand asSpecCommand.
+			self assert: specCommand iconProvider identicalTo: customApplication iconProvider.
+			self
+				assert: (self averageOpaqueLuminanceOf: specCommand icon) > 0.65
+				description: 'OPProjectTreeCommand asSpecCommand must resolve #glamorousAdd through context application iconProvider' ]
+]
+
+{ #category : 'tests' }
 OPApplicationTest >> testStartOpensProjectBrowserWindow [
 
-	| existingWindows openedWindows |
+	| existingWindows application browserWindow |
 	existingWindows := (self currentWorld submorphs select: [ :each | each isSystemWindow ]) asIdentitySet.
+	application := OPApplication new.
+	browserWindow := nil.
 	[
-		OPApplication new start.
-		openedWindows := self currentWorld submorphs select: [ :each |
-			                 each isSystemWindow and: [ (existingWindows includes: each) not ] ].
-		self denyEmpty: openedWindows ] ensure: [
+		browserWindow := application start.
+		self assert: browserWindow presenter class identicalTo: OPProjectBrowser.
+		self assert: browserWindow presenter application identicalTo: application ] ensure: [
+			browserWindow ifNotNil: [ browserWindow close ].
 			self currentWorld submorphs do: [ :each |
 				(each isSystemWindow and: [ (existingWindows includes: each) not ]) ifTrue: [ each delete ] ] ]
 ]

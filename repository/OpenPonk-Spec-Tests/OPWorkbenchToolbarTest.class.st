@@ -18,7 +18,10 @@ Class {
 
 { #category : 'running' }
 OPWorkbenchToolbarTest >> setUp [
+
+	| application |
 	super setUp.
+	application := OPApplication new.
 	undoAnnouncer := Announcer new.
 	mockUndoManager := Mock new.
 	mockUndoManager stub announcer willReturn: undoAnnouncer.
@@ -29,9 +32,10 @@ OPWorkbenchToolbarTest >> setUp [
 	mockProjectController := Mock new.
 	mockProjectController stub undoManager willReturn: mockUndoManager.
 	mockWorkbench := Mock new.
+	mockWorkbench stub application willReturn: application.
 	mockWorkbench stub projectController willReturn: mockProjectController.
 	mockWorkbench stub workbench willReturn: mockWorkbench.
-	toolbarPresenter := OPWorkbenchToolbar newApplication: SpApplication defaultApplication.
+	toolbarPresenter := OPWorkbenchToolbar newApplication: application.
 	toolbarPresenter owner: mockWorkbench
 ]
 
@@ -376,7 +380,7 @@ OPWorkbenchToolbarTest >> testOpenPonkMenuActionsOpenBrowserSettingsAndVersionCo
 
 	mockVersionInfo := Mock new.
 	mockVersionInfo stub open willReturn: nil.
-	(OPVersionComparisonInfo stub newApplication: Any) willReturn: mockVersionInfo.
+	(OPVersionComparisonInfo stub newApplication: toolbarPresenter application) willReturn: mockVersionInfo.
 	[
 		(itemByName value: 'New project') action value.
 		(itemByName value: 'Settings') action value.

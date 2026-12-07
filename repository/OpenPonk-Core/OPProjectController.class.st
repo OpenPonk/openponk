@@ -54,7 +54,15 @@ OPProjectController class >> fromFile: aFile [
 { #category : 'opening' }
 OPProjectController class >> fromFileDo: aBlock [
 
-	StOpenFilePresenter new
+	^ self fromFileInApplication: nil do: aBlock
+]
+
+{ #category : 'opening' }
+OPProjectController class >> fromFileInApplication: anApplication do: aBlock [
+
+	| dialog |
+	dialog := anApplication ifNotNil: [ StOpenFilePresenter newApplication: anApplication ] ifNil: [ StOpenFilePresenter new ].
+	dialog
 		title: 'Choose an OpenPonk project';
 		okAction: [ :file | aBlock value: (self fromFile: file) ];
 		extensions: #( opp ) named: 'OP projects';
@@ -150,8 +158,9 @@ OPProjectController >> mergeFrom: aFile [
 { #category : 'merging' }
 OPProjectController >> mergeFromFile [
 
-	self class fromFileDo: [ :otherProject | 
-		self mergeWith: otherProject ]
+	self class
+		fromFileInApplication: (workbench ifNotNil: [ :activeWorkbench | activeWorkbench application ])
+		do: [ :otherProject | self mergeWith: otherProject ]
 ]
 
 { #category : 'merging' }
@@ -372,18 +381,19 @@ OPProjectController >> renameProjectTo: aNewName [
 
 { #category : 'saving' }
 OPProjectController >> replaceWritableProjectFile [
+
 	| dialog |
-	dialog := StSaveFilePresenter new
-		title: 'Set a file for saving an OpenPonk project';
-		extensions: #( opp ) named: 'OP projects';
-		nameText: self defaultProjectFileName;
-		yourself.
+	dialog := (workbench
+		           ifNotNil: [ :activeWorkbench | StSaveFilePresenter newApplication: activeWorkbench application ]
+		           ifNil: [ StSaveFilePresenter new ])
+		          title: 'Set a file for saving an OpenPonk project';
+		          extensions: #( opp ) named: 'OP projects';
+		          nameText: self defaultProjectFileName;
+		          yourself.
 	self project storageFile ifNotNil: [ :file |
-		file parent ifNotNil: [ :parent |
-			parent exists ifTrue: [ dialog defaultFolder: parent ] ] ].
+		file parent ifNotNil: [ :parent | parent exists ifTrue: [ dialog defaultFolder: parent ] ] ].
 	dialog openModal.
-	(dialog cancelled or: [ dialog selectedEntry isNil ])
-		ifTrue: [ OPProjectSaveCanceledException signal ].
+	(dialog cancelled or: [ dialog selectedEntry isNil ]) ifTrue: [ OPProjectSaveCanceledException signal ].
 	^ self project storageFile: dialog selectedEntry
 ]
 

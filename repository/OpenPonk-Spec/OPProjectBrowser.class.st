@@ -46,7 +46,7 @@ OPProjectBrowser class >> menuCommandOn: aBuilder [
 OPProjectBrowser class >> open [
 
 	<script>
-	^ (self newApplication: OPApplication new) open
+	^ (self newApplication: OPApplication current) open
 ]
 
 { #category : 'System-FileRegistry' }
@@ -207,8 +207,7 @@ OPProjectBrowser >> openProject: project [
 { #category : 'initialization' }
 OPProjectBrowser >> openProjectFromFile [
 
-	^ OPProjectController fromFileDo: [ :aProject | 
-		  self openProject: aProject ]
+	^ OPProjectController fromFileInApplication: self application do: [ :aProject | self openProject: aProject ]
 ]
 
 { #category : 'project handling' }

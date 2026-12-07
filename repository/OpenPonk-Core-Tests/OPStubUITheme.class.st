@@ -5,7 +5,8 @@ Class {
 	#name : 'OPStubUITheme',
 	#superclass : 'Object',
 	#instVars : [
-		'backgroundColor'
+		'backgroundColor',
+		'textColor'
 	],
 	#category : 'OpenPonk-Core-Tests-Theme',
 	#package : 'OpenPonk-Core-Tests',
@@ -20,6 +21,14 @@ OPStubUITheme class >> backgroundColor: aColor [
 		  yourself
 ]
 
+{ #category : 'instance creation' }
+OPStubUITheme class >> backgroundColor: aBackgroundColor textColor: aTextColor [
+
+	^ (self backgroundColor: aBackgroundColor)
+		  textColor: aTextColor;
+		  yourself
+]
+
 { #category : 'accessing' }
 OPStubUITheme >> backgroundColor [
 
@@ -30,4 +39,19 @@ OPStubUITheme >> backgroundColor [
 OPStubUITheme >> backgroundColor: aColor [
 
 	backgroundColor := aColor
+]
+
+{ #category : 'accessing' }
+OPStubUITheme >> textColor [
+
+	^ textColor ifNil: [
+			  (OPDiagramTheme isDarkUITheme: self)
+				  ifTrue: [ Color white ]
+				  ifFalse: [ Color black ] ]
+]
+
+{ #category : 'accessing' }
+OPStubUITheme >> textColor: aColor [
+
+	textColor := aColor
 ]

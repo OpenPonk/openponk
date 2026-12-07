@@ -13,7 +13,7 @@ Class {
 OPExportFileDialog class >> exportBlock: aZeroArgBlock defaultFileName: aFileName extensions: aCollectionOfExtensions named: aFilterTitle title: aDialogTitle [
 
 	| dialog |
-	dialog := StSaveFilePresenter new
+	dialog := (StSaveFilePresenter newApplication: OPApplication current)
 		          title: aDialogTitle;
 		          extensions: aCollectionOfExtensions named: aFilterTitle;
 		          nameText: aFileName;
@@ -24,7 +24,8 @@ OPExportFileDialog class >> exportBlock: aZeroArgBlock defaultFileName: aFileNam
 					          ensureDelete;
 					          writeStreamDo: [ :stream | stream << content asString ].
 				          message := String streamContents: [ :notificationStream |
-						                     notificationStream << 'Exported to ' << file pathString.
+						                     notificationStream << 'Exported to '.
+						                     notificationStream << file pathString.
 						                     notificationStream cr.
 						                     notificationStream cr.
 						                     notificationStream << 'Click to open location' ].

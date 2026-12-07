@@ -12,7 +12,7 @@ Class {
 { #category : 'accessing - icons' }
 OPIdeaWelcomeIcons class >> createNewProjectIcon [
 
-	^ Form fromBinaryStream: self createNewProjectIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #createNewProjectIcon fromContents: self createNewProjectIconContents
 ]
 
 { #category : 'private - contents' }
@@ -27,7 +27,7 @@ VyUU/OC4vAAAAABJRU5ErkJggg=='
 { #category : 'accessing - icons' }
 OPIdeaWelcomeIcons class >> importProjectIcon [
 
-	^ Form fromBinaryStream: self importProjectIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #importProjectIcon fromContents: self importProjectIconContents
 ]
 
 { #category : 'private - contents' }
@@ -41,7 +41,7 @@ A3bhjH8iDcBtCDYDSALoBmDDw90ASgAAsEIRZbX5U38AAAAASUVORK5CYII='
 { #category : 'accessing - icons' }
 OPIdeaWelcomeIcons class >> openProjectIcon [
 
-	^ Form fromBinaryStream: self openProjectIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #openProjectIcon fromContents: self openProjectIconContents
 ]
 
 { #category : 'private - contents' }

@@ -12,7 +12,7 @@ Class {
 { #category : 'accessing - icons' }
 OPIdeaGraphIcons class >> actualZoomIcon [
 
-	^ Form fromBinaryStream: self actualZoomIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #actualZoomIcon fromContents: self actualZoomIconContents
 ]
 
 { #category : 'private - contents' }
@@ -29,7 +29,7 @@ TkSuQmCC'
 { #category : 'accessing - icons' }
 OPIdeaGraphIcons class >> exportIcon [
 
-	^ Form fromBinaryStream: self exportIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #exportIcon fromContents: self exportIconContents
 ]
 
 { #category : 'private - contents' }
@@ -47,7 +47,7 @@ LE+ozbNty+orTAIlLrICEYrPwNSQa8B/YgwgBlPPAABeEDpGXrZK1gAAAABJRU5ErkJggg=='
 { #category : 'accessing - icons' }
 OPIdeaGraphIcons class >> fitContentIcon [
 
-	^ Form fromBinaryStream: self fitContentIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #fitContentIcon fromContents: self fitContentIconContents
 ]
 
 { #category : 'private - contents' }
@@ -62,7 +62,7 @@ ZwAAAABJRU5ErkJggg=='
 { #category : 'accessing - icons' }
 OPIdeaGraphIcons class >> layoutIcon [
 
-	^ Form fromBinaryStream: self layoutIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #layoutIcon fromContents: self layoutIconContents
 ]
 
 { #category : 'private - contents' }
@@ -79,7 +79,7 @@ I+sBKc+7H3oAAAAASUVORK5CYII='
 { #category : 'accessing - icons' }
 OPIdeaGraphIcons class >> zoomInIcon [
 
-	^ Form fromBinaryStream: self zoomInIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #zoomInIcon fromContents: self zoomInIconContents
 ]
 
 { #category : 'private - contents' }
@@ -95,7 +95,7 @@ TeAf1BZU4EoqzpU9YaEJvlH0JaP+uAGJbGf9i0DYSbOMn9sDVPxgE0dlAAAAAElFTkSuQmCC'
 { #category : 'accessing - icons' }
 OPIdeaGraphIcons class >> zoomOutIcon [
 
-	^ Form fromBinaryStream: self zoomOutIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #zoomOutIcon fromContents: self zoomOutIconContents
 ]
 
 { #category : 'private - contents' }

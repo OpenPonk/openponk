@@ -119,7 +119,7 @@ OPWorkbench class >> openModel: aModel [
 { #category : 'instance creation' }
 OPWorkbench class >> openProject: aProject [
 
-	^ (self newApplication: OPApplication new)
+	^ (self newApplication: OPApplication current)
 		  openProject: aProject;
 		  yourself
 ]

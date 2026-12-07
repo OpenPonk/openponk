@@ -75,6 +75,43 @@ OPProjectControllerTest >> testDefaultProjectFileNameFallbackAndFromDirectoryWit
 ]
 
 { #category : 'tests' }
+OPProjectControllerTest >> testFromFileInApplicationAndMergeFromFilePassApplicationToOpenDialog [
+
+	| sourceProject sourceController archiveFile customApplication workbenchStub mockOpenPresenter capturedBlock loadedFromDialog |
+	capturedBlock := nil.
+	loadedFromDialog := nil.
+	sourceProject := OPProject named: 'Source App Project'.
+	sourceProject addModel: (OPTestContainerModel new
+			 name: 'AppPkg';
+			 yourself).
+	sourceProject ensureModelsHaveDiagrams.
+	sourceController := OPProjectController forProject: sourceProject.
+	archiveFile := FileSystem memory root / 'dialog-open-app.opp'.
+	sourceController saveProjectTo: archiveFile.
+
+	customApplication := Object new.
+	mockOpenPresenter := Mock new.
+	(StOpenFilePresenter stub newApplication: customApplication) willReturn: mockOpenPresenter.
+	mockOpenPresenter stub title: Any.
+	mockOpenPresenter stub extensions: Any named: Any.
+	mockOpenPresenter stub okAction: [ :block | capturedBlock := block ].
+	mockOpenPresenter stub open.
+
+	OPProjectController fromFileInApplication: customApplication do: [ :loadedProject | loadedFromDialog := loadedProject ].
+	capturedBlock value: archiveFile.
+	self assert: loadedFromDialog name equals: 'Source App Project'.
+
+	workbenchStub := Mock new.
+	workbenchStub stub application willReturn: customApplication.
+	controller workbench: workbenchStub.
+	capturedBlock := nil.
+	controller mergeFromFile.
+	capturedBlock value: archiveFile.
+	self assert: project models size equals: 1.
+	self assert: project diagrams size equals: 1
+]
+
+{ #category : 'tests' }
 OPProjectControllerTest >> testMergeModelsAndDiagramsByPluginPreservesOwnedElementsAndNotifiesTrees [
 	| model1 model2 entity1 entity2 diag1 diag2 canvas1 canvas2 diagCtrl1 diagCtrl2 node1 node2 note addedModels removedModels mergedDiagram |
 	model1 := OPTestContainerModel new name: 'Package 1'; yourself.

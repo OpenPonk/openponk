@@ -12,7 +12,7 @@ Class {
 { #category : 'accessing - icons' }
 OPIdeaActionsIcons class >> propertiesIcon [
 
-	^ Form fromBinaryStream: self propertiesIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #propertiesIcon fromContents: self propertiesIconContents
 ]
 
 { #category : 'private - contents' }

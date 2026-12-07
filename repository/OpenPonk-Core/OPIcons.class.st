@@ -5,20 +5,29 @@ Class {
 	#name : 'OPIcons',
 	#superclass : 'Object',
 	#classInstVars : [
-		'Icons'
+		'Icons',
+		'cachedThemeKey'
 	],
 	#category : 'OpenPonk-Core-Icons',
 	#package : 'OpenPonk-Core',
 	#tag : 'Icons'
 }
 
+{ #category : 'adapting' }
+OPIcons class >> adaptedFormFrom: aForm [
+
+	^ OPIconThemeAdapter current adaptForm: aForm
+]
+
 { #category : 'accessing' }
 OPIcons class >> at: aName ifAbsent: aBlock [
 
-	Icons ifNil: [ Icons := Dictionary new ].
-	^ Icons at: aName ifAbsentPut: [
-			  (self iconSelectors includes: aName) ifFalse: [ ^ aBlock value ].
-			  self perform: aName ]
+	| icon |
+	self ensureCacheMatchesCurrentTheme.
+	Icons at: aName ifPresent: [ :cached | ^ cached ].
+	(self iconSelectors includes: aName) ifFalse: [ ^ aBlock value ].
+	icon := self perform: aName.
+	^ Icons at: aName ifAbsentPut: [ self adaptedFormFrom: icon ]
 ]
 
 { #category : 'accessing' }
@@ -29,10 +38,51 @@ OPIcons class >> at: aSymbol ifPresent: aBlockClosure [
 	^ icon ifNotNil: [ aBlockClosure value: icon ]
 ]
 
+{ #category : 'private' }
+OPIcons class >> cachedIconAt: aName ifAbsentPut: aBlock [
+
+	self ensureCacheMatchesCurrentTheme.
+	^ Icons at: aName ifAbsentPut: aBlock
+]
+
+{ #category : 'private' }
+OPIcons class >> darkColoredIconAt: aName fromContents: aBase64String [
+
+	^ self cachedIconAt: aName ifAbsentPut: [ OPIconThemeAdapter current adaptDarkColoredForm: (self formFromBase64: aBase64String) ]
+]
+
+{ #category : 'private' }
+OPIcons class >> ensureCacheMatchesCurrentTheme [
+
+	| themeKey |
+	themeKey := OPIconThemeAdapter current themeCacheKey.
+	(Icons isNotNil and: [ cachedThemeKey = themeKey ]) ifTrue: [ ^ self ].
+	Icons := Dictionary new.
+	cachedThemeKey := themeKey
+]
+
+{ #category : 'private' }
+OPIcons class >> formFromBase64: aBase64String [
+
+	^ Form fromBinaryStream: aBase64String base64Decoded asByteArray readStream
+]
+
+{ #category : 'private' }
+OPIcons class >> iconAt: aName fromContents: aBase64String [
+
+	^ self cachedIconAt: aName ifAbsentPut: [ self adaptedFormFrom: (self formFromBase64: aBase64String) ]
+]
+
 { #category : 'GT-InspectorExtensions' }
 OPIcons class >> iconSelectors [
 
 	^ self class selectorsInProtocol: 'accessing - icons'
+]
+
+{ #category : 'class initialization' }
+OPIcons class >> initialize [
+
+	self subscribeToThemeChanges
 ]
 
 { #category : 'inspecting' }
@@ -71,6 +121,14 @@ OPIcons class >> resetIcons [
 
 	<script>
 	Icons := nil.
+	cachedThemeKey := nil.
 	self subclassesDo: #resetIcons.
 	^ nil
+]
+
+{ #category : 'class initialization' }
+OPIcons class >> subscribeToThemeChanges [
+
+	OPDiagramTheme announcer unsubscribe: self.
+	OPDiagramTheme announcer when: OPThemeChanged send: #resetIcons to: self
 ]

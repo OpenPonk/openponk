@@ -13,7 +13,7 @@ Class {
 { #category : 'accessing - icons' }
 OPCoreIcons class >> logo [
 
-	^ Form fromBinaryStream: self logoContents base64Decoded asByteArray readStream
+	^ self darkColoredIconAt: #logo fromContents: self logoContents
 ]
 
 { #category : 'private - contents' }
@@ -811,7 +811,7 @@ GiiFhmfVQENJNdBAAw008J8QjYxhAw000EAD/27x/wCGSAjyqcKbJQAAAABJRU5ErkJggg=='
 { #category : 'accessing - icons' }
 OPCoreIcons class >> opCheckAllIcon [
 
-	^ Form fromBinaryStream: self opCheckAllIconContents base64Decoded asByteArray readStream
+	^ self darkColoredIconAt: #opCheckAllIcon fromContents: self opCheckAllIconContents
 ]
 
 { #category : 'private - contents' }
@@ -823,7 +823,7 @@ OPCoreIcons class >> opCheckAllIconContents [
 { #category : 'accessing - icons' }
 OPCoreIcons class >> opConnectionIcon [
 
-	^ Form fromBinaryStream: self opConnectionIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #opConnectionIcon fromContents: self opConnectionIconContents
 ]
 
 { #category : 'private - contents' }
@@ -840,7 +840,8 @@ a89/n/8MDMd2ejC+g4ntcWX8+P8/w1HPPf8D8BrgsP8/z38GBpvtLowb0OV2ujJuZWBgsHDY
 
 { #category : 'accessing - icons' }
 OPCoreIcons class >> opDiagramIcon [
-	^ Form fromBinaryStream: self opDiagramIconContents base64Decoded asByteArray readStream
+
+	^ self iconAt: #opDiagramIcon fromContents: self opDiagramIconContents
 ]
 
 { #category : 'private - contents' }
@@ -857,7 +858,7 @@ ZPiIb9LKLVqZU7MtNmeUX9VI4c+vvMeqPusCWs8vzPVQRpYAAAAASUVORK5CYII='
 { #category : 'accessing - icons' }
 OPCoreIcons class >> opHideLabelsIcon [
 
-	^ Form fromBinaryStream: self opHideLabelsIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #opHideLabelsIcon fromContents: self opHideLabelsIconContents
 ]
 
 { #category : 'private - contents' }
@@ -869,7 +870,7 @@ OPCoreIcons class >> opHideLabelsIconContents [
 { #category : 'accessing - icons' }
 OPCoreIcons class >> opHideSomeLabelsIcon [
 
-	^ Form fromBinaryStream: self opHideSomeLabelsIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #opHideSomeLabelsIcon fromContents: self opHideSomeLabelsIconContents
 ]
 
 { #category : 'private - contents' }
@@ -881,7 +882,7 @@ OPCoreIcons class >> opHideSomeLabelsIconContents [
 { #category : 'accessing - icons' }
 OPCoreIcons class >> opSelectIcon [
 
-	^ Form fromBinaryStream: self opSelectIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #opSelectIcon fromContents: self opSelectIconContents
 ]
 
 { #category : 'private - contents' }
@@ -901,7 +902,7 @@ v/dmQSaCxb50u11+8hs/gG99/Qf21bg5RlgkZQAAAABJRU5ErkJggg=='
 { #category : 'accessing - icons' }
 OPCoreIcons class >> opShowLabelsIcon [
 
-	^ Form fromBinaryStream: self opShowLabelsIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #opShowLabelsIcon fromContents: self opShowLabelsIconContents
 ]
 
 { #category : 'private - contents' }
@@ -913,7 +914,7 @@ OPCoreIcons class >> opShowLabelsIconContents [
 { #category : 'accessing - icons' }
 OPCoreIcons class >> opZoomIcon [
 
-	^ Form fromBinaryStream: self opZoomIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #opZoomIcon fromContents: self opZoomIconContents
 ]
 
 { #category : 'private - contents' }
@@ -937,7 +938,7 @@ zxVFG2v/CwAMnguF80oLe8p27cQh+fnpPV/fTc95S6piXQDAw7a9YbWkezZXFbAwMx/xPFXb
 { #category : 'accessing - icons' }
 OPCoreIcons class >> opZoomInIcon [
 
-	^ Form fromBinaryStream: self opZoomInIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #opZoomInIcon fromContents: self opZoomInIconContents
 ]
 
 { #category : 'private - contents' }
@@ -962,7 +963,7 @@ WsTLYvtUEo5c3nkYDtkOwpfNR/B1KwTvlnsh1lYlRVuOFf8m+Bvz16rNK0Pn4f36MAhvpuED
 { #category : 'accessing - icons' }
 OPCoreIcons class >> opZoomOutIcon [
 
-	^ Form fromBinaryStream: self opZoomOutIconContents base64Decoded asByteArray readStream
+	^ self iconAt: #opZoomOutIcon fromContents: self opZoomOutIconContents
 ]
 
 { #category : 'private - contents' }
@@ -987,7 +988,7 @@ TkSuQmCC'
 { #category : 'accessing - icons' }
 OPCoreIcons class >> openponkIcon [
 
-	^ Form fromBinaryStream: self openponkIconContents base64Decoded asByteArray readStream
+	^ self darkColoredIconAt: #openponkIcon fromContents: self openponkIconContents
 ]
 
 { #category : 'private - contents' }

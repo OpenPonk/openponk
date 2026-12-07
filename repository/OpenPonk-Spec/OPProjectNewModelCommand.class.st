@@ -32,11 +32,8 @@ OPProjectNewModelCommand >> execute [
 	OPPluginRegistry default plugins ifEmpty: [
 			^ GrowlMorph
 				  openWithLabel: 'OpenPonk: No plugins'
-				  contents:
-				  'Cannot add a model unless there is at least one OpenPonk plugin loaded'
+				  contents: 'Cannot add a model unless there is at least one OpenPonk plugin loaded'
 				  backgroundColor: GrowlMorph theme dangerBackgroundColor
 				  labelColor: GrowlMorph theme textColorForNonStandardBackground ].
-	(OPModelTypeSelector
-		 newApplication: SpApplication defaultApplication
-		 model: projectController) open
+	(OPModelTypeSelector newApplication: workbenchToolbar application model: projectController) open
 ]

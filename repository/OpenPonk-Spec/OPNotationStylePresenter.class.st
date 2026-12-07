@@ -18,9 +18,10 @@ Class {
 
 { #category : 'instance creation' }
 OPNotationStylePresenter class >> forPlugin: aPlugin [
-	^ self new
-		plugin: aPlugin;
-		yourself
+
+	^ (self newApplication: OPApplication current)
+		  plugin: aPlugin;
+		  yourself
 ]
 
 { #category : 'opening' }

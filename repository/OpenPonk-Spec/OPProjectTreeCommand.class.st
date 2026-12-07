@@ -17,10 +17,11 @@ OPProjectTreeCommand class >> isAbstract [
 { #category : 'converting' }
 OPProjectTreeCommand >> asSpecCommand [
 	"Answer a Spec2 command representation configured with the command name and optional icon."
+
 	| specCommand |
 	specCommand := super asSpecCommand.
-	self iconName ifNotNil: [ :anIconName |
-		specCommand iconName: anIconName ].
+	self context ifNotNil: [ :aContext | specCommand iconProvider: aContext application iconProvider ].
+	self iconName ifNotNil: [ :anIconName | specCommand iconName: anIconName ].
 	^ specCommand
 ]
 

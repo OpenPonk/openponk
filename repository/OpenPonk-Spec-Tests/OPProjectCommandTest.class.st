@@ -165,12 +165,14 @@ OPProjectCommandTest >> testProjectNewModelCommandExecuteWithEmptyPluginRegistry
 { #category : 'tests' }
 OPProjectCommandTest >> testProjectNewModelCommandExecuteWithLoadedPluginOpensSelector [
 
-	| existingWindows projectController toolbarStub command openedWindows |
+	| existingWindows projectController toolbarStub application command openedWindows |
 	existingWindows := (self currentWorld submorphs select: [ :each | each isSystemWindow ]) asIdentitySet.
 	projectController := OPProjectController forProject: (OPProject named: 'Test Project').
+	application := OPApplication new.
 	toolbarStub := Mock new.
 	toolbarStub stub projectController willReturn: projectController.
 	toolbarStub stub workbench willReturn: nil.
+	toolbarStub stub application willReturn: application.
 	command := OPProjectNewModelCommand new.
 	command prepareFullExecutionInContext: toolbarStub.
 

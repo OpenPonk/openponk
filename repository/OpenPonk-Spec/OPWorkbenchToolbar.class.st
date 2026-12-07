@@ -213,34 +213,34 @@ OPWorkbenchToolbar >> openSettings [
 
 { #category : 'menu' }
 OPWorkbenchToolbar >> openponkMenu [
+
 	| openponkMenu |
 	openponkMenu := self newMenu.
 	openponkMenu
 		addGroup: [ :firstGroup |
-			firstGroup
-				addItem: [ :menuItem |
-					menuItem
-						name: 'New project';
-						icon: OPCoreIcons openponkIcon;
-						action: [ OPProjectBrowser open ] ] ];
+				firstGroup addItem: [ :menuItem |
+							menuItem
+								name: 'New project';
+								icon: OPCoreIcons openponkIcon;
+								action: [ OPProjectBrowser open ] ] ];
 		addGroup: [ :secondGroup |
-			secondGroup
-				addItem: [ :menuItem |
-					menuItem
-						name: 'Settings';
-						icon: (self iconNamed: #configuration);
-						action: [ self openSettings ] ];
-				addItem: [ :menuItem |
-					menuItem
-						name: 'Check for new version';
-						icon: (self iconNamed: #smallUpdate);
-						action: [ (OPVersionComparisonInfo newApplication: SpApplication defaultApplication) open ] ] ];
+				secondGroup
+					addItem: [ :menuItem |
+							menuItem
+								name: 'Settings';
+								icon: (self iconNamed: #configuration);
+								action: [ self openSettings ] ];
+					addItem: [ :menuItem |
+							menuItem
+								name: 'Check for new version';
+								icon: (self iconNamed: #smallUpdate);
+								action: [ (OPVersionComparisonInfo newApplication: self application) open ] ] ];
 		addGroup: [ :thirdGroup |
-			thirdGroup addItem: [ :menuItem |
-				menuItem
-					name: 'Close OpenPonk';
-					icon: (self iconNamed: #smallQuit);
-					action: [ WorldState saveAndQuit ] ] ].
+				thirdGroup addItem: [ :menuItem |
+						menuItem
+							name: 'Close OpenPonk';
+							icon: (self iconNamed: #smallQuit);
+							action: [ WorldState saveAndQuit ] ] ].
 	^ openponkMenu
 ]
 

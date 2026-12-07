@@ -407,6 +407,30 @@ OPWorkbenchTest >> testShowAllElementsClearsUndoManager [
 ]
 
 { #category : 'tests' }
+OPWorkbenchTest >> testThemeSettingsRegisteredUnderOpenPonk [
+
+	| method pragma builder settingNode choiceValues |
+	self
+		assert: (OPWorkbench class includesSelector: #themeSettingsOn:)
+		description: 'OPWorkbench class must define #themeSettingsOn:'.
+	method := OPWorkbench class >> #themeSettingsOn:.
+	pragma := method pragmaAt: #systemsettings.
+	self assert: pragma selector equals: #systemsettings.
+	builder := SettingTreeBuilder new.
+	OPWorkbench themeSettingsOn: builder.
+	self assert: builder nodeList size equals: 1.
+	settingNode := builder nodeList first.
+	self assert: settingNode parentName equals: #openponk.
+	self assert: settingNode item name equals: #uiThemeClass.
+	self assert: settingNode item target identicalTo: PolymorphSystemSettings.
+	self
+		assert: settingNode item isTransient
+		description: 'Mirrored UI theme setting under #openponk must be transient to avoid duplicate startup actions'.
+	choiceValues := settingNode item domainValues collect: [ :each | each label -> each realValue ].
+	self assertCollection: choiceValues hasSameElements: PolymorphSystemSettings uiThemeClassChoices
+]
+
+{ #category : 'tests' }
 OPWorkbenchTest >> testUndoRedoShortcutsAreRegisteredOnWindow [
 	| windowPresenter windowMorph windowKeymaps registeredShortcuts |
 	workbench := OPWorkbench new.

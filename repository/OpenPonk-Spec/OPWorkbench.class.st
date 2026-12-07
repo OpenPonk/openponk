@@ -132,6 +132,21 @@ OPWorkbench class >> settingsOn: aBuilder [
 ]
 
 { #category : 'settings' }
+OPWorkbench class >> themeSettingsOn: aBuilder [
+
+	<systemsettings>
+	(aBuilder pickOne: #uiThemeClass)
+		parent: #openponk;
+		order: 10;
+		target: PolymorphSystemSettings;
+		isTransient: true;
+		label: 'User interface theme';
+		description: 'Choose the visual theme for the OpenPonk user interface.';
+		default: PolymorphSystemSettings defaultTheme;
+		domainValues: PolymorphSystemSettings uiThemeClassChoices
+]
+
+{ #category : 'settings' }
 OPWorkbench class >> zoomerSettingsOn: aBuilder [
 
 	<systemsettings>

@@ -237,6 +237,22 @@ OPCanvasPresenterTest >> testExportWithCleanCanvasUnhighlightsAndRestoresSelecti
 ]
 
 { #category : 'tests' }
+OPCanvasPresenterTest >> testInitializeCanvasDoesNotDuplicateScrollBarAnimationsOnRepeatedZoom [
+
+	| presenter canvas |
+	presenter := OPCanvasPresenter new.
+	canvas := presenter canvas.
+	canvas extent: 200 @ 200.
+	canvas add: (RSBox new
+			 size: 40;
+			 yourself).
+	5 timesRepeat: [
+			presenter zoom: 1.25.
+			presenter zoom: 1.0 ].
+	self assert: canvas animations size equals: 1
+]
+
+{ #category : 'tests' }
 OPCanvasPresenterTest >> testStandaloneCanvasFallbacksAndCallbacks [
 
 	| editor canvasPresenter window extentChanged project container diagram projectController diagramController entity standaloneExecuted |

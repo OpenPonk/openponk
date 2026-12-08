@@ -170,6 +170,7 @@ OPCanvasPresenter >> initialize [
 
 { #category : 'initialization' }
 OPCanvasPresenter >> initializeCanvas: aCanvas [
+
 	aCanvas
 		@ (RSCanvasController new
 				 interactionsFromArray: {
@@ -178,7 +179,7 @@ OPCanvasPresenter >> initializeCanvas: aCanvas [
 							  yourself).
 						 OPRSKeyNavigationCanvasInteraction new.
 						 RSZoomableCanvasInteraction new.
-						 RSScrollBarsCanvasInteraction new };
+						 OPRSScrollBarsCanvasInteraction new };
 				 configuration: (OPRSControlConfiguration new
 						  noLegend;
 						  shouldAnimateZoom: false;
@@ -187,20 +188,11 @@ OPCanvasPresenter >> initializeCanvas: aCanvas [
 
 	(aCanvas propertyAt: OPRSSelectableCanvas)
 		when: OPRSSelectionEndEvent
-		do: [ :evt |
-			self
-				selectedShapes: evt selectedShapes
-				onPosition: evt originalEvent position ]
+		do: [ :evt | self selectedShapes: evt selectedShapes onPosition: evt originalEvent position ]
 		for: self.
 
-	aCanvas
-		when: RSExtentChangedEvent
-		do: [ :event | onExtentChange ifNotNil: [ onExtentChange cull: event ] ]
-		for: self.
-	aCanvas
-		when: RSScaleChangedEvent
-		do: [ :event | onZoomChange ifNotNil: [ onZoomChange cull: event ] ]
-		for: self
+	aCanvas when: RSExtentChangedEvent do: [ :event | onExtentChange ifNotNil: [ onExtentChange cull: event ] ] for: self.
+	aCanvas when: RSScaleChangedEvent do: [ :event | onZoomChange ifNotNil: [ onZoomChange cull: event ] ] for: self
 ]
 
 { #category : 'accessing' }

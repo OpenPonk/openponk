@@ -425,7 +425,7 @@ OPWorkbenchTest >> testThemeChangeRefreshesWorkbenchToolbarZoomAndEditorsInPlace
 						OPIcons resetIcons.
 						themeWorkbench := OPWorkbench newApplication: OPApplication current.
 						themeWorkbench openProject: project.
-						workbenchWindow := themeWorkbench open.
+						workbenchWindow := themeWorkbench window.
 						editor := themeWorkbench focusedEditor.
 						originalCanvas := editor canvasPresenter canvas.
 						originalToolbar := themeWorkbench topToolbar.

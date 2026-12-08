@@ -34,6 +34,50 @@ OPApplicationTest >> averageOpaqueLuminanceOf: aForm [
 ]
 
 { #category : 'tests' }
+OPApplicationTest >> testCommanderSubmenuGroupAndItemsRouteIconsThroughApplicationIconProvider [
+
+	| customApplication command activator commandItem submenuGroup menu parentItem childItem fallbackGroup fallbackMenu |
+	customApplication := OPApplication new.
+	OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+			command := Mock new.
+			command stub defaultMenuIconName willReturn: #github.
+			command stub defaultMenuItemName willReturn: 'Upload to GitHub'.
+			activator := CmdCommandActivator new
+				             command: command;
+				             yourself.
+			activator stub canExecuteCommand willReturn: true.
+			activator stub menuItemName willReturn: 'Upload to GitHub'.
+			commandItem := CmdCommandMenuItem new
+				               activator: activator;
+				               yourself.
+
+			submenuGroup := OPWorkbenchToolbarTestNonInlinedMenuGroup new.
+			submenuGroup stub iconName willReturn: #github.
+			submenuGroup addItem: commandItem.
+
+			menu := SpMenuPresenter newApplication: customApplication.
+			submenuGroup buildSpecMenuOn: menu.
+
+			parentItem := menu menuGroups first menuItems first.
+			self
+				assert: (self averageOpaqueLuminanceOf: parentItem icon) > 0.65
+				description: 'Submenu group iconName #github must be adapted through menu application iconProvider'.
+			self assert: parentItem subMenu application identicalTo: customApplication.
+			childItem := parentItem subMenu menuGroups first menuItems first.
+			self
+				assert: (self averageOpaqueLuminanceOf: childItem icon) > 0.65
+				description: 'Command inside submenu must resolve defaultMenuIconName #github through submenu application iconProvider'.
+
+			fallbackGroup := OPWorkbenchToolbarTestNonInlinedMenuGroup new.
+			fallbackGroup stub iconName willReturn: #nonExistentGroupIconXYZ.
+			fallbackGroup stub icon willReturn: OPCoreIcons openponkIcon.
+			fallbackGroup addItem: commandItem.
+			fallbackMenu := SpMenuPresenter newApplication: customApplication.
+			fallbackGroup buildSpecMenuOn: fallbackMenu.
+			self assert: fallbackMenu menuGroups first menuItems first icon identicalTo: OPCoreIcons openponkIcon ]
+]
+
+{ #category : 'tests' }
 OPApplicationTest >> testCompositeIconProviderAdaptsDarkSystemIconsAndResetsCache [
 
 	| application compositeProvider systemNames |

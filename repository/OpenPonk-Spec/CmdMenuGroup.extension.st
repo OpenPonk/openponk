@@ -8,23 +8,28 @@ CmdMenuGroup >> buildSpecMenuInlineOn: aGroup [
 { #category : '*OpenPonk-Spec' }
 CmdMenuGroup >> buildSpecMenuOn: aMenu [
 	"Builds this group onto a Spec menu presenter, skipping inactive groups."
+
 	self isActive ifFalse: [ ^ self ].
-	aMenu
-		addGroup: [ :group | 
+	aMenu addGroup: [ :group |
 			self isInlined
 				ifTrue: [ self buildSpecMenuInlineOn: group ]
-				ifFalse: [ group
-						addItem: [ :item | 
-							item
-								name: self name;
-								icon: self icon.
-							self buildSpecSubMenuOn: item ] ] ]
+				ifFalse: [
+						| groupIcon |
+						groupIcon := self iconName
+							             ifNotNil: [ :iconName | group application iconProvider iconNamed: iconName ifAbsent: [ self icon ] ]
+							             ifNil: [ self icon ].
+						group addItem: [ :item |
+								item
+									name: self name;
+									icon: groupIcon.
+								self buildSpecSubMenuOn: item ] ] ]
 ]
 
 { #category : '*OpenPonk-Spec' }
 CmdMenuGroup >> buildSpecSubMenuOn: aMenuItem [
+
 	| menu |
-	menu := SpMenuPresenter new.
-	menu addGroup: [ :group | self buildSpecMenuInlineOn: group ].
-	aMenuItem subMenu: menu
+	menu := SpMenuPresenter newApplication: aMenuItem application.
+	aMenuItem subMenu: menu.
+	menu addGroup: [ :group | self buildSpecMenuInlineOn: group ]
 ]

@@ -303,32 +303,8 @@ OPDiagramTheme >> selectionHighlightColor [
 	^ self subclassResponsibility
 ]
 
-{ #category : 'colors - simulation' }
-OPDiagramTheme >> simulationAccentColor [
-
-	^ self subclassResponsibility
-]
-
-{ #category : 'colors - simulation' }
-OPDiagramTheme >> simulationActiveColor [
-
-	^ self subclassResponsibility
-]
-
-{ #category : 'colors - simulation' }
-OPDiagramTheme >> simulationActorFillColor [
-
-	^ self subclassResponsibility
-]
-
-{ #category : 'colors - simulation' }
-OPDiagramTheme >> simulationResetColor [
-
-	^ self subclassResponsibility
-]
-
-{ #category : 'colors - simulation' }
-OPDiagramTheme >> simulationTokenBorderColor [
+{ #category : 'colors - diagnostics' }
+OPDiagramTheme >> successColor [
 
 	^ self subclassResponsibility
 ]

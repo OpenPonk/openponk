@@ -267,34 +267,10 @@ OPDarkDiagramTheme >> selectionHighlightColor [
 	^ Color fromHexString: '4ADE80'
 ]
 
-{ #category : 'colors - simulation' }
-OPDarkDiagramTheme >> simulationAccentColor [
+{ #category : 'colors - diagnostics' }
+OPDarkDiagramTheme >> successColor [
 
-	^ Color fromHexString: 'FFA94D'
-]
-
-{ #category : 'colors - simulation' }
-OPDarkDiagramTheme >> simulationActiveColor [
-
-	^ Color fromHexString: 'FFA94D'
-]
-
-{ #category : 'colors - simulation' }
-OPDarkDiagramTheme >> simulationActorFillColor [
-
-	^ self adaptFillColor: Color lightOrange lighter
-]
-
-{ #category : 'colors - simulation' }
-OPDarkDiagramTheme >> simulationResetColor [
-
-	^ Color fromHexString: 'FF6B6B'
-]
-
-{ #category : 'colors - simulation' }
-OPDarkDiagramTheme >> simulationTokenBorderColor [
-
-	^ self canvasColor
+	^ Color fromHexString: '4ADE80'
 ]
 
 { #category : 'colors - canvas' }

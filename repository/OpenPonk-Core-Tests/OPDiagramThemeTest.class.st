@@ -398,12 +398,13 @@ OPDiagramThemeTest >> testSemanticColorRolesLightAndDark [
 	self assert: lightTheme errorColor equals: Color red.
 	self assert: lightTheme warningColor equals: Color orange.
 	self assert: lightTheme infoColor equals: Color blue.
+	self assert: lightTheme successColor equals: (Color fromHexString: '2E7D32').
 	self assert: lightTheme selectionHighlightColor equals: Color green.
-	self assert: lightTheme simulationActiveColor equals: Color orange.
-	self assert: lightTheme simulationAccentColor equals: (Color fromHexString: 'E67E22').
-	self assert: lightTheme simulationResetColor equals: (Color fromHexString: 'D9534F').
-	self assert: lightTheme simulationActorFillColor equals: Color lightOrange lighter.
-	self assert: lightTheme simulationTokenBorderColor equals: Color white.
+	self
+		assertContrastAtLeast: 4.5
+		between: lightTheme successColor
+		and: lightTheme canvasColor
+		in: lightTheme.
 
 	{
 		OPDiagramTheme dark.
@@ -420,10 +421,8 @@ OPDiagramThemeTest >> testSemanticColorRolesLightAndDark [
 				darkTheme errorColor.
 				darkTheme warningColor.
 				darkTheme infoColor.
-				darkTheme selectionHighlightColor.
-				darkTheme simulationActiveColor.
-				darkTheme simulationAccentColor.
-				darkTheme simulationResetColor } do: [ :foregroundColor |
+				darkTheme successColor.
+				darkTheme selectionHighlightColor } do: [ :foregroundColor |
 					self
 						assertContrastAtLeast: 4.5
 						between: foregroundColor
@@ -433,8 +432,7 @@ OPDiagramThemeTest >> testSemanticColorRolesLightAndDark [
 			{
 				darkTheme surfaceColor.
 				darkTheme secondarySurfaceColor.
-				darkTheme adornmentBackgroundColor.
-				darkTheme simulationActorFillColor } do: [ :surface |
+				darkTheme adornmentBackgroundColor } do: [ :surface |
 					self
 						assertContrastAtLeast: 4.5
 						between: darkTheme textColor
@@ -442,7 +440,6 @@ OPDiagramThemeTest >> testSemanticColorRolesLightAndDark [
 						in: darkTheme ].
 
 			self assert: darkTheme handleFillColor equals: darkTheme surfaceColor.
-			self assert: darkTheme simulationTokenBorderColor equals: darkTheme canvasColor.
 			self
 				assert: (darkTheme selectionBoxColor alpha between: 0.1 and: 0.4)
 				description: 'Dark selection box should remain translucent'.

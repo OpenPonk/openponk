@@ -135,34 +135,10 @@ OPLightDiagramTheme >> selectionHighlightColor [
 	^ Color green
 ]
 
-{ #category : 'colors - simulation' }
-OPLightDiagramTheme >> simulationAccentColor [
+{ #category : 'colors - diagnostics' }
+OPLightDiagramTheme >> successColor [
 
-	^ Color fromHexString: 'E67E22'
-]
-
-{ #category : 'colors - simulation' }
-OPLightDiagramTheme >> simulationActiveColor [
-
-	^ Color orange
-]
-
-{ #category : 'colors - simulation' }
-OPLightDiagramTheme >> simulationActorFillColor [
-
-	^ Color lightOrange lighter
-]
-
-{ #category : 'colors - simulation' }
-OPLightDiagramTheme >> simulationResetColor [
-
-	^ Color fromHexString: 'D9534F'
-]
-
-{ #category : 'colors - simulation' }
-OPLightDiagramTheme >> simulationTokenBorderColor [
-
-	^ Color white
+	^ Color fromHexString: '2E7D32'
 ]
 
 { #category : 'colors - canvas' }

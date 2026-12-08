@@ -13,6 +13,16 @@ Class {
 	#tag : 'Windows'
 }
 
+{ #category : 'helpers' }
+OPProjectBrowserTest >> renderedRowsOf: aTablePresenter [
+
+	| tableMorph |
+	tableMorph := aTablePresenter build.
+	tableMorph bounds: (0 @ 0 corner: 300 @ 200).
+	tableMorph imageForm.
+	^ tableMorph container submorphs select: [ :eachMorph | eachMorph isKindOf: FTTableRowMorph ]
+]
+
 { #category : 'running' }
 OPProjectBrowserTest >> setUp [
 	| testRegistry |
@@ -217,8 +227,63 @@ OPProjectBrowserTest >> testPluginSelectionUpdatesTemplates [
 ]
 
 { #category : 'tests' }
+OPProjectBrowserTest >> testPluginsAndTemplatesAlignLabelsAcrossDifferentIconSizes [
+
+	| narrowPlugin widePlugin iconlessPlugin mixedRegistry mixedBrowser narrowIcon wideIcon rows labelLeftPositions narrowRow centeredForm wideRow templateRows templateLabelLeftPositions |
+	narrowIcon := (Form extent: 11 @ 16 depth: 32)
+		              fillColor: Color blue;
+		              yourself.
+	wideIcon := (Form extent: 18 @ 18 depth: 32)
+		            fillColor: Color green;
+		            yourself.
+	narrowPlugin := OPTestPlugin new.
+	narrowPlugin stub icon willReturn: narrowIcon.
+	narrowPlugin stub name willReturn: 'Narrow Notation'.
+	widePlugin := OPTestSecondaryPlugin new.
+	widePlugin stub icon willReturn: wideIcon.
+	widePlugin stub name willReturn: 'Wide Notation'.
+	iconlessPlugin := OPTestPlugin new.
+	iconlessPlugin stub icon willReturn: nil.
+	iconlessPlugin stub name willReturn: 'Iconless Notation'.
+
+	mixedRegistry := OPPluginRegistry new
+		                 add: narrowPlugin;
+		                 add: widePlugin;
+		                 add: iconlessPlugin;
+		                 yourself.
+	mixedBrowser := OPProjectBrowser newApplication: SpApplication defaultApplication model: mixedRegistry.
+
+	rows := self renderedRowsOf: mixedBrowser pluginsList.
+	self assert: rows size equals: 3.
+	labelLeftPositions := rows collect: [ :eachRow |
+		                      (eachRow allMorphs detect: [ :eachSubmorph | eachSubmorph isKindOf: StringMorph ]) bounds left ].
+	self assert: labelLeftPositions asSet size equals: 1.
+
+	narrowRow := rows detect: [ :eachRow |
+		             (eachRow allMorphs detect: [ :eachSubmorph | eachSubmorph isKindOf: StringMorph ]) contents = 'Narrow Notation' ].
+	centeredForm := (narrowRow allMorphs detect: [ :eachSubmorph | eachSubmorph isKindOf: ImageMorph ]) form.
+	self assert: centeredForm extent equals: 18 @ 18.
+	self assert: (centeredForm colorAt: 0 @ 0) isTransparent description: 'Narrow icon padding must remain transparent'.
+	self assert: (centeredForm colorAt: 3 @ 1) equals: Color blue.
+
+	wideRow := rows detect: [ :eachRow |
+		           (eachRow allMorphs detect: [ :eachSubmorph | eachSubmorph isKindOf: StringMorph ]) contents = 'Wide Notation' ].
+	self assert: (wideRow allMorphs detect: [ :eachSubmorph | eachSubmorph isKindOf: ImageMorph ]) form identicalTo: wideIcon.
+
+	mixedBrowser pluginsList selectItem: widePlugin.
+	templateRows := self renderedRowsOf: mixedBrowser templatesList.
+	self denyEmpty: templateRows.
+	templateLabelLeftPositions := templateRows collect: [ :eachRow |
+		                              (eachRow allMorphs detect: [ :eachSubmorph | eachSubmorph isKindOf: StringMorph ]) bounds left ].
+	self assert: templateLabelLeftPositions first equals: labelLeftPositions first
+]
+
+{ #category : 'tests' }
 OPProjectBrowserTest >> testPluginsListInitialized [
-	self assert: browser pluginsList class equals: SpListPresenter.
+
+	self assert: browser pluginsList class equals: SpTablePresenter.
+	self deny: browser pluginsList isShowingColumnHeaders description: 'Plugins table must hide column headers'.
+	self assert: browser pluginsList columns size equals: 2.
 	self assert: browser pluginsList items size equals: 2.
 	self assertCollection: browser pluginsList items hasSameElements: browser pluginRegistry plugins
 ]
@@ -327,7 +392,9 @@ OPProjectBrowserTest >> testTemplateSelectionUpdatesProjectNameInput [
 { #category : 'tests' }
 OPProjectBrowserTest >> testTemplatesListInitialized [
 
-	self assert: browser templatesList class equals: SpListPresenter.
+	self assert: browser templatesList class equals: SpTablePresenter.
+	self deny: browser templatesList isShowingColumnHeaders description: 'Templates table must hide column headers'.
+	self assert: browser templatesList columns size equals: 2.
 	self denyEmpty: browser templatesList items
 ]
 

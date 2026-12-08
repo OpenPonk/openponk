@@ -114,6 +114,36 @@ OPProjectBrowser class >> subscribeToThemeChanges [
 	OPDiagramTheme announcer when: OPThemeChanged send: #refreshWorldBranding to: self
 ]
 
+{ #category : 'private' }
+OPProjectBrowser >> centeredIcon: aForm inExtent: targetExtent [
+
+	| sourceForm targetForm offset |
+	aForm ifNil: [ ^ nil ].
+	(aForm width >= targetExtent x and: [ aForm height >= targetExtent y ]) ifTrue: [ ^ aForm ].
+	sourceForm := aForm asFormOfDepth: 32.
+	targetForm := Form extent: (targetExtent max: sourceForm extent) depth: 32.
+	offset := targetForm extent - sourceForm extent // 2.
+	targetForm
+		copy: (offset extent: sourceForm extent)
+		from: 0 @ 0
+		in: sourceForm
+		rule: Form over.
+	^ targetForm
+]
+
+{ #category : 'private' }
+OPProjectBrowser >> configureIconizedTable: aTablePresenter iconExtent: anExtent [
+
+	aTablePresenter
+		addColumn: ((SpImageTableColumn evaluated: [ :item | self centeredIcon: item icon inExtent: anExtent ])
+				 width: anExtent x;
+				 beNotExpandable;
+				 yourself);
+		addColumn: ((SpStringTableColumn evaluated: [ :item | item name ])
+				 beNotSortable;
+				 yourself)
+]
+
 { #category : 'initialization' }
 OPProjectBrowser >> connectPresenters [
 	super connectPresenters.
@@ -124,20 +154,19 @@ OPProjectBrowser >> connectPresenters [
 { #category : 'initialization' }
 OPProjectBrowser >> connectQuickStart [
 	"Wires presenters for project creation, plugin selection, and template selection."
-	projectNameInput whenTextChangedDo: [ :newValue |
-		createProjectButton enabled: newValue isNotEmpty ].
+
+	| plugins iconExtent |
+	projectNameInput whenTextChangedDo: [ :newValue | createProjectButton enabled: newValue isNotEmpty ].
 	createProjectButton action: [ self createProject ].
+	plugins := pluginRegistry plugins asOrderedCollection.
+	iconExtent := self iconExtentForPlugins: plugins.
+	self configureIconizedTable: pluginsList iconExtent: iconExtent.
+	self configureIconizedTable: templatesList iconExtent: iconExtent.
 	pluginsList
-		items: pluginRegistry plugins asOrderedCollection;
-		display: [ :plugin | plugin name ];
-		displayIcon: [ :plugin | plugin icon ];
-		whenSelectedItemChangedDo: [ :selectedPlugin |
-			self updateTemplatesListFor: selectedPlugin ].
+		items: plugins;
+		whenSelectedItemChangedDo: [ :selectedPlugin | self updateTemplatesListFor: selectedPlugin ].
 	templatesList
-		display: [ :template | template name ];
-		displayIcon: [ :template | template icon ];
-		whenSelectedItemChangedDo: [ :selectedTemplate |
-			self templateSelected: selectedTemplate ];
+		whenSelectedItemChangedDo: [ :selectedTemplate | self templateSelected: selectedTemplate ];
 		whenActivatedDo: [ self createProject ].
 	pluginsList selectIndex: 1
 ]
@@ -180,6 +209,20 @@ OPProjectBrowser >> createProjectButton [
 	^ createProjectButton
 ]
 
+{ #category : 'private' }
+OPProjectBrowser >> iconExtentForPlugins: aCollection [
+
+	| defaultDimension maxWidth maxHeight |
+	defaultDimension := (16 * self currentWorld displayScaleFactor) rounded.
+	maxWidth := defaultDimension.
+	maxHeight := defaultDimension.
+	aCollection do: [ :eachPlugin |
+			eachPlugin icon ifNotNil: [ :iconForm |
+					maxWidth := maxWidth max: iconForm width.
+					maxHeight := maxHeight max: iconForm height ] ].
+	^ maxWidth @ maxHeight
+]
+
 { #category : 'initialization' }
 OPProjectBrowser >> initialize [
 	pluginRegistry ifNil: [ pluginRegistry := OPPluginRegistry default ].
@@ -217,6 +260,7 @@ OPProjectBrowser >> initializeLayout [
 
 { #category : 'initialization' }
 OPProjectBrowser >> initializePresenters [
+
 	recentLabel := self newLabel label: 'Recent Projects'.
 	recentList := self newList.
 	openRecentButton := self newButton
@@ -227,8 +271,8 @@ OPProjectBrowser >> initializePresenters [
 		                      label: 'Open Project from File...';
 		                      yourself.
 	quickStartLabel := self newLabel label: 'Quick Start'.
-	pluginsList := self newList.
-	templatesList := self newList.
+	pluginsList := self newIconizedTable.
+	templatesList := self newIconizedTable.
 	projectNameInput := self newTextInput text: 'New Project'.
 	createProjectButton := self newButton label: 'Create Project'.
 	self initializeLayout
@@ -245,6 +289,14 @@ OPProjectBrowser >> initializeWindow: aWindow [
 		title: 'OpenPonk Project Browser';
 		initialExtent: 900 @ 450;
 		whenClosedDo: [ OPDiagramTheme announcer unsubscribe: self ]
+]
+
+{ #category : 'private' }
+OPProjectBrowser >> newIconizedTable [
+
+	^ self newTable
+		  hideColumnHeaders;
+		  yourself
 ]
 
 { #category : 'accessing - spec' }

@@ -407,6 +407,55 @@ OPWorkbenchTest >> testShowAllElementsClearsUndoManager [
 ]
 
 { #category : 'tests' }
+OPWorkbenchTest >> testThemeChangeRefreshesWorkbenchToolbarZoomAndEditorsInPlaceAndUnsubscribesOnClose [
+
+	| project container diagram themeWorkbench workbenchWindow editor originalCanvas originalToolbar originalPalette lightIconForm darkIconForm lightIconBits darkIconBits |
+	OPPluginRegistry setDefault: (OPPluginRegistry new
+			 add: OPTestPlugin new;
+			 yourself).
+	[
+		project := OPProject named: 'Theme Refresh Test'.
+		container := OPTestContainerModel new.
+		project addModel: container.
+		diagram := OPOpenPonkDiagram forModelElement: container.
+		project addDiagram: diagram.
+
+		OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+				OPDiagramTheme use: OPDiagramTheme light during: [
+						OPIcons resetIcons.
+						themeWorkbench := OPWorkbench newApplication: OPApplication current.
+						themeWorkbench openProject: project.
+						workbenchWindow := themeWorkbench open.
+						editor := themeWorkbench focusedEditor.
+						originalCanvas := editor canvasPresenter canvas.
+						originalToolbar := themeWorkbench topToolbar.
+						originalPalette := editor palette.
+						lightIconForm := workbenchWindow windowIcon asFormOfDepth: 32.
+						lightIconForm unhibernate.
+						lightIconBits := lightIconForm bits copy ] ].
+		[
+			OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+					OPDiagramTheme use: OPDiagramTheme dark during: [
+							OPDiagramTheme announceThemeChanged.
+							self assert: editor canvasPresenter canvas identicalTo: originalCanvas.
+							self assert: themeWorkbench topToolbar identicalTo: originalToolbar.
+							self assert: editor palette identicalTo: originalPalette.
+							self assert: originalCanvas color equals: OPDiagramTheme dark canvasColor.
+							darkIconForm := workbenchWindow windowIcon asFormOfDepth: 32.
+							darkIconForm unhibernate.
+							darkIconBits := darkIconForm bits copy.
+							self deny: darkIconBits equals: lightIconBits ] ].
+
+			workbenchWindow close.
+			OPDiagramTheme use: OPDiagramTheme light during: [
+					OPDiagramTheme announceThemeChanged.
+					self assert: originalCanvas color equals: OPDiagramTheme dark canvasColor ] ] ensure: [
+			workbenchWindow isOpen ifTrue: [ workbenchWindow close ] ] ] ensure: [
+			OPPluginRegistry resetDefault.
+			OPIcons resetIcons ]
+]
+
+{ #category : 'tests' }
 OPWorkbenchTest >> testThemeSettingsRegisteredUnderOpenPonk [
 
 	| method pragma builder settingNode choiceValues |

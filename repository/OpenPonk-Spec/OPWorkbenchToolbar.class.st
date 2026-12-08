@@ -305,6 +305,29 @@ OPWorkbenchToolbar >> redoSteps: anInteger [
 		anInteger timesRepeat: [ activeUndoManager redo ] ]
 ]
 
+{ #category : 'updating' }
+OPWorkbenchToolbar >> refreshIcons [
+	"Refreshes toolbar button icons and top menu bar icons in-place for the current UI theme."
+
+	saveButton icon: (self iconNamed: #smallSave).
+	undoButton icon: (self iconNamed: #smallUndo).
+	undoArrowButton icon: (self iconNamed: #arrowDown).
+	redoButton icon: (self iconNamed: #smallRedo).
+	redoArrowButton icon: (self iconNamed: #arrowDown).
+	menu menuGroups ifNotEmpty: [ :groups |
+			| items |
+			items := groups first menuItems.
+			items ifNotEmpty: [
+					items first
+						icon: (self iconNamed: #home);
+						subMenu: self openponkMenu ].
+			items size >= 2 ifTrue: [
+					items second
+						icon: (self iconNamed: #open);
+						subMenu: self projectMenu ] ].
+	focusedEditor ifNotNil: [ self addEditorMenus ] ifNil: [ self updateMenu ]
+]
+
 { #category : 'initialization' }
 OPWorkbenchToolbar >> registerUndoRedoAnnouncements [
 	"Subscribe to project undo manager announcements, ensuring prior subscriptions are cleared."

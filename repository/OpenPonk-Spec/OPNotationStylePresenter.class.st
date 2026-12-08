@@ -29,6 +29,16 @@ OPNotationStylePresenter class >> openForPlugin: aPlugin [
 	^ (self forPlugin: aPlugin) open
 ]
 
+{ #category : 'private' }
+OPNotationStylePresenter >> adaptedColorIconFor: aColor [
+
+	| form |
+	form := Form extent: 14 @ 14 depth: 32.
+	form fillColor: (OPDiagramTheme current adaptFillColor: aColor).
+	form borderWidth: 1 color: OPDiagramTheme current mutedInkColor.
+	^ form
+]
+
 { #category : 'actions' }
 OPNotationStylePresenter >> changeColorForType: aTypeName to: aColor [
 	OPNotationStyleRegistry default
@@ -56,6 +66,28 @@ OPNotationStylePresenter >> colorIconFor: aColor [
 	^ form
 ]
 
+{ #category : 'private' }
+OPNotationStylePresenter >> configureTreeTableColumns [
+
+	| columns |
+	columns := OrderedCollection new.
+	columns
+		add: (SpStringTableColumn title: 'Element Type / Stereotype' evaluated: [ :item | item typeName ]);
+		add: (SpCompositeTableColumn new
+				 title: 'Fill Color';
+				 addColumn: (SpImageTableColumn evaluated: [ :item | self colorIconFor: item color ]) beNotExpandable;
+				 addColumn: (SpStringTableColumn evaluated: [ :item | '#' , item color asHexString ]);
+				 yourself).
+	OPDiagramTheme current isDark ifTrue: [
+			columns add:
+				(SpImageTableColumn title: 'Canvas Preview' evaluated: [ :item | self adaptedColorIconFor: item color ]) beNotExpandable ].
+	columns add: (SpStringTableColumn title: 'Status' evaluated: [ :item |
+				 item isOverridden
+					 ifTrue: [ 'Custom' ]
+					 ifFalse: [ 'Default' ] ]).
+	treeTable columns: columns asArray
+]
+
 { #category : 'layout' }
 OPNotationStylePresenter >> defaultLayout [
 	^ SpBoxLayout newTopToBottom
@@ -72,37 +104,35 @@ OPNotationStylePresenter >> defaultLayout [
 
 { #category : 'initialization' }
 OPNotationStylePresenter >> initializePresenters [
+
 	super initializePresenters.
 	treeTable := self newTreeTable.
+	self configureTreeTableColumns.
 	treeTable
-		addColumn: (SpStringTableColumn title: 'Element Type / Stereotype' evaluated: [ :item | item typeName ]);
-		addColumn: (SpCompositeTableColumn new
-			title: 'Fill Color';
-			addColumn: (SpImageTableColumn evaluated: [ :item | self colorIconFor: item color ]) beNotExpandable;
-			addColumn: (SpStringTableColumn evaluated: [ :item | '#' , item color asHexString ]);
-			yourself);
-		addColumn: (SpStringTableColumn title: 'Status' evaluated: [ :item |
-			item isOverridden ifTrue: [ 'Custom' ] ifFalse: [ 'Default' ] ]);
 		roots: self items;
-		children: [ :item | #( ) ].
+		children: [ :item | #(  ) ].
 
 	changeColorButton := self newButton
-		label: 'Change Color...';
-		action: [ self promptChangeSelectedColor ];
-		yourself.
+		                     label: 'Change Color...';
+		                     action: [ self promptChangeSelectedColor ];
+		                     yourself.
 
 	resetButton := self newButton
-		label: 'Reset to Default';
-		action: [ self resetSelectedType ];
-		yourself
+		               label: 'Reset to Default';
+		               action: [ self resetSelectedType ];
+		               yourself
 ]
 
 { #category : 'initialization' }
 OPNotationStylePresenter >> initializeWindow: aWindow [
+
 	super initializeWindow: aWindow.
+	OPDiagramTheme announcer unsubscribe: self.
+	OPDiagramTheme announcer when: OPThemeChanged send: #refreshTheme to: self.
 	aWindow
 		title: (plugin ifNotNil: [ :p | p name , ' - Notation Style Settings' ] ifNil: [ 'Notation Style Settings' ]);
-		initialExtent: 550 @ 450
+		initialExtent: 550 @ 450;
+		whenClosedDo: [ OPDiagramTheme announcer unsubscribe: self ]
 ]
 
 { #category : 'accessing' }
@@ -164,6 +194,13 @@ OPNotationStylePresenter >> promptChangeSelectedColor [
 		dialog openModal.
 		dialog cancelled ifFalse: [
 			self changeColorForType: item typeName to: dialog selectedColor ] ]
+]
+
+{ #category : 'updating' }
+OPNotationStylePresenter >> refreshTheme [
+
+	self configureTreeTableColumns.
+	treeTable roots: self items
 ]
 
 { #category : 'actions' }

@@ -12,13 +12,14 @@ Class {
 { #category : 'tests' }
 OPIconThemeAdapterTest >> testAdaptDarkColoredFormLiftsDarkPixelsPreservingLightPixelsHueAndAlpha [
 
-	| sourceForm lightAdapter darkAdapter lightResult darkResult liftedBlue semiTransparentBlack |
-	sourceForm := Form extent: 5 @ 1 depth: 32.
+	| sourceForm lightAdapter darkAdapter customDarkAdapter lightResult darkResult customResult liftedBlue semiTransparentBlack midChromaPixel |
+	sourceForm := Form extent: 6 @ 1 depth: 32.
 	sourceForm colorAt: 0 @ 0 put: Color black.
 	sourceForm colorAt: 1 @ 0 put: (Color gray: 0.7).
 	sourceForm colorAt: 2 @ 0 put: (Color h: 205 s: 1.0 l: 0.33).
 	sourceForm colorAt: 3 @ 0 put: (Color h: 120 s: 0.7 l: 0.72).
 	sourceForm colorAt: 4 @ 0 put: (Color black alpha: 0.5).
+	sourceForm colorAt: 5 @ 0 put: (Color r: 0.05 g: 0.10 b: 0.16).
 
 	lightAdapter := OPIconThemeAdapter forUITheme: PharoLightTheme new.
 	lightResult := lightAdapter adaptDarkColoredForm: sourceForm.
@@ -27,15 +28,27 @@ OPIconThemeAdapterTest >> testAdaptDarkColoredFormLiftsDarkPixelsPreservingLight
 	darkAdapter := OPIconThemeAdapter forUITheme: PharoDarkTheme new.
 	darkResult := darkAdapter adaptDarkColoredForm: sourceForm.
 	self deny: darkResult identicalTo: sourceForm.
-	self assert: (darkResult colorAt: 0 @ 0) luminance > 0.9 description: 'Dark achromatic pixel must lift to targetColor'.
+	self
+		assert: ((darkResult colorAt: 0 @ 0) lightness between: 0.80 and: 0.90)
+		description: 'Dark achromatic pixel must lift to soft neutral off-white'.
 	self assert: (darkResult colorAt: 1 @ 0) equals: (sourceForm colorAt: 1 @ 0).
 	liftedBlue := darkResult colorAt: 2 @ 0.
 	self assert: (liftedBlue hue - 205.0) abs < 5.0 description: 'Lifted chromatic pixel must preserve original hue'.
-	self assert: liftedBlue lightness > 0.55 description: 'Dark chromatic pixel must be lifted to readable lightness'.
+	self assert: liftedBlue hslSaturation <= 0.66 description: 'Lifted chromatic pixel must moderate saturation to avoid neon glow'.
+	self assert: liftedBlue lightness > 0.54 description: 'Dark chromatic pixel must be lifted to readable lightness'.
 	self assert: (darkResult colorAt: 3 @ 0) equals: (sourceForm colorAt: 3 @ 0).
 	semiTransparentBlack := darkResult colorAt: 4 @ 0.
-	self assert: semiTransparentBlack luminance > 0.9 description: 'Semi-transparent dark pixel must brighten'.
-	self assert: semiTransparentBlack alpha closeTo: 0.5 precision: 0.02
+	self
+		assert: (semiTransparentBlack lightness between: 0.80 and: 0.90)
+		description: 'Semi-transparent dark pixel must lift to soft off-white'.
+	self assert: semiTransparentBlack alpha closeTo: 0.5 precision: 0.02.
+	midChromaPixel := darkResult colorAt: 5 @ 0.
+	self assert: midChromaPixel lightness > 0.55 description: 'Intermediate chroma pixel must smoothly blend to readable lightness'.
+
+	customDarkAdapter := OPIconThemeAdapter forUITheme:
+		                     (OPStubUITheme backgroundColor: (Color gray: 0.12) textColor: Color paleYellow).
+	customResult := customDarkAdapter adaptDarkColoredForm: sourceForm.
+	self assert: (customResult colorAt: 0 @ 0) equals: Color paleYellow
 ]
 
 { #category : 'tests' }

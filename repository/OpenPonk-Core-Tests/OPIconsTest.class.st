@@ -126,6 +126,50 @@ OPIconsTest >> testAtIfAbsentAdaptsRawSubclassAndAdaptedFormFromDelegates [
 ]
 
 { #category : 'tests' }
+OPIconsTest >> testDarkColoredAdaptationEliminatesNearBlackNoiseAndModeratesSaturation [
+
+	| noisyForm adaptedForm adapter bits bluePixel blueColor |
+	noisyForm := Form extent: 4 @ 1 depth: 32.
+	noisyForm unhibernate.
+	"Pure black, JPEG-like near-black noise (0,0,2) and (7,6,2), and OpenPonk blue #0063A8"
+	noisyForm bits
+		at: 1 put: 16rFF000000;
+		at: 2 put: 16rFF000002;
+		at: 3 put: 16rFF070602;
+		at: 4 put: 16rFF0063A8.
+
+	adapter := OPIconThemeAdapter forUITheme: PharoDarkTheme new.
+	adaptedForm := adapter adaptDarkColoredForm: noisyForm.
+	adaptedForm unhibernate.
+	bits := adaptedForm bits.
+
+	1 to: 3 do: [ :index |
+			| pixel color chroma |
+			pixel := bits at: index.
+			color := Color
+				         r: ((pixel bitShift: -16) bitAnd: 255) / 255.0
+				         g: ((pixel bitShift: -8) bitAnd: 255) / 255.0
+				         b: (pixel bitAnd: 255) / 255.0.
+			chroma := (color red max: (color green max: color blue)) - (color red min: (color green min: color blue)).
+			self
+				assert: chroma < 0.02
+				description: 'Near-black pixel with tiny RGB noise must adapt as neutral gray, not a saturated color'.
+			self
+				assert: (color lightness between: 0.80 and: 0.90)
+				description: 'Neutral black must map to soft off-white (not blinding #FFFFFF)' ].
+
+	"Blue #0063A8 must preserve hue (~205) with moderated saturation (<= 0.66) and readable lightness"
+	bluePixel := bits at: 4.
+	blueColor := Color
+		             r: ((bluePixel bitShift: -16) bitAnd: 255) / 255.0
+		             g: ((bluePixel bitShift: -8) bitAnd: 255) / 255.0
+		             b: (bluePixel bitAnd: 255) / 255.0.
+	self assert: blueColor hue closeTo: 205 precision: 6.
+	self assert: blueColor hslSaturation <= 0.66 description: 'Dark-adapted blue must moderate saturation to avoid neon glow'.
+	self assert: (blueColor lightness between: 0.50 and: 0.62) description: 'Dark-adapted blue must have balanced readable lightness'
+]
+
+{ #category : 'tests' }
 OPIconsTest >> testDarkModeAdaptsMonochromeAndDarkColoredIconsPreservingAlphaAndColoredIcons [
 
 	| lightMonochromeForms lightDarkColoredForms lightSelectBits lightZoomInBits |
@@ -167,6 +211,41 @@ OPIconsTest >> testDarkModeAdaptsMonochromeAndDarkColoredIconsPreservingAlphaAnd
 
 					self assert: (self pixelBitsOf: OPCoreIcons opSelectIcon) equals: lightSelectBits.
 					self assert: (self pixelBitsOf: OPIdeaGraphIcons zoomInIcon) equals: lightZoomInBits ] ]
+]
+
+{ #category : 'tests' }
+OPIconsTest >> testDarkOpenPonkLogoAndIconHaveNoNeonSaturationAndCleanSourceAlpha [
+
+	| lightLogo darkLogo darkIcon maxLightAlpha |
+	OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+			OPIcons resetIcons.
+			lightLogo := (OPCoreIcons logo asFormOfDepth: 32) deepCopy.
+			lightLogo unhibernate ].
+	maxLightAlpha := 0.
+	lightLogo bits do: [ :pixel | maxLightAlpha := maxLightAlpha max: (pixel bitShift: -24) ].
+	self assert: maxLightAlpha equals: 255.
+
+	OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+			OPIcons resetIcons.
+			darkLogo := (OPCoreIcons logo asFormOfDepth: 32) deepCopy.
+			darkLogo unhibernate.
+			darkIcon := (OPCoreIcons openponkIcon asFormOfDepth: 32) deepCopy.
+			darkIcon unhibernate ].
+
+	{
+		darkLogo.
+		darkIcon } do: [ :eachForm |
+			eachForm bits do: [ :pixel |
+					(pixel bitShift: -24) > 16 ifTrue: [
+							| color |
+							color := Color
+								         r: ((pixel bitShift: -16) bitAnd: 255) / 255.0
+								         g: ((pixel bitShift: -8) bitAnd: 255) / 255.0
+								         b: (pixel bitAnd: 255) / 255.0.
+							self
+								assert: color hslSaturation <= 0.68
+								description: 'Adapted dark logo/icon must not contain garish neon-saturated pixels'.
+							self assert: color lightness <= 0.90 description: 'Adapted dark logo/icon must not use harsh pure #FFFFFF' ] ] ]
 ]
 
 { #category : 'tests' }

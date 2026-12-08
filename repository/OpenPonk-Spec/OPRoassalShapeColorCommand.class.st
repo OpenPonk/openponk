@@ -66,6 +66,12 @@ OPRoassalShapeColorCommand class >> isAbstract [
 ]
 
 { #category : 'accessing' }
+OPRoassalShapeColorCommand >> adaptedMenuSwatchColor [
+
+	^ self subclassResponsibility
+]
+
+{ #category : 'accessing' }
 OPRoassalShapeColorCommand >> color [
 
 	^ self class color
@@ -106,9 +112,11 @@ OPRoassalShapeColorCommand >> defaultColors [
 { #category : 'accessing' }
 OPRoassalShapeColorCommand >> defaultMenuIconFormSet [
 
-	^ FormSet form: (Morph new
-			   color: self color;
-			   asFormOfSize: 30 @ 20)
+	| form |
+	form := Form extent: 25 @ 20 depth: 32.
+	form fillColor: self adaptedMenuSwatchColor.
+	form borderWidth: 1 color: OPDiagramTheme current mutedInkColor.
+	^ FormSet form: form
 ]
 
 { #category : 'accessing' }

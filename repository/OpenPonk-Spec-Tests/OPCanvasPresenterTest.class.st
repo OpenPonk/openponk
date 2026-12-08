@@ -14,6 +14,50 @@ OPCanvasPresenterTest >> tearDown [
 ]
 
 { #category : 'tests' }
+OPCanvasPresenterTest >> testCanvasInitializesAndRefreshesThemeOnOPThemeChangedAndRSThemeChangedEvent [
+
+	| editor canvasPresenter project container diagram projectController diagramController boundaryController highlighter |
+	editor := OPEditor new.
+	canvasPresenter := editor canvasPresenter.
+	project := OPProject new.
+	container := OPTestContainerModel new.
+	project addModel: container.
+	diagram := OPOpenPonkDiagram forModelElement: container.
+	project addDiagram: diagram.
+	projectController := OPProjectController forProject: project.
+	diagramController := OPTestDiagramController new.
+	projectController addDiagramController: diagramController.
+	diagramController
+		model: container;
+		diagramElement: diagram.
+	canvasPresenter attachController: diagramController.
+	boundaryController := diagramController showWithoutDependentInDiagramModel: OPBoundary new.
+	boundaryController diagramElement fillColor: Color paleBlue.
+	highlighter := OPDiagramHighlighter on: diagramController.
+
+	OPDiagramTheme use: OPDiagramTheme light during: [
+			canvasPresenter initializeCanvas: canvasPresenter canvas.
+			self assert: canvasPresenter canvas color equals: OPDiagramTheme light canvasColor.
+			highlighter highlightFillOfController: boundaryController color: Color yellow.
+			self assert: boundaryController roassalShape color equals: Color yellow ].
+
+	OPDiagramTheme use: OPDiagramTheme dark during: [
+			OPDiagramTheme announceThemeChanged.
+			self assert: canvasPresenter canvas color equals: OPDiagramTheme dark canvasColor.
+			highlighter clearAll.
+			self assert: boundaryController roassalShape color equals: (OPDiagramTheme dark adaptFillColor: Color paleBlue) ].
+
+	OPDiagramTheme use: OPDiagramTheme light during: [
+			canvasPresenter canvas announce: RSThemeChangedEvent new.
+			self assert: canvasPresenter canvas color equals: OPDiagramTheme light canvasColor ].
+
+	canvasPresenter unsubscribeFromThemeChanges.
+	OPDiagramTheme use: OPDiagramTheme dark during: [
+			OPDiagramTheme announceThemeChanged.
+			self assert: canvasPresenter canvas color equals: OPDiagramTheme light canvasColor ]
+]
+
+{ #category : 'tests' }
 OPCanvasPresenterTest >> testCommandContextAndDefaultExportFolderAndZoom [
 	| project container testCanvas diagram projectController diagramController workbench presenter diagramFile zoomed extentChanged |
 	project := OPProject new.
@@ -86,7 +130,7 @@ OPCanvasPresenterTest >> testDefaultExportFileNameUsesSanitizer [
 { #category : 'tests' }
 OPCanvasPresenterTest >> testExportAsPdfPngAndSvg [
 
-	| editor canvasPresenter project container diagram projectController diagramController entity tempPdfFile tempPngFile tempDirectPngFile tempSvgFile mockSavePresenter mockImageDialog storedPdfAction storedPngAction storedSvgAction |
+	| editor canvasPresenter project container diagram projectController diagramController entity tempPdfFile tempPngFile tempDirectPngFile tempSvgFile mockDiagramDialog mockRasterDialog storedPdfAction storedPngAction storedSvgAction |
 	storedPdfAction := nil.
 	storedPngAction := nil.
 	storedSvgAction := nil.
@@ -118,30 +162,30 @@ OPCanvasPresenterTest >> testExportAsPdfPngAndSvg [
 		canvasPresenter exportAsPng: tempDirectPngFile.
 		self assert: tempDirectPngFile exists description: 'exportAsPng: must write a PNG file'.
 
-		mockSavePresenter := Mock new.
-		(StSaveFilePresenter stub newApplication: canvasPresenter application) willReturn: mockSavePresenter.
-		mockSavePresenter stub title: Any.
-		mockSavePresenter stub nameText: Any.
-		mockSavePresenter stub defaultFolder: Any.
-		mockSavePresenter stub extensions: Any named: Any.
-		(mockSavePresenter stub okAction: Any) will: [ :action | storedPdfAction := action ].
-		mockSavePresenter stub openModal will: [ storedPdfAction value: tempPdfFile ].
+		mockDiagramDialog := Mock new.
+		(OPExportDiagramDialog stub newApplication: canvasPresenter application) willReturn: mockDiagramDialog.
+		mockDiagramDialog stub title: Any.
+		mockDiagramDialog stub nameText: Any.
+		mockDiagramDialog stub defaultFolder: Any.
+		mockDiagramDialog stub extensions: Any named: Any.
+		(mockDiagramDialog stub okAction: Any) will: [ :action | storedPdfAction := action ].
+		mockDiagramDialog stub openModal will: [ storedPdfAction value: tempPdfFile value: OPDiagramTheme light ].
 		canvasPresenter exportAsPdf.
 		self assert: tempPdfFile exists description: 'exportAsPdf must export a PDF file on dialog confirmation'.
 
-		(mockSavePresenter stub okAction: Any) will: [ :action | storedSvgAction := action ].
-		mockSavePresenter stub openModal will: [ storedSvgAction value: tempSvgFile ].
+		(mockDiagramDialog stub okAction: Any) will: [ :action | storedSvgAction := action ].
+		mockDiagramDialog stub openModal will: [ storedSvgAction value: tempSvgFile value: OPDiagramTheme dark ].
 		canvasPresenter exportAsSvg.
 		self assert: tempSvgFile exists description: 'exportAsSvg must export an SVG file on dialog confirmation'.
 
-		mockImageDialog := Mock new.
-		(OPExportImageDialog stub newApplication: canvasPresenter application) willReturn: mockImageDialog.
-		mockImageDialog stub title: Any.
-		mockImageDialog stub nameText: Any.
-		mockImageDialog stub defaultFolder: Any.
-		mockImageDialog stub extensions: Any named: Any.
-		(mockImageDialog stub okAction: Any) will: [ :action | storedPngAction := action ].
-		mockImageDialog stub openModal will: [ storedPngAction value: tempPngFile value: 1.5 ].
+		mockRasterDialog := Mock new.
+		(OPExportDiagramRasterDialog stub newApplication: canvasPresenter application) willReturn: mockRasterDialog.
+		mockRasterDialog stub title: Any.
+		mockRasterDialog stub nameText: Any.
+		mockRasterDialog stub defaultFolder: Any.
+		mockRasterDialog stub extensions: Any named: Any.
+		(mockRasterDialog stub okAction: Any) will: [ :action | storedPngAction := action ].
+		mockRasterDialog stub openModal will: [ storedPngAction value: tempPngFile value: 1.5 value: OPDiagramTheme light ].
 		canvasPresenter exportAsPng.
 		self assert: tempPngFile exists description: 'exportAsPng must export a PNG file on dialog confirmation' ] ensure: [
 			tempPdfFile ensureDelete.

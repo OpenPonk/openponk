@@ -21,6 +21,15 @@ OPCanvasPNGExporter class >> exportDiagramController: aDiagramController to: aFi
 		export
 ]
 
+{ #category : 'exporting' }
+OPCanvasPNGExporter class >> exportDiagramController: aDiagramController to: aFileReference zoom: aZoom theme: aDiagramTheme [
+
+	self new
+		diagramController: aDiagramController to: aFileReference zoom: aZoom;
+		exportTheme: aDiagramTheme;
+		export
+]
+
 { #category : 'as yet unclassified' }
 OPCanvasPNGExporter class >> exportSilentlyDiagramController: aDiagramController to: aFileReference zoom: aZoom [
 
@@ -28,6 +37,15 @@ OPCanvasPNGExporter class >> exportSilentlyDiagramController: aDiagramController
 		diagramController: aDiagramController
 		to: aFileReference
 		zoom: aZoom;
+		export
+]
+
+{ #category : 'exporting' }
+OPCanvasPNGExporter class >> exportSilentlyDiagramController: aDiagramController to: aFileReference zoom: aZoom theme: aDiagramTheme [
+
+	self silent
+		diagramController: aDiagramController to: aFileReference zoom: aZoom;
+		exportTheme: aDiagramTheme;
 		export
 ]
 

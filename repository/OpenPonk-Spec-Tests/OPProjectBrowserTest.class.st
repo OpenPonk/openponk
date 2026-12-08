@@ -330,3 +330,61 @@ OPProjectBrowserTest >> testTemplatesListInitialized [
 	self assert: browser templatesList class equals: SpListPresenter.
 	self denyEmpty: browser templatesList items
 ]
+
+{ #category : 'tests' }
+OPProjectBrowserTest >> testThemeChangeRefreshesProjectBrowserAndWorldBrandingWithoutTouchingUnrelatedDesktopMorphs [
+
+	| projectBrowser browserWindow lightIconForm darkIconForm afterCloseIconForm lightIconBits darkIconBits previousDesktopLogo opLogoMorph unrelatedMorph lightLogoForm darkLogoForm lightLogoBits darkLogoBits |
+	previousDesktopLogo := PolymorphSystemSettings desktopLogo.
+	opLogoMorph := nil.
+	unrelatedMorph := nil.
+	browserWindow := nil.
+	[
+		OPProjectBrowser initialize.
+		self deny: (OPProjectBrowser isOpenPonkDesktopLogoMorph: nil) description: 'Nil morph must not match desktop logo'.
+
+		OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+				OPIcons resetIcons.
+				opLogoMorph := OPCoreIcons logo asMorph.
+				PolymorphSystemSettings desktopLogo: opLogoMorph.
+				lightLogoForm := opLogoMorph form asFormOfDepth: 32.
+				lightLogoForm unhibernate.
+				lightLogoBits := lightLogoForm bits copy.
+
+				projectBrowser := OPProjectBrowser newApplication: OPApplication current.
+				browserWindow := projectBrowser open.
+				lightIconForm := browserWindow windowIcon asFormOfDepth: 32.
+				lightIconForm unhibernate.
+				lightIconBits := lightIconForm bits copy ].
+
+		OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+				OPDiagramTheme announceThemeChanged.
+				darkIconForm := browserWindow windowIcon asFormOfDepth: 32.
+				darkIconForm unhibernate.
+				darkIconBits := darkIconForm bits copy.
+				self deny: darkIconBits equals: lightIconBits.
+				darkLogoForm := opLogoMorph form asFormOfDepth: 32.
+				darkLogoForm unhibernate.
+				darkLogoBits := darkLogoForm bits copy.
+				self deny: darkLogoBits equals: lightLogoBits.
+				self
+					assert: (OPProjectBrowser isOpenPonkDesktopLogoMorph: opLogoMorph)
+					description: 'Marked OpenPonk desktop logo morph must remain recognized on subsequent theme changes' ].
+
+		browserWindow close.
+		"Unrelated desktop logo morph must never be overwritten, and closed browser must stop reacting"
+		unrelatedMorph := ((Form extent: 64 @ 64 depth: 32)
+			                   fillColor: Color red;
+			                   yourself) asMorph.
+		PolymorphSystemSettings desktopLogo: unrelatedMorph.
+		OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+				OPDiagramTheme announceThemeChanged.
+				self assert: unrelatedMorph form extent equals: 64 @ 64.
+				self assert: (unrelatedMorph form colorAt: 10 @ 10) equals: Color red.
+				afterCloseIconForm := browserWindow windowIcon asFormOfDepth: 32.
+				afterCloseIconForm unhibernate.
+				self assert: afterCloseIconForm bits copy equals: darkIconBits ] ] ensure: [
+			browserWindow ifNotNil: [ browserWindow isOpen ifTrue: [ browserWindow close ] ].
+			PolymorphSystemSettings desktopLogo: previousDesktopLogo.
+			OPIcons resetIcons ]
+]

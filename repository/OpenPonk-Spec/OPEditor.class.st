@@ -179,6 +179,14 @@ OPEditor >> rebuildWidget [
 	self update
 ]
 
+{ #category : 'updating' }
+OPEditor >> refreshTheme [
+
+	palette refreshIcons.
+	zoomToolbar refreshIcons.
+	canvasPresenter refreshTheme
+]
+
 { #category : 'accessing - model' }
 OPEditor >> setModelBeforeInitialization: aPlugin [
 	self plugin: aPlugin
@@ -187,11 +195,12 @@ OPEditor >> setModelBeforeInitialization: aPlugin [
 
 { #category : 'tabs' }
 OPEditor >> tabClosedWhileClosingWorkbench: closingWorkbench [
+
+	canvasPresenter unsubscribeFromThemeChanges.
 	diagramController ifNotNil: [ :activeDiagramController |
 		activeDiagramController diagramElement ifNotNil: [ :activeDiagram |
 			self workbench projectController updateDiagram: activeDiagram ] ].
-	closingWorkbench ifFalse: [
-		self workbench projectController removeDiagramController: diagramController ].
+	closingWorkbench ifFalse: [ self workbench projectController removeDiagramController: diagramController ].
 	diagramController removeController
 ]
 

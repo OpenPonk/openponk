@@ -29,3 +29,9 @@ OPDiagramFigureFillColorCommand class >> defaultColorOf: aDiagramElement [
 
 	^ aDiagramElement defaultFillColor
 ]
+
+{ #category : 'accessing' }
+OPDiagramFigureFillColorCommand >> adaptedMenuSwatchColor [
+
+	^ OPDiagramTheme current adaptFillColor: self color
+]

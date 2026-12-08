@@ -5,7 +5,8 @@ Class {
 	#name : 'OPPaletteEntry',
 	#superclass : 'SpButtonPresenter',
 	#instVars : [
-		'tool'
+		'tool',
+		'iconBlock'
 	],
 	#category : 'OpenPonk-Spec-Palettes',
 	#package : 'OpenPonk-Spec',
@@ -15,6 +16,19 @@ Class {
 { #category : 'tool api' }
 OPPaletteEntry >> factory: aFactoryBlock [
 	tool factory: aFactoryBlock
+]
+
+{ #category : 'accessing' }
+OPPaletteEntry >> iconBlock [
+
+	^ iconBlock
+]
+
+{ #category : 'accessing' }
+OPPaletteEntry >> iconBlock: aBlock [
+
+	iconBlock := aBlock.
+	iconBlock ifNotNil: [ self icon: iconBlock value ]
 ]
 
 { #category : 'initialization' }
@@ -28,6 +42,12 @@ OPPaletteEntry >> initialize [
 { #category : 'accessing' }
 OPPaletteEntry >> palette [
 	^ self owner
+]
+
+{ #category : 'updating' }
+OPPaletteEntry >> refreshIcon [
+
+	iconBlock ifNotNil: [ self icon: iconBlock value ]
 ]
 
 { #category : 'private' }

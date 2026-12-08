@@ -20,7 +20,11 @@ OPTabLabelMorph >> borderStyleToUse [
 { #category : 'style' }
 OPTabLabelMorph >> selectedFillStyle [
 
+	| baseColor |
+	baseColor := super normalFillStyle asColor.
 	^ super selectedFillStyle
-		  color: super normalFillStyle asColor darker;
+		  color: (self theme backgroundColor luminance < 0.5
+				   ifTrue: [ baseColor lighter ]
+				   ifFalse: [ baseColor darker ]);
 		  yourself
 ]

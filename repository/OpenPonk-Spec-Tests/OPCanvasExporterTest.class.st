@@ -42,6 +42,59 @@ OPCanvasExporterTest >> testBaseCanvasExporterRoassalExporterIsSubclassResponsib
 ]
 
 { #category : 'tests' }
+OPCanvasExporterTest >> testExportFromDarkCanvasWithLightThemeExportsLightPixelsAndRestoresDarkCanvasEvenOnError [
+
+	| boundaryController tempPngFile tempSvgFile exportedForm cornerColor failingExporter originalAlwaysExportLight |
+	boundaryController := diagramController showWithoutDependentInDiagramModel: OPBoundary new.
+	boundaryController diagramElement fillColor: Color paleBlue.
+	tempPngFile := FileLocator temp / ('op-theme-export-{1}.png' format: { UUID new asString }).
+	tempSvgFile := FileLocator temp / ('op-theme-export-{1}.svg' format: { UUID new asString }).
+	originalAlwaysExportLight := OPDiagramTheme alwaysExportLightTheme.
+	[
+		OPDiagramTheme use: OPDiagramTheme dark during: [
+				diagramController canvasPresenter refreshTheme.
+				self assert: diagramController canvas color equals: OPDiagramTheme dark canvasColor.
+				self assert: boundaryController roassalShape color equals: (OPDiagramTheme dark adaptFillColor: Color paleBlue).
+
+				OPCanvasPNGExporter
+					exportSilentlyDiagramController: diagramController
+					to: tempPngFile
+					zoom: 1.0
+					theme: OPDiagramTheme light.
+
+				self assert: tempPngFile exists description: 'Exported PNG file must exist'.
+				exportedForm := PNGReadWriter formFromFileNamed: tempPngFile fullName.
+				cornerColor := exportedForm colorAt: 1 @ 1.
+				self assert: cornerColor luminance > 0.9 description: 'Light-theme export from dark canvas must have a light background'.
+				self assert: diagramController canvas color equals: OPDiagramTheme dark canvasColor.
+				self assert: boundaryController roassalShape color equals: (OPDiagramTheme dark adaptFillColor: Color paleBlue).
+
+				OPCanvasSVGExporter exportSilentlyDiagramController: diagramController to: tempSvgFile theme: OPDiagramTheme dark.
+				self assert: tempSvgFile exists description: 'Silent SVG export with explicit dark theme must write file'.
+
+				OPDiagramTheme alwaysExportLightTheme: false.
+				self
+					assert: (OPCanvasSVGExporter silent
+							 diagramController: diagramController to: tempSvgFile;
+							 resolvedExportTheme)
+					equals: OPDiagramTheme dark.
+
+				"Even when the underlying exporter signals an error, live dark canvas must be restored"
+				failingExporter := OPCanvasPNGExporter silent
+					                   diagramController: diagramController to: tempPngFile zoom: 1.0;
+					                   exportTheme: OPDiagramTheme light;
+					                   yourself.
+				self assert: failingExporter exportTheme equals: OPDiagramTheme light.
+				failingExporter stub setupExporter willRaise: (Error new messageText: 'simulated export error').
+				self should: [ failingExporter export ] raise: Error.
+				self assert: diagramController canvas color equals: OPDiagramTheme dark canvasColor.
+				self assert: boundaryController roassalShape color equals: (OPDiagramTheme dark adaptFillColor: Color paleBlue) ] ] ensure: [
+			OPDiagramTheme alwaysExportLightTheme: originalAlwaysExportLight.
+			tempPngFile ensureDelete.
+			tempSvgFile ensureDelete ]
+]
+
+{ #category : 'tests' }
 OPCanvasExporterTest >> testExporterSetupAndCustomScaleCamSetter [
 
 	| pngFile svgFile pdfFile pngExporter svgExporter pdfExporter roassalPngExporter camSetter |

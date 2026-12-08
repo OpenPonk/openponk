@@ -8,7 +8,8 @@ Class {
 	#instVars : [
 		'silently',
 		'diagramController',
-		'file'
+		'file',
+		'exportTheme'
 	],
 	#category : 'OpenPonk-Spec-Export',
 	#package : 'OpenPonk-Spec',
@@ -23,11 +24,29 @@ OPCanvasExporter class >> exportDiagramController: aDiagramController to: aFileR
 		export
 ]
 
+{ #category : 'exporting' }
+OPCanvasExporter class >> exportDiagramController: aDiagramController to: aFileReference theme: aDiagramTheme [
+
+	self new
+		diagramController: aDiagramController to: aFileReference;
+		exportTheme: aDiagramTheme;
+		export
+]
+
 { #category : 'as yet unclassified' }
 OPCanvasExporter class >> exportSilentlyDiagramController: aDiagramController to: aFileReference [
 
 	self silent
 		diagramController: aDiagramController to: aFileReference;
+		export
+]
+
+{ #category : 'exporting' }
+OPCanvasExporter class >> exportSilentlyDiagramController: aDiagramController to: aFileReference theme: aDiagramTheme [
+
+	self silent
+		diagramController: aDiagramController to: aFileReference;
+		exportTheme: aDiagramTheme;
 		export
 ]
 
@@ -79,7 +98,19 @@ OPCanvasExporter >> export [
 { #category : 'private - actions' }
 OPCanvasExporter >> exportInJob: job [
 
-	self setupExporter export
+	self withExportThemeDo: [ self setupExporter export ]
+]
+
+{ #category : 'accessing' }
+OPCanvasExporter >> exportTheme [
+
+	^ exportTheme
+]
+
+{ #category : 'accessing' }
+OPCanvasExporter >> exportTheme: aDiagramTheme [
+
+	exportTheme := aDiagramTheme
 ]
 
 { #category : 'initialization' }
@@ -87,6 +118,22 @@ OPCanvasExporter >> initialize [
 
 	super initialize.
 	silently := false
+]
+
+{ #category : 'accessing' }
+OPCanvasExporter >> liveCanvasTheme [
+
+	self diagramController ifNotNil: [ :controller | controller diagramElement ifExists: [ :diagram | ^ diagram diagramTheme ] ].
+	^ OPDiagramTheme current
+]
+
+{ #category : 'accessing' }
+OPCanvasExporter >> resolvedExportTheme [
+
+	exportTheme ifNotNil: [ ^ exportTheme ].
+	^ OPDiagramTheme alwaysExportLightTheme
+		  ifTrue: [ OPDiagramTheme light ]
+		  ifFalse: [ self liveCanvasTheme ]
 ]
 
 { #category : 'hooks' }
@@ -123,4 +170,24 @@ OPCanvasExporter >> showFinishedPopup [
 OPCanvasExporter >> silent [
 
 	silently := true
+]
+
+{ #category : 'private - actions' }
+OPCanvasExporter >> withExportThemeDo: aBlock [
+
+	| targetTheme liveTheme diagram canvas previousCanvasColor |
+	targetTheme := self resolvedExportTheme.
+	liveTheme := self liveCanvasTheme.
+	targetTheme = liveTheme ifTrue: [ ^ aBlock value ].
+	canvas := self canvas.
+	previousCanvasColor := canvas color.
+	diagram := self diagramController diagramElement.
+	[
+		diagram useDiagramTheme: targetTheme during: [
+				canvas color: targetTheme canvasColor.
+				diagram updateRenderFromTheme.
+				aBlock value ] ] ensure: [
+			canvas color: previousCanvasColor.
+			diagram updateRenderFromTheme.
+			canvas signalUpdate ]
 ]

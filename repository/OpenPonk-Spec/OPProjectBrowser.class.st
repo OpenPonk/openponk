@@ -32,6 +32,23 @@ OPProjectBrowser class >> fileReaderServicesForFile: fullName suffix: suffix [
 	^ {  }
 ]
 
+{ #category : 'class initialization' }
+OPProjectBrowser class >> initialize [
+
+	self subscribeToThemeChanges
+]
+
+{ #category : 'class initialization' }
+OPProjectBrowser class >> isOpenPonkDesktopLogoMorph: aMorph [
+
+	| formExtent |
+	(aMorph isKindOf: ImageMorph) ifFalse: [ ^ false ].
+	(aMorph hasProperty: #isOpenPonkDesktopLogo) ifTrue: [ ^ true ].
+	formExtent := aMorph form extent.
+	(formExtent = OPCoreIcons logo extent or: [ formExtent = (425 @ 145) ]) ifFalse: [ ^ false ].
+	^ (aMorph form colorAt: 0 @ 0) isTransparent
+]
+
 { #category : 'world menu' }
 OPProjectBrowser class >> menuCommandOn: aBuilder [
 	<worldMenu>
@@ -49,6 +66,35 @@ OPProjectBrowser class >> open [
 	^ (self newApplication: OPApplication current) open
 ]
 
+{ #category : 'class initialization' }
+OPProjectBrowser class >> refreshDesktopLogo [
+
+	| desktopLogo |
+	desktopLogo := PolymorphSystemSettings desktopLogo.
+	(self isOpenPonkDesktopLogoMorph: desktopLogo) ifFalse: [ ^ self ].
+	desktopLogo
+		setProperty: #isOpenPonkDesktopLogo toValue: true;
+		image: OPCoreIcons logo
+]
+
+{ #category : 'class initialization' }
+OPProjectBrowser class >> refreshWorldBranding [
+
+	self refreshDesktopLogo.
+	self refreshWorldMenubarIcon
+]
+
+{ #category : 'class initialization' }
+OPProjectBrowser class >> refreshWorldMenubarIcon [
+
+	| menubar |
+	menubar := self currentWorld menubar.
+	menubar ifNil: [ ^ self ].
+	menubar submorphs
+		select: [ :each | (each isKindOf: MenuItemMorph) and: [ each contents = 'OpenPonk' ] ]
+		thenDo: [ :each | each icon: OPCoreIcons openponkIcon ]
+]
+
 { #category : 'System-FileRegistry' }
 OPProjectBrowser class >> serviceOpen [
 
@@ -59,6 +105,13 @@ OPProjectBrowser class >> serviceOpen [
 		  label: 'Open in OpenPonk'
 		  selector: #openProjectFromFile:
 		  description: 'Open OpenPonk project'
+]
+
+{ #category : 'class initialization' }
+OPProjectBrowser class >> subscribeToThemeChanges [
+
+	OPDiagramTheme announcer unsubscribe: self.
+	OPDiagramTheme announcer when: OPThemeChanged send: #refreshWorldBranding to: self
 ]
 
 { #category : 'initialization' }
@@ -183,11 +236,15 @@ OPProjectBrowser >> initializePresenters [
 
 { #category : 'initialization' }
 OPProjectBrowser >> initializeWindow: aWindow [
+
 	super initializeWindow: aWindow.
+	OPDiagramTheme announcer unsubscribe: self.
+	OPDiagramTheme announcer when: OPThemeChanged send: #refreshTheme to: self.
 	aWindow
 		windowIcon: OPCoreIcons openponkIcon;
 		title: 'OpenPonk Project Browser';
-		initialExtent: 900 @ 450
+		initialExtent: 900 @ 450;
+		whenClosedDo: [ OPDiagramTheme announcer unsubscribe: self ]
 ]
 
 { #category : 'accessing - spec' }
@@ -283,6 +340,14 @@ OPProjectBrowser >> recentLabel [
 { #category : 'accessing - spec' }
 OPProjectBrowser >> recentList [
 	^ recentList
+]
+
+{ #category : 'updating' }
+OPProjectBrowser >> refreshTheme [
+
+	self withWindowDo: [ :window | window windowIcon: OPCoreIcons openponkIcon ].
+	pluginsList refresh.
+	templatesList refresh
 ]
 
 { #category : 'accessing - model' }

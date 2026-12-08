@@ -173,7 +173,7 @@ OPPalette >> newSelectionTool [
 		label: 'Select';
 		action: [ self selectItem: item tool: tool ];
 		shortcut: Character escape asKeyCombination;
-		icon: OPCoreIcons opSelectIcon
+		iconBlock: [ OPCoreIcons opSelectIcon ]
 ]
 
 { #category : 'protocol' }
@@ -209,6 +209,17 @@ OPPalette >> newTool: aTool label: aLabel factory: aBlock icon: anIcon [
 OPPalette >> rebuildWidget [
 
 	self initializeLayout
+]
+
+{ #category : 'updating' }
+OPPalette >> refreshIcons [
+
+	| collectedIcons |
+	self entries do: #refreshIcon.
+	diagramController ifNil: [ ^ self ].
+	collectedIcons := OPPaletteIconCollector collectIconsFor: diagramController palette: self.
+	self entries do: [ :eachEntry |
+		eachEntry iconBlock ifNil: [ collectedIcons at: eachEntry label ifPresent: [ :freshIcon | eachEntry icon: freshIcon ] ] ]
 ]
 
 { #category : 'removing' }

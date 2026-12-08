@@ -203,6 +203,44 @@ OPDiagramFigureColorCommandTest >> testMagentaFillColorCommandIsUndoable [
 ]
 
 { #category : 'tests' }
+OPDiagramFigureColorCommandTest >> testMenuSwatchIconAdaptsToDarkThemeWhileKeepingCanonicalMenuItemName [
+
+	| shape toolContext fillCmd strokeCmd fontCmd lightFillColor darkFillColor lightStrokeColor darkStrokeColor lightFontColor darkFontColor |
+	shape := classController roassalShape.
+	toolContext := OPRoassalShapeContext for: diagramController canvasPresenter of: { shape }.
+	fillCmd := OPDiagramFigureYellowFillColorCommand new.
+	fillCmd readParametersFromContext: toolContext.
+	strokeCmd := OPDiagramFigureBlackStrokeColorCommand new.
+	strokeCmd readParametersFromContext: toolContext.
+	fontCmd := OPDiagramFigureBlackFontColorCommand new.
+	fontCmd readParametersFromContext: toolContext.
+
+	OPDiagramTheme use: OPDiagramTheme light during: [
+			lightFillColor := fillCmd defaultMenuIconFormSet forms first colorAt: 12 @ 10.
+			lightStrokeColor := strokeCmd defaultMenuIconFormSet forms first colorAt: 12 @ 10.
+			lightFontColor := fontCmd defaultMenuIconFormSet forms first colorAt: 12 @ 10.
+			self assert: fillCmd defaultMenuItemName equals: 'Yellow (default) [selected]' ].
+
+	OPDiagramTheme use: OPDiagramTheme dark during: [
+			darkFillColor := fillCmd defaultMenuIconFormSet forms first colorAt: 12 @ 10.
+			darkStrokeColor := strokeCmd defaultMenuIconFormSet forms first colorAt: 12 @ 10.
+			darkFontColor := fontCmd defaultMenuIconFormSet forms first colorAt: 12 @ 10.
+			self assert: fillCmd defaultMenuItemName equals: 'Yellow (default) [selected]'.
+			self deny: darkFillColor asHexString equals: lightFillColor asHexString.
+			self
+				assert: darkFillColor asHexString
+				equals: (OPDiagramTheme dark adaptFillColor: OPDiagramFigureYellowFillColorCommand color) asHexString.
+			self deny: darkStrokeColor asHexString equals: lightStrokeColor asHexString.
+			self
+				assert: darkStrokeColor asHexString
+				equals: (OPDiagramTheme dark adaptStrokeColor: OPDiagramFigureBlackStrokeColorCommand color) asHexString.
+			self deny: darkFontColor asHexString equals: lightFontColor asHexString.
+			self
+				assert: darkFontColor asHexString
+				equals: (OPDiagramTheme dark adaptFontColor: OPDiagramFigureBlackFontColorCommand color) asHexString ]
+]
+
+{ #category : 'tests' }
 OPDiagramFigureColorCommandTest >> testToggleRoassalShapeCommands [
 	| container entity1 entity2 relation ctrl1 toolContext hideDepCmd showDepCmd hideCmd |
 	[

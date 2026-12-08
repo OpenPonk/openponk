@@ -90,6 +90,13 @@ OPCanvasPresenter >> diagramController: aDiagramController [
 	diagramController := aDiagramController
 ]
 
+{ #category : 'updating' }
+OPCanvasPresenter >> diagramTheme [
+
+	self diagramController ifNotNil: [ :controller | controller diagramElement ifExists: [ :diagram | ^ diagram diagramTheme ] ].
+	^ OPDiagramTheme current
+]
+
 { #category : 'accessing' }
 OPCanvasPresenter >> editor [
 	^ self owner
@@ -109,12 +116,17 @@ OPCanvasPresenter >> exportAsPdf [
 OPCanvasPresenter >> exportAsPng [
 
 	| dialog |
-	dialog := (OPExportImageDialog newApplication: self application)
+	dialog := (OPExportDiagramRasterDialog newApplication: self application)
 		          title: 'Choose a PNG file to export the diagram';
 		          nameText: (self defaultExportFileNameWithExtension: 'png');
 		          defaultFolder: self defaultExportFolder;
-		          okAction: [ :file :zoom |
-			          self exportWithCleanCanvasDo: [ OPCanvasPNGExporter exportDiagramController: diagramController to: file zoom: zoom ] ];
+		          okAction: [ :file :zoom :exportTheme |
+				          self exportWithCleanCanvasDo: [
+							          OPCanvasPNGExporter
+								          exportDiagramController: diagramController
+								          to: file
+								          zoom: zoom
+								          theme: exportTheme ] ];
 		          extensions: #( png ) named: 'PNG images';
 		          yourself.
 	dialog openModal
@@ -149,12 +161,13 @@ OPCanvasPresenter >> exportWithCleanCanvasDo: aBlock [
 OPCanvasPresenter >> exportWithSaveDialogTitle: aTitleString extension: anExtensionString fileTypeName: aFileTypeName exporter: anExporterClass [
 
 	| dialog |
-	dialog := (StSaveFilePresenter newApplication: self application)
+	dialog := (OPExportDiagramDialog newApplication: self application)
 		          title: aTitleString;
 		          nameText: (self defaultExportFileNameWithExtension: anExtensionString);
 		          defaultFolder: self defaultExportFolder;
-		          okAction: [ :file |
-			          self exportWithCleanCanvasDo: [ anExporterClass exportDiagramController: diagramController to: file ] ];
+		          okAction: [ :file :exportTheme |
+			          self exportWithCleanCanvasDo: [
+					          anExporterClass exportDiagramController: diagramController to: file theme: exportTheme ] ];
 		          extensions: { anExtensionString asSymbol } named: aFileTypeName;
 		          yourself.
 	dialog openModal
@@ -162,9 +175,11 @@ OPCanvasPresenter >> exportWithSaveDialogTitle: aTitleString extension: anExtens
 
 { #category : 'initialization' }
 OPCanvasPresenter >> initialize [
+
 	super initialize.
-	onZoomChange := [ :event | ].
-	onExtentChange := [ :event | ].
+	onZoomChange := [ :event |  ].
+	onExtentChange := [ :event |  ].
+	OPDiagramTheme announcer when: OPThemeChanged send: #refreshTheme to: self.
 	self script: [ :canvas | self initializeCanvas: canvas ]
 ]
 
@@ -172,6 +187,7 @@ OPCanvasPresenter >> initialize [
 OPCanvasPresenter >> initializeCanvas: aCanvas [
 
 	aCanvas
+		color: self diagramTheme canvasColor;
 		@ (RSCanvasController new
 				 interactionsFromArray: {
 						 (RSDraggableCanvasInteraction right
@@ -192,12 +208,24 @@ OPCanvasPresenter >> initializeCanvas: aCanvas [
 		for: self.
 
 	aCanvas when: RSExtentChangedEvent do: [ :event | onExtentChange ifNotNil: [ onExtentChange cull: event ] ] for: self.
-	aCanvas when: RSScaleChangedEvent do: [ :event | onZoomChange ifNotNil: [ onZoomChange cull: event ] ] for: self
+	aCanvas when: RSScaleChangedEvent do: [ :event | onZoomChange ifNotNil: [ onZoomChange cull: event ] ] for: self.
+	aCanvas when: RSThemeChangedEvent do: [ :event | self refreshTheme ] for: self
 ]
 
 { #category : 'accessing' }
 OPCanvasPresenter >> model [
 	^ diagramController model
+]
+
+{ #category : 'updating' }
+OPCanvasPresenter >> refreshTheme [
+
+	currentCanvas ifNil: [ ^ self ].
+	currentCanvas color: self diagramTheme canvasColor.
+	self diagramController ifNotNil: [ :controller |
+			controller diagramElement ifExists: [ :diagram | diagram updateRenderFromTheme ].
+			controller refreshHighlightersAfterThemeChange ].
+	currentCanvas signalUpdate
 ]
 
 { #category : 'accessing' }
@@ -214,6 +242,13 @@ OPCanvasPresenter >> selectedShapes: shapes onPosition: aPoint [
 { #category : 'signalling' }
 OPCanvasPresenter >> signalUpdate [
 	self canvas signalUpdate
+]
+
+{ #category : 'updating' }
+OPCanvasPresenter >> unsubscribeFromThemeChanges [
+
+	OPDiagramTheme announcer unsubscribe: self.
+	currentCanvas ifNotNil: [ :canvas | canvas announcer unsubscribe: self ]
 ]
 
 { #category : 'accessing' }

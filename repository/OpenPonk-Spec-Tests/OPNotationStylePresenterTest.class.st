@@ -55,6 +55,31 @@ OPNotationStylePresenterTest >> testColorIconForReturnsValidForm [
 ]
 
 { #category : 'tests' }
+OPNotationStylePresenterTest >> testDarkCanvasModeAddsLiveCanvasPreviewColumnWhileKeepingCanonicalFillColor [
+
+	| kindItem previewIcon previewColor |
+	OPDiagramTheme use: OPDiagramTheme light during: [
+			presenter := OPNotationStylePresenter new.
+			presenter plugin: plugin.
+			self assert: presenter treeTable columns size equals: 3 ].
+
+	OPDiagramTheme use: OPDiagramTheme dark during: [
+			window := OPNotationStylePresenter openForPlugin: plugin.
+			presenter := window presenter.
+			self assert: presenter treeTable columns size equals: 4.
+			kindItem := presenter itemForType: 'Kind'.
+			self assert: kindItem color equals: Color paleGreen.
+			previewIcon := presenter treeTable columns third evaluation value: kindItem.
+			self assert: previewIcon class identicalTo: Form.
+			previewColor := previewIcon colorAt: 7 @ 7.
+			self assert: previewColor asHexString equals: (OPDiagramTheme dark adaptFillColor: Color paleGreen) asHexString ].
+
+	OPDiagramTheme use: OPDiagramTheme light during: [
+			OPDiagramTheme announceThemeChanged.
+			self assert: presenter treeTable columns size equals: 3 ]
+]
+
+{ #category : 'tests' }
 OPNotationStylePresenterTest >> testDefaultsFallbackRulesAndButtonsWithoutSelection [
 
 	| freshItem nilWindow borderOnlyItem kindItem |

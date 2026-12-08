@@ -29,3 +29,9 @@ OPDiagramFigureFontColorCommand class >> defaultColorOf: aDiagramElement [
 
 	^ aDiagramElement defaultFontColor
 ]
+
+{ #category : 'accessing' }
+OPDiagramFigureFontColorCommand >> adaptedMenuSwatchColor [
+
+	^ OPDiagramTheme current adaptFontColor: self color
+]

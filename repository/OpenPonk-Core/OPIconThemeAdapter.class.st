@@ -42,27 +42,27 @@ OPIconThemeAdapter class >> useUITheme: aUITheme during: aBlock [
 OPIconThemeAdapter >> adaptDarkColoredForm: aForm [
 
 	self isDark ifFalse: [ ^ aForm ].
-	^ self adaptDarkColoredForm: aForm toColor: self targetColor
+	^ self adaptDarkColoredForm: aForm toColor: self softTargetColor
 ]
 
 { #category : 'adapting' }
 OPIconThemeAdapter >> adaptDarkColoredForm: aForm toColor: aTargetColor [
 
-	| form32 bits targetRgb |
+	| form32 bits |
 	form32 := self unhibernated32BitCopyOf: aForm.
 	bits := form32 bits.
-	targetRgb := self rgbWordForColor: aTargetColor.
 	1 to: bits size do: [ :index |
 			| pixel alpha |
 			pixel := bits at: index.
 			alpha := pixel bitShift: -24.
 			alpha > 0 ifTrue: [
-					| color adaptedRgb |
+					| color adaptedColor adaptedRgb |
 					color := Color
 						         r: ((pixel bitShift: -16) bitAnd: 255) / 255.0
 						         g: ((pixel bitShift: -8) bitAnd: 255) / 255.0
 						         b: (pixel bitAnd: 255) / 255.0.
-					adaptedRgb := self adaptedDarkColoredRgbFor: color targetRgb: targetRgb.
+					adaptedColor := self adaptedDarkColoredColorFor: color targetColor: aTargetColor.
+					adaptedRgb := self rgbWordForColor: adaptedColor.
 					bits at: index put: ((alpha bitShift: 24) bitOr: adaptedRgb) ] ].
 	^ form32
 ]
@@ -97,18 +97,40 @@ OPIconThemeAdapter >> adaptMonochromeDarkForm: aForm toColor: aTargetColor [
 ]
 
 { #category : 'private' }
-OPIconThemeAdapter >> adaptedDarkColoredRgbFor: aColor targetRgb: targetRgb [
+OPIconThemeAdapter >> adaptedDarkChromaticColorFor: aColor [
 
-	| lightness |
+	| lightness cappedSaturation liftedLightness |
 	lightness := aColor lightness.
-	aColor hslSaturation <= 0.15 ifTrue: [
-			lightness < 0.45 ifTrue: [ ^ targetRgb ].
-			^ self rgbWordForColor: aColor ].
-	lightness < 0.55 ifTrue: [
-			| liftedColor |
-			liftedColor := Color h: aColor hue s: aColor hslSaturation l: (0.55 + (lightness * 0.25) min: 0.78).
-			^ self rgbWordForColor: liftedColor ].
-	^ self rgbWordForColor: aColor
+	lightness >= 0.55 ifTrue: [ ^ aColor ].
+	cappedSaturation := aColor hslSaturation min: 0.64.
+	liftedLightness := 0.515 + (lightness * 0.12) min: 0.68.
+	^ Color h: aColor hue s: cappedSaturation l: liftedLightness
+]
+
+{ #category : 'private' }
+OPIconThemeAdapter >> adaptedDarkColoredColorFor: aColor targetColor: aTargetColor [
+
+	| chroma neutralColor chromaticColor blend |
+	chroma := (aColor red max: (aColor green max: aColor blue)) - (aColor red min: (aColor green min: aColor blue)).
+	chroma <= 0.06 ifTrue: [ ^ self adaptedDarkNeutralColorFor: aColor targetColor: aTargetColor ].
+	chromaticColor := self adaptedDarkChromaticColorFor: aColor.
+	chroma >= 0.16 ifTrue: [ ^ chromaticColor ].
+	neutralColor := self adaptedDarkNeutralColorFor: aColor targetColor: aTargetColor.
+	blend := chroma - 0.06 / 0.10.
+	^ chromaticColor mixed: blend with: neutralColor
+]
+
+{ #category : 'private' }
+OPIconThemeAdapter >> adaptedDarkNeutralColorFor: aColor targetColor: aTargetColor [
+
+	| lightness targetLightness lightnessDelta adaptedLightness |
+	lightness := aColor lightness.
+	lightness >= 0.50 ifTrue: [ ^ aColor ].
+	targetLightness := aTargetColor lightness.
+	lightnessDelta := targetLightness - 0.55.
+	adaptedLightness := targetLightness - (lightnessDelta * (lightness / 0.50)).
+	aTargetColor hslSaturation < 0.05 ifTrue: [ ^ Color gray: adaptedLightness ].
+	^ Color h: aTargetColor hue s: aTargetColor hslSaturation l: adaptedLightness
 ]
 
 { #category : 'testing' }
@@ -165,6 +187,15 @@ OPIconThemeAdapter >> rgbWordForColor: aColor [
 	green := (aColor green * 255) rounded.
 	blue := (aColor blue * 255) rounded.
 	^ (red bitShift: 16) bitOr: ((green bitShift: 8) bitOr: blue)
+]
+
+{ #category : 'accessing' }
+OPIconThemeAdapter >> softTargetColor [
+
+	| color |
+	color := self targetColor.
+	(color lightness > 0.86 and: [ color hslSaturation < 0.15 ]) ifTrue: [ ^ Color r: 220 / 255.0 g: 220 / 255.0 b: 220 / 255.0 ].
+	^ color
 ]
 
 { #category : 'accessing' }

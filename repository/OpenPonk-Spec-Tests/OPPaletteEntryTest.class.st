@@ -24,6 +24,93 @@ OPPaletteEntryTest >> testDefaultActionSelectsEntryInPalette [
 ]
 
 { #category : 'tests' }
+OPPaletteEntryTest >> testPaletteIconCollectorCoversAllPaletteBuilderMethodsAndUpdatesIconsInPlace [
+
+	| palette controller collector iconsByLabel entryA entryB emptyPalette |
+	emptyPalette := OPPalette newApplication: OPApplication current.
+	emptyPalette refreshIcons.
+
+	palette := OPPalette newApplication: OPApplication current.
+	controller := OPTestDiagramController new.
+	controller canvasPresenter: OPHeadlessCanvasPresenter new.
+	collector := OPPaletteIconCollector new
+		             palette: palette;
+		             yourself.
+	(collector newCreationEntry: [ OPTestEntityController new ])
+		label: 'EntryA';
+		icon: OPCoreIcons opDiagramIcon;
+		shortcut: $a asShortcut;
+		whenCreated: [ :created | created ].
+	(collector newCreationTool: [ OPTestEntityController new ])
+		label: 'ToolB';
+		icon: (collector iconNamed: #checkBoxOff).
+	collector newCreationTool: 'DirectNode' factory: [ OPTestEntityController new ] icon: OPCoreIcons opShowLabelsIcon.
+	collector newSeparator.
+	(collector newConnectionCreationEntry: [ OPTestRelationController new ])
+		label: 'ConnEntry';
+		icon: OPCoreIcons opHideLabelsIcon.
+	(collector newConnectionCreationTool: [ OPTestRelationController new ])
+		label: 'ConnTool';
+		icon: OPCoreIcons opHideSomeLabelsIcon.
+	collector newConnectionCreationTool: 'DirectConn' factory: [ OPTestRelationController new ] icon: OPCoreIcons openponkIcon.
+
+	iconsByLabel := collector iconsByLabel.
+	self assertCollection: iconsByLabel keys hasSameElements: #( 'EntryA' 'ToolB' 'DirectNode' 'ConnEntry' 'ConnTool' 'DirectConn' ).
+
+	OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+			OPIcons resetIcons.
+			palette createPaletteFor: controller.
+			entryA := palette newCreationEntry: [ OPTestEntityController new ].
+			entryA
+				label: 'Entity';
+				icon: OPCoreIcons opDiagramIcon.
+			entryB := palette entries detect: [ :each | each label = 'Select' ].
+			self assert: entryB iconBlock isNotNil description: 'Select entry must use an iconBlock' ].
+
+	OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+			OPIcons resetIcons.
+			palette refreshIcons.
+			self assert: entryB icon equals: OPCoreIcons opSelectIcon ]
+]
+
+{ #category : 'tests' }
+OPPaletteEntryTest >> testRefreshIconsUpdatesExistingPaletteEntriesInPlaceWithoutRebuildingLayout [
+
+	| palette diagramController originalEntries originalSelectEntry originalBoundaryEntry originalEntityEntry lightForm darkForm lightBoundaryBits darkBoundaryBits |
+	palette := OPPalette newApplication: OPApplication current.
+	diagramController := OPTestDiagramController new.
+	diagramController canvasPresenter: OPHeadlessCanvasPresenter new.
+	(diagramController stub initializePalette: Any) will: [ :aPalette |
+			(aPalette newCreationEntry: [ OPTestEntityController new ])
+				label: 'Entity';
+				icon: OPCoreIcons opDiagramIcon ].
+
+	OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+			OPIcons resetIcons.
+			palette createPaletteFor: diagramController.
+			originalEntries := palette entries copy.
+			originalSelectEntry := originalEntries detect: [ :each | each label = 'Select' ].
+			originalBoundaryEntry := originalEntries detect: [ :each | each label = 'Boundary' ].
+			originalEntityEntry := originalEntries detect: [ :each | each label = 'Entity' ].
+			lightForm := originalBoundaryEntry icon asFormOfDepth: 32.
+			lightForm unhibernate.
+			lightBoundaryBits := lightForm bits copy ].
+
+	OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+			OPIcons resetIcons.
+			palette refreshIcons.
+			self assert: palette entries size equals: originalEntries size.
+			self assert: (palette entries detect: [ :each | each label = 'Select' ]) identicalTo: originalSelectEntry.
+			self assert: (palette entries detect: [ :each | each label = 'Boundary' ]) identicalTo: originalBoundaryEntry.
+			self assert: (palette entries detect: [ :each | each label = 'Entity' ]) identicalTo: originalEntityEntry.
+			self assert: originalEntityEntry icon identicalTo: OPCoreIcons opDiagramIcon.
+			darkForm := originalBoundaryEntry icon asFormOfDepth: 32.
+			darkForm unhibernate.
+			darkBoundaryBits := darkForm bits copy.
+			self deny: darkBoundaryBits equals: lightBoundaryBits ]
+]
+
+{ #category : 'tests' }
 OPPaletteEntryTest >> testRegisterShortcutRespectsFormKeyboardFocus [
 
 	| existingWindows project workbench window editor palette entry otherEntry textInput keymap event |

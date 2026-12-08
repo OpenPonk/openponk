@@ -29,3 +29,9 @@ OPDiagramFigureStrokeColorCommand class >> defaultColorOf: aDiagramElement [
 
 	^ aDiagramElement defaultStrokeColor
 ]
+
+{ #category : 'accessing' }
+OPDiagramFigureStrokeColorCommand >> adaptedMenuSwatchColor [
+
+	^ OPDiagramTheme current adaptStrokeColor: self color
+]

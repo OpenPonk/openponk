@@ -83,10 +83,62 @@ OPExportFileDialogTest >> testExportBlockNotExecutedWhenDialogCanceled [
 ]
 
 { #category : 'tests' }
+OPExportFileDialogTest >> testExportDiagramDialogLightThemeOptionAndRasterDialogInheritance [
+
+	| originalSetting dialog rasterDialog tempFile capturedFile capturedTheme capturedZoom |
+	originalSetting := OPDiagramTheme alwaysExportLightTheme.
+	[
+		OPDiagramTheme alwaysExportLightTheme: true.
+		dialog := OPExportDiagramDialog new.
+		self assert: dialog exportLightThemeCheckBox label equals: 'Export in light theme'.
+		self assert: dialog shouldExportInLightTheme description: 'Checkbox must initialize from alwaysExportLightTheme = true'.
+		self assert: dialog defaultLayout class identicalTo: SpBoxLayout.
+
+		capturedFile := nil.
+		capturedTheme := nil.
+		tempFile := FileSystem memory root / 'diagram.svg'.
+		dialog okAction: [ :file :theme |
+				capturedFile := file.
+				capturedTheme := theme ].
+		dialog stub selectedEntry willReturn: nil.
+		dialog confirmed.
+		self assert: capturedFile identicalTo: nil.
+
+		dialog stub selectedEntry willReturn: tempFile.
+		OPDiagramTheme use: OPDiagramTheme dark during: [
+				dialog confirmed.
+				self assert: capturedFile equals: tempFile.
+				self assert: capturedTheme isLight description: 'Checked light-theme option must export in light theme'.
+
+				dialog exportLightThemeCheckBox state: false.
+				dialog confirmed.
+				self assert: capturedTheme isDark description: 'Unchecked light-theme option must use active dark theme' ].
+
+		OPDiagramTheme alwaysExportLightTheme: false.
+		rasterDialog := OPExportDiagramRasterDialog new.
+		self
+			deny: rasterDialog shouldExportInLightTheme
+			description: 'Raster dialog must initialize checkbox from alwaysExportLightTheme = false'.
+		capturedZoom := nil.
+		capturedTheme := nil.
+		rasterDialog okAction: [ :file :zoom :theme |
+				capturedFile := file.
+				capturedZoom := zoom.
+				capturedTheme := theme ].
+		rasterDialog stub selectedEntry willReturn: tempFile.
+		rasterDialog zoomText text: '200'.
+		OPDiagramTheme use: OPDiagramTheme dark during: [
+				rasterDialog confirmed.
+				self assert: capturedZoom equals: 2.0.
+				self assert: capturedTheme isDark description: 'Unchecked raster dialog must pass current dark theme' ] ] ensure: [
+		OPDiagramTheme alwaysExportLightTheme: originalSetting ]
+]
+
+{ #category : 'tests' }
 OPExportFileDialogTest >> testExportImageDialogLayoutAndInvalidZoomFallback [
 
 	| dialog window capturedFile capturedZoom tempFile |
-	dialog := OPExportImageDialog new.
+	dialog := OPExportDiagramRasterDialog new.
 	self assert: dialog defaultLayout class identicalTo: SpBoxLayout.
 
 	window := dialog open.
@@ -114,7 +166,7 @@ OPExportFileDialogTest >> testExportImageDialogLayoutAndInvalidZoomFallback [
 OPExportFileDialogTest >> testExportImageDialogZoomInputAndConfirmation [
 
 	| dialog capturedFile capturedZoom tempFile |
-	dialog := OPExportImageDialog new.
+	dialog := OPExportDiagramRasterDialog new.
 	self assert: dialog zoomLabel label equals: 'Zoom: '.
 	self assert: dialog zoomPercentageLabel label equals: ' %'.
 	self assert: dialog zoomText text equals: '100'.

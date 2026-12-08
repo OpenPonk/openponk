@@ -1,9 +1,9 @@
 "
-Spec presenter extending standard save-file dialogs to support diagram exports. Injects custom controls, such as zoom and scale percentage configurations, to adjust the output image before saving.
+Spec save-file dialog for exporting OpenPonk diagrams to raster image formats (PNG), combining the light-theme export checkbox with a zoom percentage input.
 "
 Class {
-	#name : 'OPExportImageDialog',
-	#superclass : 'StSaveFilePresenter',
+	#name : 'OPExportDiagramRasterDialog',
+	#superclass : 'OPExportDiagramDialog',
 	#instVars : [
 		'zoomLabel',
 		'zoomText',
@@ -15,43 +15,25 @@ Class {
 }
 
 { #category : 'actions' }
-OPExportImageDialog >> confirmed [
+OPExportDiagramRasterDialog >> confirmed [
 
 	| zoomNumber file |
 	file := self selectedEntry.
 	file ifNil: [ ^ self ].
-	zoomNumber := (NumberParser
-		               parse: zoomText text
-		               onError: [ RSCamera new scale * 100 ]) / 100.
+	zoomNumber := (NumberParser parse: zoomText text onError: [ RSCamera new scale * 100 ]) / 100.
 	zoomNumber < 0.01 ifTrue: [ zoomNumber := RSCamera new scale ].
-
-	okAction cull: file cull: zoomNumber
+	okAction cull: file cull: zoomNumber cull: self selectedExportTheme
 ]
 
 { #category : 'initialization' }
-OPExportImageDialog >> connectPresenters [
+OPExportDiagramRasterDialog >> connectPresenters [
 
 	super connectPresenters.
 	self initializeZoom
 ]
 
-{ #category : 'layout' }
-OPExportImageDialog >> defaultLayout [
-
-	^ SpBoxLayout newTopToBottom
-		  add: super defaultLayout;
-		  add: (SpBoxLayout newLeftToRight
-				   add: SpNullPresenter new;
-				   add: zoomLabel expand: false;
-				   add: zoomText width: 30;
-				   add: zoomPercentageLabel expand: false;
-				   yourself)
-		  expand: false;
-		  yourself
-]
-
 { #category : 'initialization' }
-OPExportImageDialog >> initializePresenters [
+OPExportDiagramRasterDialog >> initializePresenters [
 
 	super initializePresenters.
 	(zoomLabel := self newLabel) label: 'Zoom: '.
@@ -60,7 +42,7 @@ OPExportImageDialog >> initializePresenters [
 ]
 
 { #category : 'initialization' }
-OPExportImageDialog >> initializeZoom [
+OPExportDiagramRasterDialog >> initializeZoom [
 
 	zoomText
 		text: '100';
@@ -73,20 +55,32 @@ OPExportImageDialog >> initializeZoom [
 							zoomText withAdapterDo: [ :zoomAdapter | zoomAdapter widget setText: sanitized ] ] ]
 ]
 
+{ #category : 'layout' }
+OPExportDiagramRasterDialog >> optionsLayout [
+
+	^ SpBoxLayout newLeftToRight
+		  add: exportLightThemeCheckBox expand: false;
+		  add: SpNullPresenter new;
+		  add: zoomLabel expand: false;
+		  add: zoomText width: 30;
+		  add: zoomPercentageLabel expand: false;
+		  yourself
+]
+
 { #category : 'accessing' }
-OPExportImageDialog >> zoomLabel [
+OPExportDiagramRasterDialog >> zoomLabel [
 
 	^ zoomLabel
 ]
 
 { #category : 'accessing' }
-OPExportImageDialog >> zoomPercentageLabel [
+OPExportDiagramRasterDialog >> zoomPercentageLabel [
 
 	^ zoomPercentageLabel
 ]
 
 { #category : 'accessing' }
-OPExportImageDialog >> zoomText [
+OPExportDiagramRasterDialog >> zoomText [
 
 	^ zoomText
 ]

@@ -301,20 +301,21 @@ OPWorkbench >> initializePresenters [
 
 { #category : 'initialization' }
 OPWorkbench >> initializeWindow: aWindow [
+
 	super initializeWindow: aWindow.
+	OPDiagramTheme announcer unsubscribe: self.
+	OPDiagramTheme announcer when: OPThemeChanged send: #refreshTheme to: self.
 	aWindow
 		windowIcon: OPCoreIcons openponkIcon;
 		title: self title;
 		initialExtent: self class initialExtent;
 		whenOpenedDo: [
-			aWindow maximize.
-			self defaultKeyboardFocus takeKeyboardFocus ];
+				aWindow maximize.
+				self defaultKeyboardFocus takeKeyboardFocus ];
 		whenClosedDo: [
-			topToolbar unsubscribeFromUndoManager.
-			editors values copy do: [ :eachEditorInfo |
-				self
-					closedTabOfEditor: (eachEditorInfo at: #editor)
-					whileClosingWorkbench: true ] ].
+				OPDiagramTheme announcer unsubscribe: self.
+				topToolbar unsubscribeFromUndoManager.
+				editors values copy do: [ :eachEditorInfo | self closedTabOfEditor: (eachEditorInfo at: #editor) whileClosingWorkbench: true ] ].
 	self initializeWindowShortcuts: aWindow
 ]
 
@@ -469,6 +470,21 @@ OPWorkbench >> projectController [
 { #category : 'accessing - spec' }
 OPWorkbench >> projectTree [
 	^ projectTree
+]
+
+{ #category : 'updating' }
+OPWorkbench >> refreshTheme [
+
+	self withWindowDo: [ :window | window windowIcon: OPCoreIcons openponkIcon ].
+	topToolbar refreshIcons.
+	projectTree refresh.
+	diagramsTree refresh.
+	editors valuesDo: [ :eachEditorInfo |
+			| eachEditor eachPage |
+			eachEditor := eachEditorInfo at: #editor.
+			eachPage := eachEditorInfo at: #page.
+			eachPage icon: eachEditor plugin icon.
+			eachEditor refreshTheme ]
 ]
 
 { #category : 'actions' }

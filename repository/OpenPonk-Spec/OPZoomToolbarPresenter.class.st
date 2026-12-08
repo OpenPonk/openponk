@@ -89,6 +89,15 @@ OPZoomToolbarPresenter >> initializePresenters [
 		add: zoomFitButton
 ]
 
+{ #category : 'updating' }
+OPZoomToolbarPresenter >> refreshIcons [
+	"Refreshes all zoom toolbar button icons in-place for the current UI theme."
+
+	zoomOutButton icon: OPIdeaGraphIcons zoomOutIcon.
+	zoomInButton icon: OPIdeaGraphIcons zoomInIcon.
+	zoomFitButton icon: OPIdeaGraphIcons fitContentIcon
+]
+
 { #category : 'initialization' }
 OPZoomToolbarPresenter >> registerZoomAnnouncements [
 	"Registers a listener for zoom changes on the canvas presenter to dynamically update the zoom value button."

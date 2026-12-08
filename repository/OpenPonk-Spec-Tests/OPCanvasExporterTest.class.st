@@ -44,9 +44,13 @@ OPCanvasExporterTest >> testBaseCanvasExporterRoassalExporterIsSubclassResponsib
 { #category : 'tests' }
 OPCanvasExporterTest >> testExportFromDarkCanvasWithLightThemeExportsLightPixelsAndRestoresDarkCanvasEvenOnError [
 
-	| boundaryController tempPngFile tempSvgFile exportedForm cornerColor failingExporter originalAlwaysExportLight |
-	boundaryController := diagramController showWithoutDependentInDiagramModel: OPBoundary new.
-	boundaryController diagramElement fillColor: Color paleBlue.
+	| boundaryController tempPngFile tempSvgFile exportedForm cornerColor failingExporter observedExportShapeColor originalAlwaysExportLight |
+	boundaryController := OPDiagramTheme use: OPDiagramTheme light during: [
+			                      | createdController |
+			                      createdController := diagramController showWithoutDependentInDiagramModel: OPBoundary new.
+			                      createdController diagramElement fillColor: Color paleBlue.
+			                      self assert: createdController roassalShape color equals: Color paleBlue.
+			                      createdController ].
 	tempPngFile := FileLocator temp / ('op-theme-export-{1}.png' format: { UUID new asString }).
 	tempSvgFile := FileLocator temp / ('op-theme-export-{1}.svg' format: { UUID new asString }).
 	originalAlwaysExportLight := OPDiagramTheme alwaysExportLightTheme.
@@ -85,8 +89,12 @@ OPCanvasExporterTest >> testExportFromDarkCanvasWithLightThemeExportsLightPixels
 					                   exportTheme: OPDiagramTheme light;
 					                   yourself.
 				self assert: failingExporter exportTheme equals: OPDiagramTheme light.
-				failingExporter stub setupExporter willRaise: (Error new messageText: 'simulated export error').
+				observedExportShapeColor := nil.
+				failingExporter stub setupExporter will: [
+						observedExportShapeColor := boundaryController roassalShape color.
+						Error signal: 'simulated export error' ].
 				self should: [ failingExporter export ] raise: Error.
+				self assert: observedExportShapeColor equals: Color paleBlue.
 				self assert: diagramController canvas color equals: OPDiagramTheme dark canvasColor.
 				self assert: boundaryController roassalShape color equals: (OPDiagramTheme dark adaptFillColor: Color paleBlue) ] ] ensure: [
 			OPDiagramTheme alwaysExportLightTheme: originalAlwaysExportLight.

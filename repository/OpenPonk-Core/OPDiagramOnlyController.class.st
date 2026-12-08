@@ -56,7 +56,9 @@ OPDiagramOnlyController >> diagramElement: aDiagramElement [
 { #category : 'accessing' }
 OPDiagramOnlyController >> ensureDiagramElement [
 
-	^ self diagramElement ifNotExists: [ self createDiagramElement ]
+	self diagramElement ifNotExists: [ ^ self createDiagramElement ].
+	self diagramElement owningElement ifNotExists: [ self diagramElement owningElement: self intendedOwningDiagramElement ].
+	^ self diagramElement
 ]
 
 { #category : 'diagram elements' }

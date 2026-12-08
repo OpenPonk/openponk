@@ -175,3 +175,19 @@ OPDiagramOnlyControllerTest >> testShowUndoRedo [
 		deny: controller isHideable
 		description: 'Diagram-only controller should not be hideable'
 ]
+
+{ #category : 'tests' }
+OPDiagramOnlyControllerTest >> testShowWithoutDependentInDiagramModelAttachesOwningDiagramElement [
+
+	| unownedElement shownController nestedElement nestedController |
+	unownedElement := self diagramElementClass new.
+	shownController := diagramController showWithoutDependentInDiagramModel: unownedElement.
+	self assert: shownController diagramElement identicalTo: unownedElement.
+	self assert: unownedElement owningElement identicalTo: diagramController diagramElement.
+	self assertCollection: diagramController diagramElement ownedElements includesAll: { unownedElement }.
+
+	nestedElement := self diagramElementClass in: unownedElement.
+	nestedController := diagramController showWithoutDependentInDiagramModel: nestedElement.
+	self assert: nestedController diagramElement identicalTo: nestedElement.
+	self assert: nestedElement owningElement identicalTo: unownedElement
+]

@@ -16,7 +16,7 @@ OPCanvasPresenterTest >> tearDown [
 { #category : 'tests' }
 OPCanvasPresenterTest >> testCanvasInitializesAndRefreshesThemeOnOPThemeChangedAndRSThemeChangedEvent [
 
-	| editor canvasPresenter project container diagram projectController diagramController boundaryController highlighter |
+	| editor canvasPresenter project container diagram projectController diagramController boundaryController unhighlightedBoundaryController highlighter |
 	editor := OPEditor new.
 	canvasPresenter := editor canvasPresenter.
 	project := OPProject new.
@@ -31,25 +31,32 @@ OPCanvasPresenterTest >> testCanvasInitializesAndRefreshesThemeOnOPThemeChangedA
 		model: container;
 		diagramElement: diagram.
 	canvasPresenter attachController: diagramController.
-	boundaryController := diagramController showWithoutDependentInDiagramModel: OPBoundary new.
-	boundaryController diagramElement fillColor: Color paleBlue.
 	highlighter := OPDiagramHighlighter on: diagramController.
+	boundaryController := nil.
+	unhighlightedBoundaryController := nil.
 
 	OPDiagramTheme use: OPDiagramTheme light during: [
+			boundaryController := diagramController showWithoutDependentInDiagramModel: OPBoundary new.
+			boundaryController diagramElement fillColor: Color paleBlue.
+			unhighlightedBoundaryController := diagramController showWithoutDependentInDiagramModel: OPBoundary new.
+			unhighlightedBoundaryController diagramElement fillColor: Color paleBlue.
 			canvasPresenter initializeCanvas: canvasPresenter canvas.
 			self assert: canvasPresenter canvas color equals: OPDiagramTheme light canvasColor.
+			self assert: unhighlightedBoundaryController roassalShape color equals: Color paleBlue.
 			highlighter highlightFillOfController: boundaryController color: Color yellow.
 			self assert: boundaryController roassalShape color equals: Color yellow ].
 
 	OPDiagramTheme use: OPDiagramTheme dark during: [
 			OPDiagramTheme announceThemeChanged.
 			self assert: canvasPresenter canvas color equals: OPDiagramTheme dark canvasColor.
+			self assert: unhighlightedBoundaryController roassalShape color equals: (OPDiagramTheme dark adaptFillColor: Color paleBlue).
 			highlighter clearAll.
 			self assert: boundaryController roassalShape color equals: (OPDiagramTheme dark adaptFillColor: Color paleBlue) ].
 
 	OPDiagramTheme use: OPDiagramTheme light during: [
 			canvasPresenter canvas announce: RSThemeChangedEvent new.
-			self assert: canvasPresenter canvas color equals: OPDiagramTheme light canvasColor ].
+			self assert: canvasPresenter canvas color equals: OPDiagramTheme light canvasColor.
+			self assert: unhighlightedBoundaryController roassalShape color equals: Color paleBlue ].
 
 	canvasPresenter unsubscribeFromThemeChanges.
 	OPDiagramTheme use: OPDiagramTheme dark during: [

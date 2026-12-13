@@ -24,8 +24,17 @@ OPRSBorderColoringComposite >> borderColor: aColor [
 { #category : 'accessing' }
 OPRSBorderColoringComposite >> color: aColor [
 
+	| effectiveBorderColor |
 	aColor ifNil: [ ^ super color: aColor ].
-	self shapesToUsePaint do: [ :each | each color: aColor ]
+	self shapesToUsePaint do: [ :each | each color: aColor ].
+	effectiveBorderColor := self effectiveBorderColor.
+	self shapesToUseBorderColor do: [ :each | each color: (borderColoredShapesColorBlock value: effectiveBorderColor) ]
+]
+
+{ #category : 'accessing' }
+OPRSBorderColoringComposite >> effectiveBorderColor [
+
+	^ self shapesToUsePaint detect: [ :each | each hasBorder ] ifFound: [ :each | each borderColor ] ifNone: [ Color transparent ]
 ]
 
 { #category : 'initialization' }
@@ -59,8 +68,7 @@ OPRSBorderColoringComposite >> paint: aPaint [
 { #category : 'modifying' }
 OPRSBorderColoringComposite >> paintWhiteForTransparentBorder [
 
-	borderColoredShapesColorBlock := [ :color | 
-	                                 color withTransparencyAsWhite ]
+	borderColoredShapesColorBlock := [ :color | color mixed: color alpha with: OPRSTheme current surfaceColor ]
 ]
 
 { #category : 'removing' }

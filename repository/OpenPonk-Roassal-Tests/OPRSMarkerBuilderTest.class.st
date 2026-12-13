@@ -110,6 +110,54 @@ OPRSMarkerBuilderTest >> testBorderColoringCompositeRemoveShapeUpdatesCompositeA
 ]
 
 { #category : 'tests' }
+OPRSMarkerBuilderTest >> testDiamondWithLetterUpdatesLabelColorOnThemeSwitch [
+
+	| lightTheme darkTheme filledMarker filledDiamond filledLabel emptyMarker emptyDiamond emptyLabel |
+	lightTheme := OPRSTheme default.
+	darkTheme := OPRSStubDarkTheme new.
+	filledMarker := nil.
+	filledDiamond := nil.
+	filledLabel := nil.
+	emptyMarker := nil.
+	emptyDiamond := nil.
+	emptyLabel := nil.
+
+	OPRSTheme use: lightTheme during: [
+			filledMarker := OPRSMarkerBuilder diamondWithLetter: $Q.
+			filledMarker shape color: lightTheme inkColor.
+			filledDiamond := filledMarker shape shapes first.
+			filledLabel := filledMarker shape shapes second.
+			self assert: filledDiamond color equals: lightTheme inkColor.
+			self assert: filledLabel color equals: lightTheme surfaceColor.
+
+			emptyMarker := (OPRSMarkerBuilder diamondWithLetter: $Q) asEmptyMarker.
+			emptyMarker shape color: lightTheme inkColor.
+			emptyDiamond := emptyMarker shape shapes first.
+			emptyLabel := emptyMarker shape shapes second.
+			self assert: emptyDiamond color equals: lightTheme surfaceColor.
+			self assert: emptyDiamond borderColor equals: lightTheme inkColor.
+			self assert: emptyLabel color equals: lightTheme inkColor ].
+
+	OPRSTheme use: darkTheme during: [
+			filledMarker shape color: darkTheme inkColor.
+			self assert: filledDiamond color equals: darkTheme inkColor.
+			self assert: filledLabel color equals: darkTheme surfaceColor.
+
+			emptyMarker shape color: darkTheme inkColor.
+			self assert: emptyDiamond color equals: darkTheme surfaceColor.
+			self assert: emptyDiamond borderColor equals: darkTheme inkColor.
+			self assert: emptyLabel color equals: darkTheme inkColor.
+
+			filledMarker shape borderColor: Color transparent.
+			self assert: filledLabel color equals: darkTheme surfaceColor ].
+
+	OPRSTheme use: lightTheme during: [
+			filledMarker shape color: lightTheme inkColor.
+			self assert: filledDiamond color equals: lightTheme inkColor.
+			self assert: filledLabel color equals: lightTheme surfaceColor ]
+]
+
+{ #category : 'tests' }
 OPRSMarkerBuilderTest >> testEmptyMarkersAndBorderColoringComposite [
 
 	| emptyArrow composite box label |

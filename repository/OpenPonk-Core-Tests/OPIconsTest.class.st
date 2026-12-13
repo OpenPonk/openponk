@@ -73,11 +73,10 @@ OPIconsTest >> averageOpaqueLuminanceOf: aForm [
 { #category : 'helpers' }
 OPIconsTest >> collectInstanceSideIconEntriesFor: anIconClass into: aCollection [
 
-	| instance selectors |
+	| instance |
 	(anIconClass class includesSelector: #current) ifFalse: [ ^ self ].
 	instance := anIconClass current.
-	selectors := (anIconClass selectors reject: [ :each | (each endsWith: 'Contents') or: [ each numArgs > 0 ] ]) asArray sorted.
-	selectors do: [ :selector |
+	(self instanceSideIconSelectorsFor: anIconClass) do: [ :selector |
 			| value |
 			value := [ instance perform: selector ]
 				         on: Error
@@ -103,6 +102,14 @@ OPIconsTest >> hasDarkerOpaqueNeighborAt: aPoint in: aForm32 radius: aRadius thr
 					((neighborPixel bitShift: -24) >= 200 and: [ (self luminanceOfPixelWord: neighborPixel) < aLuminanceThreshold ]) ifTrue: [
 						^ true ] ] ].
 	^ false
+]
+
+{ #category : 'helpers' }
+OPIconsTest >> instanceSideIconSelectorsFor: anIconClass [
+
+	^ (anIconClass selectors reject: [ :each |
+		   each = #initialize or: [ (each endsWith: 'Content') or: [ (each endsWith: 'Contents') or: [ each numArgs > 0 ] ] ] ]) asArray
+		  sorted
 ]
 
 { #category : 'helpers' }
@@ -157,6 +164,19 @@ OPIconsTest >> isOpaqueWhiteMattePixel: aPixelWord at: aPoint in: aForm32 [
 ]
 
 { #category : 'helpers' }
+OPIconsTest >> isSelectorUncached: aSelector on: aReceiver [
+
+	| firstForm secondForm |
+	firstForm := [ aReceiver perform: aSelector ]
+		             on: Deprecation
+		             do: [ :warning | warning resume ].
+	secondForm := [ aReceiver perform: aSelector ]
+		              on: Deprecation
+		              do: [ :warning | warning resume ].
+	^ firstForm isForm and: [ firstForm ~~ secondForm ]
+]
+
+{ #category : 'helpers' }
 OPIconsTest >> isSemiWhiteMattePixel: aPixelWord at: aPoint in: aForm32 [
 
 	| alpha luminance |
@@ -170,6 +190,29 @@ OPIconsTest >> isSemiWhiteMattePixel: aPixelWord at: aPoint in: aForm32 [
 		  in: aForm32
 		  radius: 1
 		  threshold: luminance - 0.20
+]
+
+{ #category : 'helpers' }
+OPIconsTest >> isWhiteMattedMonochromeDarkForm: aForm adapter: aDarkAdapter [
+
+	| bits opaqueCount semiCount saturatedCount darkCount |
+	bits := self pixelBitsOf: aForm.
+	opaqueCount := 0.
+	semiCount := 0.
+	saturatedCount := 0.
+	darkCount := 0.
+	bits do: [ :pixel |
+			| alpha |
+			alpha := pixel bitShift: -24.
+			(alpha > 0 and: [ alpha < 255 ]) ifTrue: [ semiCount := semiCount + 1 ].
+			alpha > 16 ifTrue: [
+					opaqueCount := opaqueCount + 1.
+					(self saturationOfPixelWord: pixel) > 0.15 ifTrue: [ saturatedCount := saturatedCount + 1 ].
+					(self luminanceOfPixelWord: pixel) < 0.35 ifTrue: [ darkCount := darkCount + 1 ] ] ].
+	opaqueCount = 0 ifTrue: [ ^ false ].
+	^ saturatedCount / opaqueCount asFloat < 0.10 and: [
+			  semiCount / opaqueCount asFloat < 0.10 and: [
+				  darkCount / opaqueCount asFloat >= 0.20 and: [ (aDarkAdapter isMonochromeDarkForm: aForm) not ] ] ]
 ]
 
 { #category : 'helpers' }
@@ -253,6 +296,37 @@ OPIconsTest >> testAllProductionIconsHaveNoWhiteMatteHalo [
 								 stream print: counts y.
 								 stream nextPut: $) ]) ] ].
 	self assertEmpty: offending
+]
+
+{ #category : 'tests' }
+OPIconsTest >> testAllProductionIconsHaveNoWhiteMattedMonochromeDarkIcon [
+
+	| darkAdapter offending |
+	darkAdapter := OPIconThemeAdapter forUITheme: PharoDarkTheme new.
+	offending := (self allProductionIconEntriesIn: PharoLightTheme new)
+		             select: [ :entry | self isWhiteMattedMonochromeDarkForm: entry third adapter: darkAdapter ]
+		             thenCollect: [ :entry |
+				             String streamContents: [ :stream |
+						             stream nextPutAll: entry first name.
+						             stream nextPutAll: '>>#'.
+						             stream nextPutAll: entry second asString ] ].
+	self assertEmpty: offending
+]
+
+{ #category : 'tests' }
+OPIconsTest >> testAllProductionIconsReturnCachedIdenticalFormsPerTheme [
+
+	| iconClasses uncached |
+	iconClasses := (OPIcons allSubclasses reject: [ :eachClass | eachClass package name endsWith: '-Tests' ]) sorted: [ :first :second |
+		               first name <= second name ].
+	uncached := {
+		            PharoLightTheme new.
+		            PharoDarkTheme new.
+		            DarkBlueTheme new } flatCollect: [ :uiTheme |
+			            OPIconThemeAdapter useUITheme: uiTheme during: [
+					            OPIcons resetIcons.
+					            iconClasses flatCollect: [ :iconClass | self uncachedProductionIconsFor: iconClass in: uiTheme ] ] ].
+	self assertEmpty: uncached
 ]
 
 { #category : 'tests' }
@@ -529,6 +603,26 @@ OPIconsTest >> testThemeChangedAndUIThemeChangedInvalidateIconCache [
 	OPDiagramTheme codeSupportAnnouncer announce: UIThemeChanged new.
 	fourthIcon := OPCoreIcons opDiagramIcon.
 	self deny: fourthIcon identicalTo: thirdIcon
+]
+
+{ #category : 'helpers' }
+OPIconsTest >> uncachedProductionIconsFor: anIconClass in: aUITheme [
+
+	| receiver selectors |
+	selectors := anIconClass iconSelectors asArray sorted.
+	selectors isEmpty
+		ifTrue: [
+				(anIconClass class includesSelector: #current) ifFalse: [ ^ #(  ) ].
+				receiver := anIconClass current.
+				selectors := self instanceSideIconSelectorsFor: anIconClass ]
+		ifFalse: [ receiver := anIconClass ].
+	^ selectors select: [ :selector | self isSelectorUncached: selector on: receiver ] thenCollect: [ :selector |
+			  String streamContents: [ :stream |
+					  stream nextPutAll: aUITheme class name.
+					  stream nextPutAll: ': '.
+					  stream nextPutAll: anIconClass name.
+					  stream nextPutAll: '>>#'.
+					  stream nextPutAll: selector asString ] ]
 ]
 
 { #category : 'helpers' }

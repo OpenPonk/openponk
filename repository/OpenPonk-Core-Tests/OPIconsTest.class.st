@@ -7,6 +7,33 @@ Class {
 }
 
 { #category : 'helpers' }
+OPIconsTest >> allProductionIconEntriesIn: aUITheme [
+
+	| entries |
+	entries := OrderedCollection new.
+	OPIconThemeAdapter useUITheme: aUITheme during: [
+			OPIcons resetIcons.
+			((OPIcons allSubclasses reject: [ :eachClass | eachClass package name endsWith: '-Tests' ]) sorted: [ :first :second |
+				 first name <= second name ]) do: [ :iconClass |
+					| selectors |
+					selectors := iconClass iconSelectors asArray sorted.
+					selectors isEmpty
+						ifTrue: [ self collectInstanceSideIconEntriesFor: iconClass into: entries ]
+						ifFalse: [
+								selectors do: [ :selector |
+										| form |
+										form := [ iconClass perform: selector ]
+											        on: Deprecation
+											        do: [ :warning | warning resume ].
+										form isForm ifTrue: [
+												entries add: {
+														iconClass.
+														selector.
+														form } ] ] ] ] ].
+	^ entries
+]
+
+{ #category : 'helpers' }
 OPIconsTest >> alphaValuesOf: aForm [
 
 	| form32 width height values |
@@ -44,12 +71,135 @@ OPIconsTest >> averageOpaqueLuminanceOf: aForm [
 ]
 
 { #category : 'helpers' }
+OPIconsTest >> collectInstanceSideIconEntriesFor: anIconClass into: aCollection [
+
+	| instance selectors |
+	(anIconClass class includesSelector: #current) ifFalse: [ ^ self ].
+	instance := anIconClass current.
+	selectors := (anIconClass selectors reject: [ :each | (each endsWith: 'Contents') or: [ each numArgs > 0 ] ]) asArray sorted.
+	selectors do: [ :selector |
+			| value |
+			value := [ instance perform: selector ]
+				         on: Error
+				         do: [ :error | nil ].
+			(value isNotNil and: [ value isForm ]) ifTrue: [
+					aCollection add: {
+							anIconClass.
+							selector.
+							value } ] ]
+]
+
+{ #category : 'helpers' }
+OPIconsTest >> hasDarkerOpaqueNeighborAt: aPoint in: aForm32 radius: aRadius threshold: aLuminanceThreshold [
+
+	| width height bits |
+	width := aForm32 width.
+	height := aForm32 height.
+	bits := aForm32 bits.
+	(aPoint y - aRadius max: 0) to: (aPoint y + aRadius min: height - 1) do: [ :neighborRow |
+			(aPoint x - aRadius max: 0) to: (aPoint x + aRadius min: width - 1) do: [ :neighborColumn |
+					| neighborPixel |
+					neighborPixel := bits at: neighborRow * width + neighborColumn + 1.
+					((neighborPixel bitShift: -24) >= 200 and: [ (self luminanceOfPixelWord: neighborPixel) < aLuminanceThreshold ]) ifTrue: [
+						^ true ] ] ].
+	^ false
+]
+
+{ #category : 'helpers' }
+OPIconsTest >> isExteriorTransparentNeighborAt: aPoint in: aForm32 [
+
+	| width height bits |
+	width := aForm32 width.
+	height := aForm32 height.
+	bits := aForm32 bits.
+	#( #( -1 0 ) #( 1 0 ) #( 0 -1 ) #( 0 1 ) ) do: [ :delta |
+			| neighborColumn neighborRow |
+			neighborColumn := aPoint x + delta first.
+			neighborRow := aPoint y + delta second.
+			(neighborColumn >= 0 and: [ neighborColumn < width and: [ neighborRow >= 0 and: [ neighborRow < height ] ] ]) ifTrue: [
+				((bits at: neighborRow * width + neighborColumn + 1) bitShift: -24) <= 16 ifTrue: [ ^ true ] ] ].
+	^ false
+]
+
+{ #category : 'helpers' }
+OPIconsTest >> isMonochromeForm: aForm [
+
+	| form32 bits visibleCount saturatedCount |
+	form32 := (aForm asFormOfDepth: 32) deepCopy.
+	form32 unhibernate.
+	bits := form32 bits.
+	visibleCount := 0.
+	saturatedCount := 0.
+	1 to: bits size do: [ :index |
+			| pixel |
+			pixel := bits at: index.
+			(pixel bitShift: -24) > 16 ifTrue: [
+					visibleCount := visibleCount + 1.
+					(self saturationOfPixelWord: pixel) > 0.15 ifTrue: [ saturatedCount := saturatedCount + 1 ] ] ].
+	visibleCount = 0 ifTrue: [ ^ false ].
+	^ saturatedCount / visibleCount asFloat < 0.10
+]
+
+{ #category : 'helpers' }
+OPIconsTest >> isOpaqueWhiteMattePixel: aPixelWord at: aPoint in: aForm32 [
+
+	| alpha luminance |
+	alpha := aPixelWord bitShift: -24.
+	alpha >= 220 ifFalse: [ ^ false ].
+	(self saturationOfPixelWord: aPixelWord) < 0.25 ifFalse: [ ^ false ].
+	luminance := self luminanceOfPixelWord: aPixelWord.
+	luminance > 0.55 ifFalse: [ ^ false ].
+	^ self
+		  hasDarkerOpaqueNeighborAt: aPoint
+		  in: aForm32
+		  radius: 2
+		  threshold: luminance - 0.15
+]
+
+{ #category : 'helpers' }
+OPIconsTest >> isSemiWhiteMattePixel: aPixelWord at: aPoint in: aForm32 [
+
+	| alpha luminance |
+	alpha := aPixelWord bitShift: -24.
+	(alpha > 16 and: [ alpha < 220 ]) ifFalse: [ ^ false ].
+	(self saturationOfPixelWord: aPixelWord) < 0.25 ifFalse: [ ^ false ].
+	luminance := self luminanceOfPixelWord: aPixelWord.
+	luminance > 0.68 ifFalse: [ ^ false ].
+	^ self
+		  hasDarkerOpaqueNeighborAt: aPoint
+		  in: aForm32
+		  radius: 1
+		  threshold: luminance - 0.20
+]
+
+{ #category : 'helpers' }
+OPIconsTest >> luminanceOfPixelWord: aPixelWord [
+
+	^ ((aPixelWord bitShift: -16) bitAnd: 255) * 0.299 + (((aPixelWord bitShift: -8) bitAnd: 255) * 0.587)
+	  + ((aPixelWord bitAnd: 255) * 0.114) / 255.0
+]
+
+{ #category : 'helpers' }
 OPIconsTest >> pixelBitsOf: aForm [
 
 	| form32 |
 	form32 := aForm asFormOfDepth: 32.
 	form32 unhibernate.
 	^ form32 bits copy
+]
+
+{ #category : 'helpers' }
+OPIconsTest >> saturationOfPixelWord: aPixelWord [
+
+	| red green blue maximum minimum |
+	red := ((aPixelWord bitShift: -16) bitAnd: 255) / 255.0.
+	green := ((aPixelWord bitShift: -8) bitAnd: 255) / 255.0.
+	blue := (aPixelWord bitAnd: 255) / 255.0.
+	maximum := red max: (green max: blue).
+	minimum := red min: (green min: blue).
+	^ maximum <= 0.0
+		  ifTrue: [ 0.0 ]
+		  ifFalse: [ maximum - minimum / maximum ]
 ]
 
 { #category : 'running' }
@@ -82,6 +232,52 @@ OPIconsTest >> testAllCoreAndIdeaIconsDecodeToValidForms [
 			self
 				assert: form height > 0
 				description: iconClass name , '>>#' , sel asString , ' must have positive height' ] ]
+]
+
+{ #category : 'tests' }
+OPIconsTest >> testAllProductionIconsHaveNoWhiteMatteHalo [
+
+	| offending |
+	offending := OrderedCollection new.
+	(self allProductionIconEntriesIn: PharoLightTheme new) do: [ :entry |
+			| counts |
+			counts := self whiteMatteHaloCountsOf: entry third.
+			(counts x > 0 or: [ counts y > 0 ]) ifTrue: [
+					offending add: (String streamContents: [ :stream |
+								 stream nextPutAll: entry first name.
+								 stream nextPutAll: '>>#'.
+								 stream nextPutAll: entry second asString.
+								 stream nextPutAll: ' (opaqueMatte='.
+								 stream print: counts x.
+								 stream nextPutAll: ', semiMatte='.
+								 stream print: counts y.
+								 stream nextPut: $) ]) ] ].
+	self assertEmpty: offending
+]
+
+{ #category : 'tests' }
+OPIconsTest >> testAllProductionMonochromeIconsAreReadableInDarkTheme [
+
+	| lightEntries darkEntriesByKey offending |
+	lightEntries := self allProductionIconEntriesIn: PharoLightTheme new.
+	darkEntriesByKey := Dictionary new.
+	(self allProductionIconEntriesIn: PharoDarkTheme new) do: [ :entry |
+		darkEntriesByKey at: entry first name -> entry second put: entry third ].
+	offending := OrderedCollection new.
+	lightEntries do: [ :entry |
+			(self isMonochromeForm: entry third) ifTrue: [
+					| darkForm luminance |
+					darkForm := darkEntriesByKey at: entry first name -> entry second.
+					luminance := self averageOpaqueLuminanceOf: darkForm.
+					luminance < 0.45 ifTrue: [
+							offending add: (String streamContents: [ :stream |
+										 stream nextPutAll: entry first name.
+										 stream nextPutAll: '>>#'.
+										 stream nextPutAll: entry second asString.
+										 stream nextPutAll: ' (darkLuminance='.
+										 stream print: (luminance round: 2).
+										 stream nextPut: $) ]) ] ] ].
+	self assertEmpty: offending
 ]
 
 { #category : 'tests' }
@@ -296,6 +492,24 @@ OPIconsTest >> testOPIconsLookupAndResetAndInspection [
 ]
 
 { #category : 'tests' }
+OPIconsTest >> testPropertiesIconHasNoWhiteBevelAndIsReadableInDarkTheme [
+
+	| lightIcon darkIcon |
+	lightIcon := nil.
+	darkIcon := nil.
+	OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+			OPIcons resetIcons.
+			lightIcon := OPIdeaActionsIcons propertiesIcon ].
+	self assert: (self whiteMatteHaloCountsOf: lightIcon) equals: 0 @ 0.
+	OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+			OPIcons resetIcons.
+			darkIcon := OPIdeaActionsIcons propertiesIcon ].
+	self
+		assert: (self averageOpaqueLuminanceOf: darkIcon) > 0.50
+		description: 'OPIdeaActionsIcons>>#propertiesIcon must remain clearly readable in dark theme'
+]
+
+{ #category : 'tests' }
 OPIconsTest >> testThemeChangedAndUIThemeChangedInvalidateIconCache [
 
 	| firstIcon secondIcon thirdIcon fourthIcon |
@@ -315,4 +529,26 @@ OPIconsTest >> testThemeChangedAndUIThemeChangedInvalidateIconCache [
 	OPDiagramTheme codeSupportAnnouncer announce: UIThemeChanged new.
 	fourthIcon := OPCoreIcons opDiagramIcon.
 	self deny: fourthIcon identicalTo: thirdIcon
+]
+
+{ #category : 'helpers' }
+OPIconsTest >> whiteMatteHaloCountsOf: aForm [
+
+	| form32 width height bits opaqueMatte semiMatte |
+	form32 := (aForm asFormOfDepth: 32) deepCopy.
+	form32 unhibernate.
+	width := form32 width.
+	height := form32 height.
+	bits := form32 bits.
+	opaqueMatte := 0.
+	semiMatte := 0.
+	0 to: height - 1 do: [ :row |
+			0 to: width - 1 do: [ :column |
+					| pixel point |
+					pixel := bits at: row * width + column + 1.
+					point := column @ row.
+					((pixel bitShift: -24) > 16 and: [ self isExteriorTransparentNeighborAt: point in: form32 ]) ifTrue: [
+							(self isOpaqueWhiteMattePixel: pixel at: point in: form32) ifTrue: [ opaqueMatte := opaqueMatte + 1 ].
+							(self isSemiWhiteMattePixel: pixel at: point in: form32) ifTrue: [ semiMatte := semiMatte + 1 ] ] ] ].
+	^ opaqueMatte @ semiMatte
 ]

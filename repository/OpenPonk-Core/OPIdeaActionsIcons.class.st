@@ -12,15 +12,12 @@ Class {
 { #category : 'accessing - icons' }
 OPIdeaActionsIcons class >> propertiesIcon [
 
-	^ self iconAt: #propertiesIcon fromContents: self propertiesIconContents
+	^ self darkColoredIconAt: #propertiesIcon fromContents: self propertiesIconContents
 ]
 
 { #category : 'private - contents' }
 OPIdeaActionsIcons class >> propertiesIconContents [
 	"Private - Method generated with the content of the file File @ D:\OpenPonk\icons\idea\actions\properties.png"
-	^ 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAuUlEQVR42mP4//8/AyUYTERG
-Rv6PiIz6D6KB+AwQl4dFRieIx7b+B2KGqqoqrBjFAJDiR48f/H/14sn/O/fvgfkVczcSb0D2
-lNX/oTaaQ+klL58/gRnwHxtGMeDp00cgxcegmvcCvdAMcg3RBkAVSwHxBiDmRxIjzgvbtmyC
-BSIcE20AUCEI/8eGcWnGcAE2jE8zhgHoNoO8RJILoBph3oGLQRUTFwu0NID8aAQZRjAz4YtG
-ogygBAMA5Stta5h2zD4AAAAASUVORK5CYII='
+
+	^ 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAo0lEQVR4XmP4//8/w38KMJiIjIz8HxEZ9R9EA/EZIC4Pi4xOEI9t/Q/EDFVVVVgxigEgxQxIAMSvmLuReAOyp6z+D7XRHEovgRoEUvwfG0YxAKr4GFTzXqAXmskxQAqINwAxP5IYcV4AKYYGIhwTbcCrF08YcAFcmjFcgA3j04zVCxS5AKQY5BUYholBFRMXC7Q0gPxoBBlGMDPhi0aiDKAEAwDjienwe+LcbQAAAABJRU5ErkJggg=='
 ]

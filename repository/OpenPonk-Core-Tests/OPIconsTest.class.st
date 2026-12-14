@@ -71,6 +71,12 @@ OPIconsTest >> averageOpaqueLuminanceOf: aForm [
 ]
 
 { #category : 'helpers' }
+OPIconsTest >> base64PngForForm: aForm [
+
+	^ (ByteArray streamContents: [ :stream | PNGReadWriter putForm: aForm onStream: stream ]) base64Encoded
+]
+
+{ #category : 'helpers' }
 OPIconsTest >> collectInstanceSideIconEntriesFor: anIconClass into: aCollection [
 
 	| instance |
@@ -440,6 +446,94 @@ OPIconsTest >> testDarkColoredAdaptationEliminatesNearBlackNoiseAndModeratesSatu
 ]
 
 { #category : 'tests' }
+OPIconsTest >> testDarkColoredAndExplicitDarkHiDpiFormSets [
+
+	| colored1x colored2x coloredBase641x coloredBase642x lightBrand1x lightBrand2x darkBrand1x darkBrand2x lightBrandBase641x lightBrandBase642x darkBrandBase641x darkBrandBase642x formMapping darkColoredFormSet lightBrandForm1x lightBrandFormSet darkBrandForm1x darkBrandFormSet targetCanvas scalingCanvas |
+	colored1x := (Form extent: 4 @ 4 depth: 32)
+		             fillColor: (Color fromHexString: '0063A8');
+		             yourself.
+	colored2x := (Form extent: 8 @ 8 depth: 32)
+		             fillColor: (Color fromHexString: '0063A8');
+		             yourself.
+	coloredBase641x := self base64PngForForm: colored1x.
+	coloredBase642x := self base64PngForForm: colored2x.
+
+	lightBrand1x := (Form extent: 4 @ 4 depth: 32)
+		                fillColor: Color red;
+		                yourself.
+	lightBrand2x := (Form extent: 8 @ 8 depth: 32)
+		                fillColor: Color blue;
+		                yourself.
+	darkBrand1x := (Form extent: 4 @ 4 depth: 32)
+		               fillColor: Color green;
+		               yourself.
+	darkBrand2x := (Form extent: 8 @ 8 depth: 32)
+		               fillColor: Color yellow;
+		               yourself.
+	lightBrandBase641x := self base64PngForForm: lightBrand1x.
+	lightBrandBase642x := self base64PngForForm: lightBrand2x.
+	darkBrandBase641x := self base64PngForForm: darkBrand1x.
+	darkBrandBase642x := self base64PngForForm: darkBrand2x.
+	formMapping := ScalingCanvas classPool at: #FormMapping.
+	lightBrandForm1x := nil.
+
+	OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+			OPStubRawIcons resetIcons.
+			darkColoredFormSet := OPStubRawIcons
+				                      darkColoredIconFormSetAt: #stubDarkColored
+				                      fromContents: coloredBase641x
+				                      contents2x: coloredBase642x.
+			self
+				assert: (OPStubRawIcons darkColoredIconAt: #stubDarkColored fromContents: coloredBase641x contents2x: coloredBase642x)
+				identicalTo: darkColoredFormSet asForm.
+			self assert: (formMapping at: darkColoredFormSet asForm ifAbsent: [ nil ]) identicalTo: (darkColoredFormSet asFormAtScale: 2).
+			self
+				assert: (self averageOpaqueLuminanceOf: darkColoredFormSet asForm) > 0.40
+				description: '1x dark-colored icon must be brightened in dark mode'.
+			self
+				assert: (self averageOpaqueLuminanceOf: (darkColoredFormSet asFormAtScale: 2)) > 0.40
+				description: '2x dark-colored icon must be brightened in dark mode' ].
+
+	OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+			lightBrandForm1x := OPStubRawIcons
+				                    iconAt: #stubExplicitBrand
+				                    fromContents: lightBrandBase641x
+				                    contents2x: lightBrandBase642x
+				                    darkContents: darkBrandBase641x
+				                    darkContents2x: darkBrandBase642x.
+			lightBrandFormSet := OPStubRawIcons formSetAt: #stubExplicitBrand ifAbsent: [ nil ].
+			self assert: lightBrandForm1x identicalTo: lightBrandFormSet asForm.
+			self assert: (lightBrandForm1x colorAt: 1 @ 1) equals: Color red.
+			self assert: ((lightBrandFormSet asFormAtScale: 2) colorAt: 1 @ 1) equals: Color blue.
+			self assert: (formMapping at: lightBrandForm1x ifAbsent: [ nil ]) identicalTo: (lightBrandFormSet asFormAtScale: 2).
+
+			targetCanvas := FormCanvas extent: 8 @ 8 depth: 32.
+			scalingCanvas := ScalingCanvas formCanvas: targetCanvas scale: 2.
+			scalingCanvas
+				image: lightBrandForm1x
+				at: 0 @ 0
+				sourceRect: lightBrandForm1x boundingBox
+				rule: Form over.
+			self assert: (targetCanvas form colorAt: 2 @ 2) equals: Color blue ].
+
+	OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+			darkBrandForm1x := OPStubRawIcons
+				                   iconAt: #stubExplicitBrand
+				                   fromContents: lightBrandBase641x
+				                   contents2x: lightBrandBase642x
+				                   darkContents: darkBrandBase641x
+				                   darkContents2x: darkBrandBase642x.
+			darkBrandFormSet := OPStubRawIcons formSetAt: #stubExplicitBrand ifAbsent: [ nil ].
+			self
+				deny: (formMapping includesKey: lightBrandForm1x)
+				description: 'Light brand override key must be unregistered after switching to dark theme'.
+			self assert: darkBrandForm1x identicalTo: darkBrandFormSet asForm.
+			self assert: (darkBrandForm1x colorAt: 1 @ 1) equals: Color green.
+			self assert: ((darkBrandFormSet asFormAtScale: 2) colorAt: 1 @ 1) equals: Color yellow.
+			self assert: (formMapping at: darkBrandForm1x ifAbsent: [ nil ]) identicalTo: (darkBrandFormSet asFormAtScale: 2) ]
+]
+
+{ #category : 'tests' }
 OPIconsTest >> testDarkModeAdaptsMonochromeAndDarkColoredIconsPreservingAlphaAndColoredIcons [
 
 	| lightMonochromeForms lightDarkColoredForms lightSelectBits lightZoomInBits |
@@ -516,6 +610,92 @@ OPIconsTest >> testDarkOpenPonkLogoAndIconHaveNoNeonSaturationAndCleanSourceAlph
 								assert: color hslSaturation <= 0.68
 								description: 'Adapted dark logo/icon must not contain garish neon-saturated pixels'.
 							self assert: color lightness <= 0.90 description: 'Adapted dark logo/icon must not use harsh pure #FFFFFF' ] ] ]
+]
+
+{ #category : 'tests' }
+OPIconsTest >> testFormSetLookupAdaptsRawSubclassAndLogoFormSetMatchesLogo [
+
+	| rawFormSet logoFormSet |
+	OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+			OPStubRawIcons resetIcons.
+			rawFormSet := OPStubRawIcons formSetAt: #stubRawBlackIcon ifAbsent: [ nil ].
+			self assert: rawFormSet class identicalTo: FormSet.
+			self
+				assert: (self averageOpaqueLuminanceOf: rawFormSet asForm) > 0.65
+				description: 'Unmigrated raw OPIcons subclass formSet lookup must adapt for dark theme'.
+			self assert: (OPStubRawIcons at: #stubRawBlackIcon ifAbsent: [ nil ]) identicalTo: rawFormSet asForm ].
+
+	OPIcons resetIcons.
+	logoFormSet := OPCoreIcons logoFormSet.
+	self assert: logoFormSet class identicalTo: FormSet.
+	self assert: OPCoreIcons logo identicalTo: logoFormSet asForm.
+	self assert: (OPCoreIcons formSetAt: #logo ifAbsent: [ nil ]) identicalTo: logoFormSet
+]
+
+{ #category : 'tests' }
+OPIconsTest >> testHiDpiFormSetCachingAndScalingCanvasRegistration [
+
+	| light1x light2x base641x base642x formMapping existingSystemKey existingSystemValue lightFormSet lightForm1x lightForm2x targetCanvas scalingCanvas darkFormSet darkForm1x darkForm2x |
+	light1x := (Form extent: 4 @ 4 depth: 32)
+		           fillColor: Color black;
+		           yourself.
+	light2x := (Form extent: 8 @ 8 depth: 32)
+		           fillColor: Color black;
+		           yourself.
+	base641x := self base64PngForForm: light1x.
+	base642x := self base64PngForForm: light2x.
+	formMapping := ScalingCanvas classPool at: #FormMapping.
+	existingSystemKey := Smalltalk ui icons iconNamed: #smallSave.
+	existingSystemValue := formMapping at: existingSystemKey ifAbsent: [ nil ].
+	lightForm1x := nil.
+	darkForm1x := nil.
+
+	OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+			OPStubRawIcons resetIcons.
+			lightFormSet := OPStubRawIcons iconFormSetAt: #stubHiDpiIcon fromContents: base641x contents2x: base642x.
+			self assert: lightFormSet class identicalTo: FormSet.
+			self assert: lightFormSet extent equals: 4 @ 4.
+			self assert: lightFormSet depth equals: 32.
+			self assertCollection: (lightFormSet forms collect: #extent) hasSameElements: {
+					(4 @ 4).
+					(8 @ 8) }.
+
+			lightForm1x := OPStubRawIcons iconAt: #stubHiDpiIcon fromContents: base641x contents2x: base642x.
+			lightForm2x := lightFormSet asFormAtScale: 2.
+			self assert: lightForm1x identicalTo: lightFormSet asForm.
+			self assert: (OPStubRawIcons formSetAt: #stubHiDpiIcon ifAbsent: [ nil ]) identicalTo: lightFormSet.
+			self assert: (OPStubRawIcons formSetAt: #stubHiDpiIcon ifPresent: [ :each | each ]) identicalTo: lightFormSet.
+			self assert: (OPStubRawIcons formSetAt: #missingHiDpiIcon ifAbsent: [ #missing ]) equals: #missing.
+			self assert: (OPStubRawIcons formSetAt: #missingHiDpiIcon ifPresent: [ :each | each ]) identicalTo: nil.
+			self assert: (formMapping at: lightForm1x ifAbsent: [ nil ]) identicalTo: lightForm2x.
+
+			targetCanvas := FormCanvas extent: 16 @ 16 depth: 32.
+			scalingCanvas := ScalingCanvas formCanvas: targetCanvas scale: 2.
+			self assert: (scalingCanvas scaledFormForFormSet: (FormSet form: lightForm1x)) identicalTo: lightForm2x ].
+
+	OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+			darkFormSet := OPStubRawIcons iconFormSetAt: #stubHiDpiIcon fromContents: base641x contents2x: base642x.
+			darkForm1x := darkFormSet asForm.
+			darkForm2x := darkFormSet asFormAtScale: 2.
+			self
+				deny: (formMapping includesKey: lightForm1x)
+				description: 'Theme switch must unregister previous theme 1x form from ScalingCanvas FormMapping'.
+			self assert: (formMapping at: darkForm1x ifAbsent: [ nil ]) identicalTo: darkForm2x.
+			self
+				assert: (self averageOpaqueLuminanceOf: darkForm1x) > 0.65
+				description: '1x monochrome form must be adapted for dark theme'.
+			self
+				assert: (self averageOpaqueLuminanceOf: darkForm2x) > 0.65
+				description: '2x monochrome form must be adapted for dark theme' ].
+
+	"Unregistering must remain idempotent even if external code already removed the FormMapping entry"
+	formMapping removeKey: darkForm1x.
+	OPStubRawIcons resetIcons.
+	self
+		deny: (formMapping includesKey: darkForm1x)
+		description: 'resetIcons must unregister tracked forms from ScalingCanvas FormMapping'.
+	existingSystemValue ifNotNil: [
+		self assert: (formMapping at: existingSystemKey ifAbsent: [ nil ]) identicalTo: existingSystemValue ]
 ]
 
 { #category : 'tests' }

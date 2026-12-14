@@ -61,6 +61,31 @@ OPDiagramFigureColorCommandTest >> testColorCommandContextMenuActivationsAndDefa
 ]
 
 { #category : 'tests' }
+OPDiagramFigureColorCommandTest >> testColorCommandMenuIconFormSetProvides1xAnd2xSwatches [
+
+	| blueCommand formSet form1x form2x expectedFillPixel expectedBorderPixel |
+	blueCommand := OPDiagramFigureBlueFillColorCommand new.
+	formSet := blueCommand defaultMenuIconFormSet.
+	expectedFillPixel := blueCommand adaptedMenuSwatchColor pixelValueForDepth: 32.
+	expectedBorderPixel := OPDiagramTheme current mutedInkColor pixelValueForDepth: 32.
+
+	self assert: formSet class identicalTo: FormSet.
+	self assert: formSet extent equals: 25 @ 20.
+	self assert: formSet depth equals: 32.
+	self assertCollection: (formSet forms collect: #extent) hasSameElements: {
+			(25 @ 20).
+			(50 @ 40) }.
+
+	form1x := formSet asForm.
+	form2x := formSet asFormAtScale: 2.
+	self assert: (form1x pixelValueAt: 0 @ 0) equals: expectedBorderPixel.
+	self assert: (form1x pixelValueAt: 1 @ 1) equals: expectedFillPixel.
+	self assert: (form2x pixelValueAt: 0 @ 0) equals: expectedBorderPixel.
+	self assert: (form2x pixelValueAt: 1 @ 1) equals: expectedBorderPixel.
+	self assert: (form2x pixelValueAt: 2 @ 2) equals: expectedFillPixel
+]
+
+{ #category : 'tests' }
 OPDiagramFigureColorCommandTest >> testColorCommandMenuNamesIconsAbstractChecksAndDirectExecution [
 
 	| element shape toolContext yellowCmd blueCmd greenCmd fontCmd defaultStrokeCmd customColorCmd |

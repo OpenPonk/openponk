@@ -163,6 +163,81 @@ OPApplicationTest >> testEntryPointsShareOPApplicationCurrent [
 ]
 
 { #category : 'tests' }
+OPApplicationTest >> testIconProviderFormSetAdaptsDarkSystemIcons2xAndCleansUpScalingCanvasMapping [
+
+	| openPonkProvider absentSentinel formMapping existingSystemKey existingSystemValue darkForms1x customDarkTheme customDarkForms1x |
+	openPonkProvider := OPIconProvider new.
+	absentSentinel := Object new.
+	formMapping := ScalingCanvas classPool at: #FormMapping.
+	existingSystemKey := Smalltalk ui icons iconNamed: #smallSave.
+	existingSystemValue := formMapping at: existingSystemKey ifAbsent: [ nil ].
+	darkForms1x := OrderedCollection new.
+	customDarkForms1x := OrderedCollection new.
+
+	[
+		self assert: (openPonkProvider iconFormSetNamed: nil ifAbsent: [ absentSentinel ]) identicalTo: absentSentinel.
+		self
+			assert: (openPonkProvider iconFormSetNamed: #nonExistentOpenPonkIconXYZ ifAbsent: [ absentSentinel ])
+			identicalTo: absentSentinel.
+		self
+			assert: (openPonkProvider iconFormSetNamed: #openponkIcon ifAbsent: [ absentSentinel ])
+			identicalTo: (OPCoreIcons formSetAt: #openponkIcon ifAbsent: [ nil ]).
+
+		OPIconThemeAdapter
+			useUITheme: PharoLightTheme new
+			during: [ self assert: (openPonkProvider iconFormSetNamed: #github ifAbsent: [ absentSentinel ]) identicalTo: absentSentinel ].
+
+		OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+				OPIconProvider darkAdaptedSystemIconNames do: [ :iconName |
+						| formSet form1x form2x |
+						formSet := openPonkProvider iconFormSetNamed: iconName ifAbsent: [ absentSentinel ].
+						self assert: formSet class identicalTo: FormSet.
+						form1x := formSet asForm.
+						form2x := formSet asFormAtScale: 2.
+						darkForms1x add: form1x.
+						self assert: form2x extent equals: form1x extent * 2.
+						self assert: (openPonkProvider iconNamed: iconName ifAbsent: [ nil ]) identicalTo: form1x.
+						self assert: (formMapping at: form1x ifAbsent: [ nil ]) identicalTo: form2x.
+						self assert: (self averageOpaqueLuminanceOf: form1x) > 0.65 description: '1x dark-adapted system icon must be bright'.
+						self assert: (self averageOpaqueLuminanceOf: form2x) > 0.65 description: '2x dark-adapted system icon must be bright' ] ].
+
+		customDarkTheme := PharoDarkTheme new.
+		customDarkTheme stub textColor willReturn: Color yellow.
+		OPIconThemeAdapter useUITheme: customDarkTheme during: [
+				OPIconProvider darkAdaptedSystemIconNames do: [ :iconName |
+						| formSet form1x form2x |
+						formSet := openPonkProvider iconFormSetNamed: iconName ifAbsent: [ absentSentinel ].
+						form1x := formSet asForm.
+						form2x := formSet asFormAtScale: 2.
+						customDarkForms1x add: form1x.
+						self assert: (formMapping at: form1x ifAbsent: [ nil ]) identicalTo: form2x ].
+				darkForms1x do: [ :oldForm |
+						self
+							deny: (formMapping includesKey: oldForm)
+							description: 'Theme key change must unregister previous dark system icon forms from FormMapping' ] ].
+
+		OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+				self assert: (openPonkProvider iconFormSetNamed: #github ifAbsent: [ absentSentinel ]) identicalTo: absentSentinel.
+				customDarkForms1x do: [ :oldForm |
+						self
+							deny: (formMapping includesKey: oldForm)
+							description: 'Switching to light theme must unregister previous dark system icon forms from FormMapping' ] ].
+
+		OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+				| formSet form1x |
+				formSet := openPonkProvider iconFormSetNamed: #github ifAbsent: [ absentSentinel ].
+				form1x := formSet asForm.
+				self assert: (formMapping includesKey: form1x) description: 'Dark #github 1x form must be registered before reset'.
+				openPonkProvider reset.
+				self
+					deny: (formMapping includesKey: form1x)
+					description: 'OPIconProvider reset must unregister tracked dark system icon forms from FormMapping' ].
+		existingSystemValue ifNotNil: [
+			self assert: (formMapping at: existingSystemKey ifAbsent: [ nil ]) identicalTo: existingSystemValue ] ] ensure: [
+		openPonkProvider reset ]
+]
+
+{ #category : 'tests' }
 OPApplicationTest >> testIconProviderResolvesStandardOpenPonkNilAndAbsentIcons [
 
 	| compositeProvider openPonkProvider standardIcon openPonkIcon absentSentinel |

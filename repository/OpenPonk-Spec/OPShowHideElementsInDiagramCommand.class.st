@@ -29,7 +29,7 @@ OPShowHideElementsInDiagramCommand class >> diagramMenuActivation [
 { #category : 'accessing' }
 OPShowHideElementsInDiagramCommand >> defaultMenuIconFormSet [
 
-	^ FormSet form: OPIdeaActionsIcons propertiesIcon
+	^ OPIdeaActionsIcons formSetAt: #propertiesIcon ifAbsent: [ FormSet form: OPIdeaActionsIcons propertiesIcon ]
 ]
 
 { #category : 'accessing' }

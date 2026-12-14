@@ -100,3 +100,13 @@ OPDiagramCanvasCommandTest >> testShowHideElementsInDiagramCommandExecuteOpensWi
 			self currentWorld submorphs do: [ :each |
 				(each isSystemWindow and: [ (existingWindows includes: each) not ]) ifTrue: [ each delete ] ] ]
 ]
+
+{ #category : 'tests' }
+OPDiagramCanvasCommandTest >> testShowHideElementsInDiagramCommandMenuIconFormSet [
+
+	| formSet |
+	OPIcons resetIcons.
+	formSet := OPShowHideElementsInDiagramCommand new defaultMenuIconFormSet.
+	self assert: formSet class identicalTo: FormSet.
+	self assert: formSet identicalTo: (OPIdeaActionsIcons formSetAt: #propertiesIcon ifAbsent: [ nil ])
+]

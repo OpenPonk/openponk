@@ -112,11 +112,22 @@ OPRoassalShapeColorCommand >> defaultColors [
 { #category : 'accessing' }
 OPRoassalShapeColorCommand >> defaultMenuIconFormSet [
 
-	| form |
-	form := Form extent: 25 @ 20 depth: 32.
-	form fillColor: self adaptedMenuSwatchColor.
-	form borderWidth: 1 color: OPDiagramTheme current mutedInkColor.
-	^ FormSet form: form
+	| swatchColor borderColor form1x form2x |
+	swatchColor := self adaptedMenuSwatchColor.
+	borderColor := OPDiagramTheme current mutedInkColor.
+	form1x := self
+		          menuSwatchFormWithExtent: 25 @ 20
+		          fillColor: swatchColor
+		          borderWidth: 1
+		          borderColor: borderColor.
+	form2x := self
+		          menuSwatchFormWithExtent: 50 @ 40
+		          fillColor: swatchColor
+		          borderWidth: 2
+		          borderColor: borderColor.
+	^ FormSet extent: 25 @ 20 depth: 32 forms: {
+			  form1x.
+			  form2x }
 ]
 
 { #category : 'accessing' }
@@ -146,4 +157,14 @@ OPRoassalShapeColorCommand >> execute [
 			activeUndoManager inTransaction: [
 				commands do: [ :eachCommand | activeUndoManager execute: eachCommand ] ] ]
 		ifNil: [ commands do: [ :eachCommand | eachCommand execute ] ]
+]
+
+{ #category : 'private' }
+OPRoassalShapeColorCommand >> menuSwatchFormWithExtent: anExtent fillColor: aFillColor borderWidth: aBorderWidth borderColor: aBorderColor [
+
+	| form |
+	form := Form extent: anExtent depth: 32.
+	form fillColor: aFillColor.
+	form borderWidth: aBorderWidth color: aBorderColor.
+	^ form
 ]

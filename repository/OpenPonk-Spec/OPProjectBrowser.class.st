@@ -44,8 +44,8 @@ OPProjectBrowser class >> isOpenPonkDesktopLogoMorph: aMorph [
 	| formExtent |
 	(aMorph isKindOf: ImageMorph) ifFalse: [ ^ false ].
 	(aMorph hasProperty: #isOpenPonkDesktopLogo) ifTrue: [ ^ true ].
-	formExtent := aMorph form extent.
-	(formExtent = OPCoreIcons logo extent or: [ formExtent = (425 @ 145) ]) ifFalse: [ ^ false ].
+	formExtent := aMorph formSet extent.
+	(formExtent = OPCoreIcons logoFormSet extent or: [ formExtent = (425 @ 145) ]) ifFalse: [ ^ false ].
 	^ (aMorph form colorAt: 0 @ 0) isTransparent
 ]
 
@@ -74,7 +74,7 @@ OPProjectBrowser class >> refreshDesktopLogo [
 	(self isOpenPonkDesktopLogoMorph: desktopLogo) ifFalse: [ ^ self ].
 	desktopLogo
 		setProperty: #isOpenPonkDesktopLogo toValue: true;
-		image: OPCoreIcons logo
+		formSet: OPCoreIcons logoFormSet
 ]
 
 { #category : 'class initialization' }

@@ -380,6 +380,24 @@ OPProjectBrowserTest >> testRecentListDisplaysProjectsWithAndWithoutStorageFile 
 ]
 
 { #category : 'tests' }
+OPProjectBrowserTest >> testRefreshDesktopLogoInstallsLogoFormSet [
+
+	| previousDesktopLogo opLogoMorph |
+	previousDesktopLogo := PolymorphSystemSettings desktopLogo.
+	opLogoMorph := nil.
+	[
+		OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+				OPIcons resetIcons.
+				opLogoMorph := OPCoreIcons logo asMorph.
+				PolymorphSystemSettings desktopLogo: opLogoMorph ].
+		OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+				OPProjectBrowser refreshDesktopLogo.
+				self assert: opLogoMorph formSet identicalTo: OPCoreIcons logoFormSet ] ] ensure: [
+			PolymorphSystemSettings desktopLogo: previousDesktopLogo.
+			OPIcons resetIcons ]
+]
+
+{ #category : 'tests' }
 OPProjectBrowserTest >> testTemplateSelectionUpdatesProjectNameInput [
 
 	| template |

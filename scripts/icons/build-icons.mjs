@@ -508,6 +508,7 @@ function runPreview(flags) {
 
     // Optional originals
     let orig1Light = null, orig1Dark = null, orig2Light = null, origDimText = null;
+    let origWidth = width, origHeight = height;
     if (origDir) {
       const p1L = path.join(origDir, 'orig-1x-light', `${entry.selector}.png`);
       const p1D = path.join(origDir, 'orig-1x-dark', `${entry.selector}.png`);
@@ -515,7 +516,11 @@ function runPreview(flags) {
       if (fs.existsSync(p1L)) {
         orig1Light = fs.readFileSync(p1L);
         const dim = readPngDimensions(orig1Light);
-        if (dim) origDimText = `${dim.width}×${dim.height}`;
+        if (dim) {
+          origDimText = `${dim.width}×${dim.height}`;
+          origWidth = dim.width;
+          origHeight = dim.height;
+        }
       }
       if (fs.existsSync(p1D)) orig1Dark = fs.readFileSync(p1D);
       if (fs.existsSync(p2L)) orig2Light = fs.readFileSync(p2L);
@@ -530,6 +535,8 @@ function runPreview(flags) {
         label,
         width,
         height,
+        origWidth,
+        origHeight,
         origDimText,
         mode,
         halo1,
@@ -708,8 +715,8 @@ function renderPreviewHtml({ title, isMigration, darkTextHex, rows, pharoRefs, s
           </div>
           <div class="large-grid">
             ${isMigration ? `
-              <div class="large-card light-bg"><div class="cap">Orig 1× Light</div>${renderImgPair(r.orig1Light, r.width, r.height, false, false)}</div>
-              <div class="large-card dark-bg"><div class="cap">Orig 1× Dark</div>${renderImgPair(r.orig1Dark, r.width, r.height, false, false)}</div>
+              <div class="large-card light-bg"><div class="cap">Orig 1× Light</div>${renderImgPair(r.orig1Light, r.origWidth, r.origHeight, false, false)}</div>
+              <div class="large-card dark-bg"><div class="cap">Orig 1× Dark</div>${renderImgPair(r.orig1Dark, r.origWidth, r.origHeight, false, false)}</div>
             ` : ''}
             <div class="large-card light-bg"><div class="cap">New 1× Light (${r.width}×${r.height})</div>${renderImgPair(r.new1Light, r.width, r.height, false, false)}</div>
             <div class="large-card dark-bg"><div class="cap">New 1× Dark (${r.width}×${r.height})</div>${renderImgPair(r.new1Dark, r.width, r.height, false, false)}</div>
@@ -732,9 +739,9 @@ function renderPreviewHtml({ title, isMigration, darkTextHex, rows, pharoRefs, s
         </div>
       </td>
       ${isMigration ? `
-        <td class="light-bg">${renderImgPair(r.orig1Light, r.width, r.height, false, true)}</td>
-        <td class="dark-bg">${renderImgPair(r.orig1Dark, r.width, r.height, false, true)}</td>
-        <td class="light-bg">${renderImgPair(r.orig2Light, r.width, r.height, true, true)}</td>
+        <td class="light-bg">${renderImgPair(r.orig1Light, r.origWidth, r.origHeight, false, true)}</td>
+        <td class="dark-bg">${renderImgPair(r.orig1Dark, r.origWidth, r.origHeight, false, true)}</td>
+        <td class="light-bg">${renderImgPair(r.orig2Light, r.origWidth, r.origHeight, true, true)}</td>
       ` : ''}
       <td class="light-bg">${renderImgPair(r.new1Light, r.width, r.height, false, true)}</td>
       <td class="dark-bg">${renderImgPair(r.new1Dark, r.width, r.height, false, true)}</td>

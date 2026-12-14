@@ -12,98 +12,234 @@ Class {
 { #category : 'accessing - icons' }
 OPIdeaGraphIcons class >> actualZoomIcon [
 
-	^ self iconAt: #actualZoomIcon fromContents: self actualZoomIconContents
+	^ self iconAt: #actualZoomIcon fromContents: self actualZoomIconContents contents2x: self actualZoomIcon2xContents
+]
+
+{ #category : 'private - contents' }
+OPIdeaGraphIcons class >> actualZoomIcon2xContents [
+
+	^ 'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC5ElEQVR4nNWXz04aURTGv6uF
+VY30CYqbLuyidF0bx0foExTSFJcdlo0BBojpkulS2gT7Br6BQ6Jr2VSTbmqfoJjuQLn97uVP
+hstcZiRW019yPIfxcM7HuXeGi8AD838KKNVb23SaZqXYoVsaQYvF/dTOYjCoAtIBkMUsPVog
+VnAkV9Md/2PhErdA0KyEGueRDIoRJb9SPERCrAJGzftnDDM0kw5Nof73gmYgDrGWKvmlQo8v
+FiJokbj7rRxu5BnDEQLf8CjtmSMeCR04nJKLsBiBLh6nd+JEWAUo3NqBByFyWIXn7xW7vLQQ
+t9HyIeUHhiMo2i/v5rEALcDZ/5G7vhkcS4gMX0JIWTupPvdgkCTPrbfynEYbE8TKjl9+H8CC
+eF2/yA/DbyBRhc3miqg8hds4OITEW4aKS7+yu0EfiRYg5TDLUTsS2Oa1yMJbjQsHw6ETl6dw
+m+0M/vQvAazTiCjY7gxB02zVvntSiCrDmcKvGudndDgtb76ks+aZuPUDl65JAyRqfnXXQwTx
+Aurnkg6nlU2da8szcRtfHMjhMUNFh8vgIAJdVGErrNaeDsHesy6dNc9kvAy/GSp6FPCEfo5Y
+ASZJ8xRcBkmnoYBprzDTi0kLJ80zJnBFARn6OWIFLL0Ed7UHlt6E+ikKncdb97NfLrqM5tBF
+FbbCW/XzHh1OKpsZOmtemPH4fzLU72FmYenngEmSPONJ+Ivjz8LCVMBdUWq0vkop3zEcEfdd
+QLPCT1LlJ8mxCNfQXmQCb7umcrQQ9vErrALmzgPqkJFK1aLOA+Kmvy0lGyuxkdhF2AWwME9E
+XYbrNAMRQCFkxt7UJFqEVYBCi7jue2wy2VBxXLGkS09km38M5kUsFDAhJMQB8JQWRjUNABxx
+iYLJEs0dTKbMikgkwEQ/5cYs2pxJRCwl4DZYRaTSG2pa/1yAIlKEwBseWI/uRYDCEHGFtXRW
+HdnvTYBivJlz/L0QqOa8xEE8MH8BsEPgMAqafggAAAAASUVORK5CYII='
 ]
 
 { #category : 'private - contents' }
 OPIdeaGraphIcons class >> actualZoomIconContents [
-	"Private - Method generated with the content of the file File @ D:\OpenPonk\icons\idea\actualZoom.png"
-	^ 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA20lEQVR42sWTMQrCMBSGg9i6
-OLh7A6+hqLPeQrAeQeeCpXge9w4d6qa46g3q4GT8I39LGhMiOjh8kP68fuT1vQoppfgFEcex
-TggikIGSZMxCvbYWTHf7Fwj7oADSQcGadwGCFhiCOZiwMAAdMABnSg7MGoINkETJAkvWAydK
-lrYW6mKwNjNee0ZB5hNIh6BLwd0nEB5B+ZcW1Ec8UhDp+6CPccQxjjnGtjbGagJXkDYE2oNv
-kS7gwXNiE1SrvAI5uJGcWWoIE5vAR2JKPvrjHBLVzuIbgWKrXlbnJ91wOP9wZ6i6AAAAAElF
-TkSuQmCC'
+
+	^ 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABpklEQVR4nKWTzUrDQBSFzyS2
+oCjGN1Dc6cLurRDfwDfQgtalI7gR6T/iSpxt3aQ+gfoGEXStLqxbfYOCImpox5NxGlJbBPGD
+y8w9ufnyRwT+yZBAngSeeI3WNbQHjZxwcKHd7JXaLzxhBAMC2Wiu8aSAW491z+qwcqxpTlZV
+abvG/QCClSDrTcnIRyYj01eUjVMFrXd4rKXKxQKjBLFSf9zoQQcCuLouL/ggo7JvOU4gnFVV
+2gphEfnGo691TwmITjzMvjLmuJdRN2r1M1goCUFUeduHhRcB8vV2CBIPLzfarZvSwkY6g4UC
+yaVCwQxXw5AAllGZfcnnFJjzYswmPbxcfwhuyouFdAaLfZk+BTm2hiFBvvZQva4sVtMZiDwK
+ZhF93kKIM1UqSkYGI+hjhnqRpw6Kd2wTTB59tDmedSfc+eO9zWfGBsFKsLfI740L4Tgt9HRH
+C+3zuSUnp7i6XO8wmV1Vu4UO59j+QNaaVaaS22lWzDP70B13K9237iX7JfaJZEiQRh6e5tKP
+E/8nePkMkZL8KhjFgCSTnfuzIMZI3uHF/8sXfAbHdZ0tk00AAAAASUVORK5CYII='
 ]
 
 { #category : 'accessing - icons' }
 OPIdeaGraphIcons class >> exportIcon [
 
-	^ self iconAt: #exportIcon fromContents: self exportIconContents
+	^ self iconAt: #exportIcon fromContents: self exportIconContents contents2x: self exportIcon2xContents
+]
+
+{ #category : 'private - contents' }
+OPIdeaGraphIcons class >> exportIcon2xContents [
+
+	^ 'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACRklEQVR4nO2WMW8TQRCF34Id
+JAjkCkqETEGNe5By/IIkogQLUyBK3FIAESlo3QaEiEVS5/5BbAkkOpw2QopDgShBMk3OYnm7
+cWKPHXvuLnbS5JNGOzs3N+9l73KywRlzbmBiBoqfHoUAngM24CqwMDlj7Q0Y0zKXL5W/Pfiw
+x7LHME5McbMc2Ha8y3RIfBADEzVL60tMPUMGKiuri7DG/SVFbgOGSudi/OPzza+Bhb3G7Vho
+4DsN3GbqEQYOxLHJNDU/r/6q7VzfYWYKIDST43KHMcvo58t2aeMeV4808Ga1DmCekZY95GfC
+6osnLRD3SNCOtyxTbgU8gQZPIESXQQO8p4u5cL/68mkdKRkh3mb4kzBJDVRfPRPXknCcOIds
+c+8M3GVwPyUDo8Qxmw/R7kR8J+ZZYm0KBsaJN5fWfvMbUZ+aAU2cWxTXH0bWYoGpu1ZrljbK
+6MJ9j7QGkog7eAIh/zEjeMwiT6COLuzvkcZAUnEN3tMjqYE04pW3Hwvo7D9GbqZ2+J3oh/f1
+SGIgjbiDM3e5FAC0OPMWV4FhHMFmy8XDZnHtED7PZb7Rr5l62DRS3KHNFAWt2dFvgA1jxR3a
+TFHQmh3+EfyNy3Bcya+NE3doM0VBa86CNlMUtOYsaDNFQWvOgjZTFLTmLGgzRUFrzoI2UxTY
+7N7oOQavZPtB0k9l5X0I+2+LqeMPDQRcBQMG3kWAXWA6DRo0EGIAacB9t+P9JtM5xmQZcaLC
+gOPARFzlSYSYjJEGxZePE3cMGThtzg38B29cUTCoslWtAAAAAElFTkSuQmCC'
 ]
 
 { #category : 'private - contents' }
 OPIdeaGraphIcons class >> exportIconContents [
-	"Private - Method generated with the content of the file File @ D:\OpenPonk\icons\idea\export.png"
-	^ 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABP0lEQVR42mP4//8/Awh3dXXh
-xXpT7IX0pzlu05viIAPiw/QxIBnwHwc+U9vd4Gkyx/OU5WK//yZzPS7pTLbnJ9aAMy1dba4m
-s7x2Wa8K/e+4Ofa/zeqw/4Zz3PdqTbRjw2UA3NnqfdaMutOdlpgvC/zvANTsvCPxv8OW2P8W
-y4P+6053XgKSx2uA5hSHdqPFvv+tN0T+t9sa999+W/x/eyAN4oPEQfJ4DUDGlhuj/ltvifkP
-ogkFIlYDjFYG/jffGPEfRJNlgM5iry9G64L/6yzxIt0A+V4zFs2Fbt/1V/v911ro9pZ0A3pM
-gjTmO/3XWeH5X3Ou016SDJBq0bFTnGj6SmOhw3/NxU5fAybGZBFlgESDhqFUi/YsuV7DN8oz
-LE+ozbNty+orTAIlLrICEYrPwNSQa8B/YgwgBlPPAABeEDpGXrZK1gAAAABJRU5ErkJggg=='
+
+	^ 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABQUlEQVR4nMWSsUrDQBjHv6+Y
+DoIa8QXqG5yP4KSbjkJbaBc7eplEBJsK4ug51iUV293VqeIL9B5AsEMXJwU32+T896BR07QE
+HfojkO/+d98vd0eY/kkmgehUBHO4htJiQiN0uX2N8lsgL4MCj4Z7hoyL4S+6hSefEjCTp0sd
+ZQXy4kZQaHooU3neeDkYrA5esfg4IrOLCF/mbeziERkEjaZPTHVaya8rr/qOaArRLgbGUCVn
+6CFi2kkVqLOaHSeZNGPylohbOGY3s+Bnsy7jNvGYaNjjnLOliy2NfLYg2UzA3tey058cFXMI
+UwTirqSw1SMEcfMYed5ETA1Vr/kEMI8wXeATkYtzSrxjMgtmsViBvApc+vh8Q+lhrcIbbcDe
+7Jw/cQonv6lOqn0CVjDGSkZmH+V8lvhenR5qVJZY8Fe+AO7brxESpoYLAAAAAElFTkSuQmCC'
 ]
 
 { #category : 'accessing - icons' }
 OPIdeaGraphIcons class >> fitContentIcon [
 
-	^ self iconAt: #fitContentIcon fromContents: self fitContentIconContents
+	^ self iconAt: #fitContentIcon fromContents: self fitContentIconContents contents2x: self fitContentIcon2xContents
+]
+
+{ #category : 'private - contents' }
+OPIdeaGraphIcons class >> fitContentIcon2xContents [
+
+	^ 'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACmklEQVR4nOWXzXISQRSFz+Rn
+UlZpSZ4guMzCYrIjboJ5grxBBq1KlgyysiwTTMolYbIkG/AJ1CcAVuIqEy3dik8gqHFB6bSn
+Gxj+GhTDiFV+VX3n0nfoe6bp6b4YmDP/ngDn6ZmFH0jBEBYELHZdHQMehOFhEafuoz2PPQED
+ApyjMxsQeQARtjBoMGXaPdgroUMgoP3kokw3whYmDSybG+7DZB2kJ+C4UOKU79KVvc/cx/s2
+ZoSTL0bwueVw3EN+HBi/X8A5BVh04R7sB/2zQon40vpEV1JljgRIkMg5KgheFAwG/dPwNh9P
++D626LYxjIZpiJfr6VodRJdDGYkuOA2d5GW6w9RjmdotXrU5lJHogpNQU/q1laKr2F4pJ9YW
+6wlooAA1ni6HMhJdcBLOk0KW3z6kq9hYPodlevRGCVtAk82Lr7xeW196H4WGsAWoFf0mv7kj
+fPGcnwcQFGhlahG62hzKSHRBLxcv0rHRB28qccDksACQi9ymwzsidAMWFlC5na5VQHQ5lJHo
+ghe5eNDXT+nyXoIBGxBsPQG/QpdDGYkuOE5A8TJJG/A/Cvh2/y7g22ifHSEKOImXOkl68CCJ
+PajZ2kV4spmCGFmE1T9ehJMYFjDuNQSMRizzapWONocyEl1wEn0CGoDhxc1adH15PhuR4u9v
+xfIwkkVGh+1rla21xQ8JaAhFwDDjjmMBfOTOGQXR5VBGogtOy7v8Heu77+/Q7cCCZEG8+N2C
+xOMlxgbcMFfddLJBb6YwR1eAenNAegKOCyXO1y5d2ZvFdfN0liJY8hcBYUPCvWS0KG2X5RUA
+N9nCpMmy3BopyyVUaVOli/BENJnS0f4x6aJmwhcOf44o0FfhXo0qM9WxZGa7T97FYJsrcxfw
+EzoxoTC7QD9hAAAAAElFTkSuQmCC'
 ]
 
 { #category : 'private - contents' }
 OPIdeaGraphIcons class >> fitContentIconContents [
-	"Private - Method generated with the content of the file File @ D:\OpenPonk\icons\idea\fitContent.png"
-	^ 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAdklEQVR42mP4//8/AyUYTERG
-Rv4nB6MbwEAiJmzA6prQ/+vqw1AwSIxYA/5v7wgGO3X/hDA4hooRNADM39Hm9f/wRF8UDBIj
-ZMB/ssMA6j9cfiZswOZm//+7ewJRMEiM1Fj4T41o/D/g0chASTSSnZTJz0yUYABuiwC/tz/3
-ZwAAAABJRU5ErkJggg=='
+
+	^ 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABgklEQVR4nKWTPU/CUBSGz60L
+EEJqTFwpP0Bl1wScTZSNuMEiY4urUT7EOHI7lsHWibjV6GzqpKP/wDhrIgKaGsD6loIa+aiG
+NznJOW9zn95z7r2MZlQfoBzV4tQjmchJoRQR09TAMpPmSOV7O3ce4FAzyKEUgqP0FyMFYfL9
+XMYDlLVnLFZ5IVekMbqvJsWW876ClJZ3b66VklYkRjI/yM0PAQ4Apd8A5ViXWKcTTYfOKkH2
+ugYLYnm9nREBKADApgPKmkVEiY3Apb049xhA7qqkt7PgjAHIkTpvftgyLIoIAVVtbZvwrWzY
+aJA3YGIC4yfNTHwsIBvWUVEBQQ89ybqy1yX4pyM782bgB4gBkIzBN/4MGLSgwHJb4D9bcJiz
+BZsExtSJLYz8yRtidDN4IS4ITyJyV5OHOALAMVK3K6VD9UqI3lZhQf84xqHci9QmO46UlvK3
+1mAGCgDiAFAziZwETI7SX07/Kp9/X+WqLlKrY+BLf1A+eiG8A0yTfz2mWfQJ7M7WETev54sA
+AAAASUVORK5CYII='
 ]
 
 { #category : 'accessing - icons' }
 OPIdeaGraphIcons class >> layoutIcon [
 
-	^ self iconAt: #layoutIcon fromContents: self layoutIconContents
+	^ self iconAt: #layoutIcon fromContents: self layoutIconContents contents2x: self layoutIcon2xContents
+]
+
+{ #category : 'private - contents' }
+OPIdeaGraphIcons class >> layoutIcon2xContents [
+
+	^ 'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACt0lEQVR4nO2XP2xSQRzHv0cp
+NdqmLO5MJi4FN5ykiauxHRxMTIAmtqOvrYtp2kKbxsW2z7FoBCZHMa4m4CSb0MXBhd1BmuIf
+/sj5Pf7JvwfvWbBLP8nvvd9d3r373t37Xu4JnDMXAkwJ0J5GXSiXo4DMYMYR1leDeVbXyB54
+/ZBwwQQOG+LXV9M5tCEYQ9HCRyE+uc0UvGdgdyzqT4K57MFNHVI+Yq1JRN5hkzfaRZgTsBfx
+4LdMAZhlKAo2u7jvn3r1jrlVwu71dAgNTAlQPN6Lz1Wqxfcc8VUWawSvRHm1jHUB2k4kwPXv
+6e2/COjXORv9EnZxb+xLoO2+8EFWk0zbOcGE8Okby5nsvleybBULAnYiSUD6UOcH4wtt6Gva
+cKwCukb/Qd9a8aELqzaUnL0pGzymbNjl/UV9cyXBrIfjfW9AAi6YgBtRrL1zhWD0Rds9ikHC
+zxQcveFzZ8XwxdrOUQrALcYJBTh5HwsDBEQSgLzLR97qW8sLrLKMdhh1itOyW85MZpsfbjfG
+AtgYhYoH0/aMUeNhmBmEoYBRwGX8xpuT0ddFirEJqM3gaUkJUL3E6aIA+tAj4POh11Wq1r/+
+oQjk3GvpOLMe6KIFuugNU64Cwvr2Sgh9EIwW9c7FJ7ZQ02YOIZ671z5qzDrg+if5Hh8Uwjav
+bz5MoQ8dAri1hoDG5mMBbq2199SmvVBKcsTXWLzMUBiuv6LWsMlZBDQOLUkWnYy/DBi9YiQC
+oj+XHoiqfCmBSyy2IYK0XwwDGI2A70FeuxneuUIwWoxGgPhqn5i6/WzDf8zCUASjxb8KiBeX
+7lQr8jXTaYYiz0PLvDq0MB9IhwBlw2IVGVbOsmiOhg3r/w6lBGvcDDrQ2PvtsK9OlAhuRAGY
+gI1zc+vpGBrUbVgO8ZDiwaQjoP4dMAS+43y5EPAHoOohMNmMNrgAAAAASUVORK5CYII='
 ]
 
 { #category : 'private - contents' }
 OPIdeaGraphIcons class >> layoutIconContents [
-	"Private - Method generated with the content of the file File @ D:\OpenPonk\icons\idea\layout.png"
-	^ 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA6UlEQVR42mP4//8/AyWYITIy
-EiteXRP6f119GE4MksdmQBEQvwTiAzu7w/8fmhKJE4Pk0Q1IBOLHQGwC4u/rC/l/clb4fyAb
-TKNjkDy6AdeAOAjG39np+//IlACcGCSPbsAfIOaE8bc2uf0/0OuJE4PkQeqQDfiPK0DRsAAQ
-bwVifpgB06CaYXgaHs3MQLwXqm4PiA8T3AMVBEmy4jFgKrplMAl+qLMEifQG3LtEJxokzZzQ
-AIcYAIoKYhINkgFB0ChHGEBMooFqMIImtiRUFxCRaICK9wPxKyAuRQ4PsAHEJhpsmIHS7AwA
-I+sBKc+7H3oAAAAASUVORK5CYII='
+
+	^ 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABoUlEQVR4nKWTSy8DURTH/3dQ
+jxBdW9mpiNeKNhJ8AGFJWLCg2xkW4lVaQSyYu9WNSDy2wgdAgnbXIpLadWVdocFE5zp3Mmk6
+nQmL/pLJOTPnnt99zAxDhbgEqn7oZ3ljVF8NH9EtHveDgxQcVDH21qHdpyn1EGzFe1AQKcZY
+cqLh7KIWn9v02EW1ovRKiVtAK8CHcQmBgVBdItNWlQnQYxeKguFOLXntEMhm9m7cCaAdDK+T
+DSfHPhiLVHLhLYgebIBhHUzZ5GuzkYe9oAoInUouPLegxg6uAZbjkbkx2Dzp/UMoQ4GSk82U
+0nwlkCALgPNImFP0RN05bOVLM1nYOAVlxXJoAlUGmqAVNkXBsx7qKQjRTKmDrvnEDQULNRY/
+pzPxk2AINowuq/nHNFOUesC07oUE12LxqICI0OuN8vXwBmwsgTwo08QVpS4M+HZP8pNTNLIF
+gmXQVBPi2kyOShb/Cl4Kgcz9VzBAI2/R6BspbZZYgr+28I365dP8+CilffQT9PKVuTTlRSyB
+REpMmH5KHcivDQQd4DQt/9xzBZXwC+d8oBFCUuxUAAAAAElFTkSuQmCC'
 ]
 
 { #category : 'accessing - icons' }
 OPIdeaGraphIcons class >> zoomInIcon [
 
-	^ self iconAt: #zoomInIcon fromContents: self zoomInIconContents
+	^ self iconAt: #zoomInIcon fromContents: self zoomInIconContents contents2x: self zoomInIcon2xContents
+]
+
+{ #category : 'private - contents' }
+OPIdeaGraphIcons class >> zoomInIcon2xContents [
+
+	^ 'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC9ElEQVR4nNWWv0/UYBjHv08v
+QWP8UWccdHC4yYuDJC5CoqvibiIMQBzAMmmi/NbBiQKJ5nCA+A/4YzbhXExw0HPxBgc1gdki
+hijm+vp9y5Vr7972igkgn+S59+ld+/bT532urWCfOTgCww+eXlPKL0DB5mEFQJV5tCdilafv
+973kLv9EqoAzvWDj5+ZtntThps1IwuNMLo62zbjDvR63M5Mo4DycL6CqlpjajKx4yEmXe6+/
+zDwTRgFncr6HJV5AnFVGBUoqHJcZHRCV56ijnRHicdphd7R/ERloEqhd+QemdZTMibJmmRlR
+4g9RZpBpSOZKxASCNV/f/MLUZhCp8MR32AP6qtMR5CnyiDp5bmk8HGs706on4gITxXF+M8Y0
+QFTuauPJP8r5od9yePCQ+jV3Tr2PVyWQqL5itoXChDs2MI4U4gKTxe8cbAYPNpf9nXXxM4eA
+C/7bsxxisArR5fDc0YGTHBPZFnCmit00fs5Usyp+rhMGWglolFUtIWxMwXV3ZOAFMyPCCGgo
+/2sK3OLYREaBJxwuM7iRvgx1ganiIne+yRSs43b5wzVnmkq0J2LLIDLjjvQ7zIzUBSaLJQCX
+GHqGGxRYZha74laEFWEjXuHMj5lq3rAPOpFAXWDfK/Af9EDkXyAr4ltdTJrIJuAv8fMUU06V
+8V+gYR94HE4weHx9GaK0EoiVH1jj+tscE4kLxJeB8+z1nXDrWfAVtSrwx09QubucKCZhJDi5
+/4xnDa94g8+C9h09CzS1p2EJNQkNd5qFn5tjasaqDipgiFkD0tvqscy5mzG/D8gKPyoCxWrk
+loFqh4Lk+R2j1nBG0iWMAhpTJTKwwTjCaCBZIlFAE/TEj02HezncTBNZY5+4ON7mYv1PNyvS
+UD2NWSJVIEpwn/BRgCU2lCrwDleGrzxYVskd6SshgnkJNc0SmQV2SlaJXRPQJEpE7o67KqBJ
+kNh+U9p1AY1B4hsFToPsiYAmaGKFRfDqIVZP2Lh7JpDEvgv8BY8deTDNYbaPAAAAAElFTkSu
+QmCC'
 ]
 
 { #category : 'private - contents' }
 OPIdeaGraphIcons class >> zoomInIconContents [
-	"Private - Method generated with the content of the file File @ D:\OpenPonk\icons\idea\zoomIn.png"
-	^ 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA1UlEQVR42rWTPQ6CQBCFqbBR
-Qu+FrPcYJuI9SCTE89hvQYEdxtobYKGN6xvzNllwUCKx+Mhm58232R8i51w0hdcnz3NPDDJg
-QUss5+IgpwqWoAZugJoZVRAHzWdgQEIM56R2BDNNsGHgBNLV/hABR6SesuaYfRNYFg2bOwJK
-DDNWE9xZTILGDqjNmblNFbR/2YI/xObDITbMZOF78IIZr8jfhKy2ICa4gQsoNcGYhyTND44L
-TeAf1BZU4EoqzpU9YaEJvlH0JaP+uAGJbGf9i0DYSbOMn9sDVPxgE0dlAAAAAElFTkSuQmCC'
+
+	^ 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAByElEQVR4nKWSPUhbURTH/+el
+tZG2oUv32KmFlhhoF6cGWujW7l3MYJyUJzgoEj8J4uTTgBAHfYi7zrpkVfEDHAR1cHEXI6jR
+vOP/PvOe+dBB/MHLfee+e345954reCFNAnui8A8qf/kah0G0iHctM05f+oxRE8LHx55e/IDS
+jQuoST6l5JQjV+hn/ngc0062e5UzdTwIxuf5UVNQKy8qLmpQ8Xop6EFEks5QZo9TIb7gvmys
+MDkXJG9ZHdtRvcx/010XRC1vjqs/OtlMkmFIIHAp+CVe5CeqbFodR2/0Kp/QnVmGrKLym6vn
+8LqlzRlMn6CK8GH5hSJXtIpa/80/KxDjdEirXua+YvuA21iGWCkn21VElSbBviQ7eWKxa4n2
+ROBtvNLy5nucr7fhMPa0YKwwKhZsVCLfGfo0b0E72YwhZ7jbzwnwA9NCuSifqCdLrMJPMJW8
+RWnjkx4fMPmHiLdAy8z0SGaAn0N8gYEH6XdCRNbMCFjnnCbeF5ber4ooV+/xUqVqL1UoMNi5
++XapqKtAgmEIWzvFKv7wNcGMOkmdIMCeXIzj9jYOEhyY2SZK5SIaJI8KnqJRwqudfJbAUCMB
+O9L+bEEjdyf0xxEDjN02AAAAAElFTkSuQmCC'
 ]
 
 { #category : 'accessing - icons' }
 OPIdeaGraphIcons class >> zoomOutIcon [
 
-	^ self iconAt: #zoomOutIcon fromContents: self zoomOutIconContents
+	^ self iconAt: #zoomOutIcon fromContents: self zoomOutIconContents contents2x: self zoomOutIcon2xContents
+]
+
+{ #category : 'private - contents' }
+OPIdeaGraphIcons class >> zoomOutIcon2xContents [
+
+	^ 'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC5klEQVR4nNWWPW/TUBSG3+NI
+BSE+zFwGGBgyETFQiYVWghXKjkQ7tBVDizuBBP2GgaluK4FShlb8AT5mpIYFqQwQFjIwAFI7
+41JUQVF8ea8bJ3FiO06kJPBIp/c49b1+fO6JHUGX+X8EJh88vaaUm4GCyWkZQOU52xEx8ov3
+R17ylJaIFbAW10z83L/Ni1o8NBlROFzJxtGeJXty2OFxYiIFrIerGRTVBlOTkRQHKRmw743m
+mSciVMCaXx1iidcQZJtRgJICx01GH0SlOeroZfg4XHbSnh5dRwLqBEp3/oFpBSUrooxlZqEo
+cScoM87UJ3ElAgLenu/uf2FqMogUeOE77AF91/EI0hR5RJ00jzQOjvWcadQTQYG57Cw/mWHq
+ISp1NdHFfTyJ4itmByjM2TNjs4ghKDCf/c7BZHByfNmjYBWqt8Oxp8dOcoykLGAtZAdp/Jyp
+ZlvcVD9aRBnFHPzGFFy3p8ZeMAtFGB415X9NgVscW4ICTzhcZvAgfhsqAgvZdZ58kylYx3L5
+P8r5id9y2C9pJIfUr5Vz6r03J7ANIkv21KjFLJSKwHw2B+ASQ69wgwKbzPDOuPiZQyIuuG/P
+cuD04hWu/Jip5g37oB8RVAS6XoF/oAeqvgWyJa4xwKQllOFu8O8pplwq4bdAwz5wOJxgcH5l
+G5ohUH5gh/tvcowkKBDcBq7T6SfhwbvgK0pV4D8/QaXucqHGEt7F3We8qn/He3wX9Db1LtCU
+3oY5lCQ0PGkZbmqFaThGcVwBE8xqkOFGr2WuXU/47wHZ4p+CQLEaqU2g2KcgaX7GKDVcKPES
+oQKasEokYI9xhFFDtESkgMbriR/7Fs+yeBgnssM+sXG8x8bun0FWpKZ6mnCJWIFqvOeEiwwM
+MaFUhk+4PFzlwDBy9tRIDlWEb6GmXiKxQLMklWibgCZSourp2FYBTYRE+ZdS2wU0IRLfKHAa
+pCMCGq+JFdbBu4cYQ37jdkwgiq4L/AVvw1Ewhqh9cAAAAABJRU5ErkJggg=='
 ]
 
 { #category : 'private - contents' }
 OPIdeaGraphIcons class >> zoomOutIconContents [
-	"Private - Method generated with the content of the file File @ D:\OpenPonk\icons\idea\zoomOut.png"
-	^ 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA1UlEQVR42rWTMQ6CQBBFqaBR
-Yu+FrPcYJuI9SCTE89hvQYEdxtobYCGN6x/z12xwUCKxeGQz8+eRZZfIORdN4fnI89wTgwxY
-0BLLWhzkVMES1MANUDOjCuJg+AwMSIlhTXpHkGiCDQMnsFjtD6+ArKXGnmP2TWDZNDLQF1Bi
-mLGaoGMzRdhpoDdj5jZV0P5lC/4jNh8+YsNMFt4HL0h4RP4k5G1zYoITuIBSE4y5SDJ857rQ
-BP5CbUEFrqRirewJC03wjaIvGfXHDUhkO+tfBMJOhmX9AGrrWDyXpM9CAAAAAElFTkSuQmCC'
+
+	^ 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABmElEQVR4nKWSO0jDUBSG/5Oi
+KKi4uNdNQdCCLk4WFNx0d7GDdVIiOChSnxRxMioIdbBF3HXWpbsUCg6CU5fu0gpCbXP8E5vY
+9DEUP0juvSf3fJzccwX/pEVgnqSWobLEaRgOolkM9F5YW7EPrloQPi7meXoY5e8MoE5ykZIi
+R+7QMb5sjjErsf7ISIA/wfENP2oUalyJSgYNqNibFGwgJBFrL55nyMcV/JaNByYnm5M91LCv
+uXvESsQjXPp4ggwF82KH5tABldoCd1+jp3fU2o0VUEf4sPxUljv6RY2VF2M2p8AQwz79+pWc
+QO6Nv3EPMaJWYi2LOi2CV4ms8sQCgkGUnkfxPtRZcJQ6FAMmaqFpLtuioqtsxp61v+7meLgL
+p4XyWSmoLXes4pKhAEyeEbFvObk4P4jvMOTjChx4kG4nROTJGQGjxDCxx1n6tir6uDvPSxVt
+vFS+wMFM3kxJTTMKTHLpw9aesYpFTieZEZAEBB7maTqMajUM4h2Y85soV7JokrQVdKJZwqsd
+6Urg0CABOzLVtaCZH7UgphHutmYiAAAAAElFTkSuQmCC'
 ]

@@ -25,4 +25,5 @@ Metacello new
 
 - **Architecture & repository catalog:** [`OpenPonk/.github`](https://github.com/OpenPonk/.github/blob/main/profile/README.md)
 - **Contributing guide:** [`CONTRIBUTING.md`](https://github.com/OpenPonk/.github/blob/main/CONTRIBUTING.md)
+- **Hi-DPI SVG icon pipeline & style guide:** [`scripts/icons/README.md`](scripts/icons/README.md)
 - **Website & contact:** [openponk.org](https://openponk.org)

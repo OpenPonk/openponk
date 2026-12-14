@@ -1,0 +1,10 @@
+{
+  "name": "openponk-icon-pipeline",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SVG to 1x/2x PNG rasterizer, visual comparison preview generator, and Pharo manifest exporter for OpenPonk icons.",
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}

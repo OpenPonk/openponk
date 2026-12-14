@@ -284,6 +284,69 @@ OPIconsTest >> testAllCoreAndIdeaIconsDecodeToValidForms [
 ]
 
 { #category : 'tests' }
+OPIconsTest >> testAllOpenPonkCoreAndIdeaIconsProvideHiDpiFormSetsAndScalingMappings [
+
+	| iconClasses formMapping lightTheme darkTheme darkAdapter monochromeSelectors |
+	iconClasses := {
+		               OPCoreIcons.
+		               OPIdeaActionsIcons.
+		               OPIdeaGraphIcons.
+		               OPIdeaWelcomeIcons }.
+	formMapping := ScalingCanvas classPool at: #FormMapping.
+	lightTheme := PharoLightTheme new.
+	darkTheme := PharoDarkTheme new.
+	darkAdapter := OPIconThemeAdapter forUITheme: darkTheme.
+	monochromeSelectors := Set new.
+
+	OPIconThemeAdapter useUITheme: lightTheme during: [
+			OPIcons resetIcons.
+			iconClasses do: [ :iconClass |
+					iconClass iconSelectors do: [ :selector |
+							| expectedExtent form1x formSet form2x |
+							expectedExtent := (iconClass == OPCoreIcons and: [ selector == #logo ])
+								                  ifTrue: [ 425 @ 147 ]
+								                  ifFalse: [ 16 @ 16 ].
+							form1x := iconClass perform: selector.
+							formSet := iconClass formSetAt: selector ifAbsent: [ nil ].
+							self assert: formSet class identicalTo: FormSet.
+							self assert: form1x identicalTo: formSet asForm.
+							self assert: form1x extent equals: expectedExtent.
+							self assertCollection: (formSet forms collect: #extent) hasSameElements: {
+									expectedExtent.
+									(expectedExtent * 2) }.
+							form2x := formSet asFormAtScale: 2.
+							self assert: (formMapping at: form1x ifAbsent: [ nil ]) identicalTo: form2x.
+							self assert: (self whiteMatteHaloCountsOf: form1x) equals: 0 @ 0.
+							self assert: (self whiteMatteHaloCountsOf: form2x) equals: 0 @ 0.
+							(darkAdapter isMonochromeDarkForm: form1x) ifTrue: [ monochromeSelectors add: iconClass -> selector ] ] ].
+			self assert: OPCoreIcons logo identicalTo: OPCoreIcons logoFormSet asForm ].
+
+	OPIconThemeAdapter useUITheme: darkTheme during: [
+			OPIcons resetIcons.
+			iconClasses do: [ :iconClass |
+					iconClass iconSelectors do: [ :selector |
+							| expectedExtent form1x formSet form2x |
+							expectedExtent := (iconClass == OPCoreIcons and: [ selector == #logo ])
+								                  ifTrue: [ 425 @ 147 ]
+								                  ifFalse: [ 16 @ 16 ].
+							form1x := iconClass perform: selector.
+							formSet := iconClass formSetAt: selector ifAbsent: [ nil ].
+							self assert: formSet class identicalTo: FormSet.
+							self assertCollection: (formSet forms collect: #extent) hasSameElements: {
+									expectedExtent.
+									(expectedExtent * 2) }.
+							form2x := formSet asFormAtScale: 2.
+							self assert: (formMapping at: form1x ifAbsent: [ nil ]) identicalTo: form2x.
+							(monochromeSelectors includes: iconClass -> selector) ifTrue: [
+									self
+										assert: (self averageOpaqueLuminanceOf: form1x) > 0.65
+										description: '1x monochrome core icon must be readable in dark theme'.
+									self
+										assert: (self averageOpaqueLuminanceOf: form2x) > 0.65
+										description: '2x monochrome core icon must be readable in dark theme' ] ] ] ]
+]
+
+{ #category : 'tests' }
 OPIconsTest >> testAllProductionIconsHaveNoWhiteMatteHalo [
 
 	| offending |
@@ -536,17 +599,17 @@ OPIconsTest >> testDarkColoredAndExplicitDarkHiDpiFormSets [
 { #category : 'tests' }
 OPIconsTest >> testDarkModeAdaptsMonochromeAndDarkColoredIconsPreservingAlphaAndColoredIcons [
 
-	| lightMonochromeForms lightDarkColoredForms lightSelectBits lightZoomInBits |
+	| lightMonochromeForms lightDarkColoredForms lightZoomBits lightZoomInBits |
 	lightMonochromeForms := Dictionary new.
 	lightDarkColoredForms := Dictionary new.
-	lightSelectBits := nil.
+	lightZoomBits := nil.
 	lightZoomInBits := nil.
 	OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
-			#( #opDiagramIcon #opHideLabelsIcon #opHideSomeLabelsIcon #opShowLabelsIcon ) do: [ :selector |
+			#( #opConnectionIcon #opDiagramIcon #opHideLabelsIcon #opHideSomeLabelsIcon #opSelectIcon #opShowLabelsIcon ) do: [ :selector |
 				lightMonochromeForms at: selector put: (OPCoreIcons perform: selector) ].
 			#( #openponkIcon #opCheckAllIcon #logo ) do: [ :selector |
 				lightDarkColoredForms at: selector put: (OPCoreIcons perform: selector) ].
-			lightSelectBits := self pixelBitsOf: OPCoreIcons opSelectIcon.
+			lightZoomBits := self pixelBitsOf: OPCoreIcons opZoomIcon.
 			lightZoomInBits := self pixelBitsOf: OPIdeaGraphIcons zoomInIcon ].
 
 	{
@@ -573,7 +636,7 @@ OPIconsTest >> testDarkModeAdaptsMonochromeAndDarkColoredIconsPreservingAlphaAnd
 										 stream << selector asString.
 										 stream << ' must be clearly bright in dark mode' ]) ].
 
-					self assert: (self pixelBitsOf: OPCoreIcons opSelectIcon) equals: lightSelectBits.
+					self assert: (self pixelBitsOf: OPCoreIcons opZoomIcon) equals: lightZoomBits.
 					self assert: (self pixelBitsOf: OPIdeaGraphIcons zoomInIcon) equals: lightZoomInBits ] ]
 ]
 

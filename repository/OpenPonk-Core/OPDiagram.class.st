@@ -73,6 +73,16 @@ OPDiagram >> isRendered [
 ]
 
 { #category : 'accessing' }
+OPDiagram >> minimumExportVersion [
+
+	| baseVersion |
+	baseVersion := self hasEdgeAttachedToEdge
+		               ifTrue: [ 3 ]
+		               ifFalse: [ super minimumExportVersion ].
+	^ self allOwnedElements inject: baseVersion into: [ :maxVersion :eachElement | maxVersion max: eachElement minimumExportVersion ]
+]
+
+{ #category : 'accessing' }
 OPDiagram >> modelElementType [
 
 	^ self modelElement className

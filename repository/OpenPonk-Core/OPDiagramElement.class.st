@@ -487,6 +487,12 @@ OPDiagramElement >> localStyle: aStyle [
 	self styleChanged.
 ]
 
+{ #category : 'accessing' }
+OPDiagramElement >> minimumExportVersion [
+
+	^ 2
+]
+
 { #category : 'initialization' }
 OPDiagramElement >> modelChanged [
 

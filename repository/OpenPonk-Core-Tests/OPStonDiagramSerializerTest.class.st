@@ -66,6 +66,34 @@ OPStonDiagramSerializerTest >> tearDown [
 ]
 
 { #category : 'tests' }
+OPStonDiagramSerializerTest >> testDiagramWithElementRequiringVersion3ExportsVersion3 [
+
+	| fixture container entityA entityB plainDiagram plainNode versionedDiagram nestedContainer version3Element |
+	fixture := self newContainerWithEntitiesAndHostEdge.
+	container := fixture first.
+	entityA := fixture second.
+	entityB := fixture third.
+
+	plainDiagram := OPOpenPonkDiagram forModelElement: container.
+	plainNode := OPTestDiagramElement in: plainDiagram forModelElement: entityA.
+	self assert: plainNode minimumExportVersion equals: 2.
+	self assert: plainDiagram minimumExportVersion equals: 2.
+	self assert: (serializer exportVersionForDiagrams: { plainDiagram }) equals: 2.
+	self assert: (serializer exportVersionForDiagrams: #(  )) equals: 2.
+
+	versionedDiagram := OPOpenPonkDiagram forModelElement: container.
+	nestedContainer := OPTestDiagramElement in: versionedDiagram forModelElement: entityA.
+	version3Element := OPTestVersion3DiagramElement in: nestedContainer forModelElement: entityB.
+	self assert: version3Element minimumExportVersion equals: 3.
+	self assert: versionedDiagram minimumExportVersion equals: 3.
+	self
+		assert: (serializer exportVersionForDiagrams: {
+					 plainDiagram.
+					 versionedDiagram })
+		equals: 3
+]
+
+{ #category : 'tests' }
 OPStonDiagramSerializerTest >> testEdgeAttachedDiagramExportsVersion3AndRoundtripsBalances [
 
 	| fixture container entityA entityB entityC hostRelation childRelation plainDiagram anchoredDiagram nodeA nodeB nodeC hostEdge childEdge nestedDiagram nestedContainer nestedNodeA nestedNodeB nestedHostEdge nestedChildEdge folder mementoSerializer exportInfo loadedMemento loadedAnchoredDiagram loadedChildEdge |

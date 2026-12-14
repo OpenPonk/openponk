@@ -36,9 +36,9 @@ OPStonDiagramSerializer class >> minImportVersion [
 { #category : 'accessing' }
 OPStonDiagramSerializer >> exportVersionForDiagrams: aCollectionOfDiagrams [
 
-	^ (aCollectionOfDiagrams anySatisfy: [ :eachDiagram | eachDiagram hasEdgeAttachedToEdge ])
-		  ifTrue: [ 3 ]
-		  ifFalse: [ super exportVersionForDiagrams: aCollectionOfDiagrams ]
+	^ aCollectionOfDiagrams
+		  inject: (super exportVersionForDiagrams: aCollectionOfDiagrams)
+		  into: [ :maxVersion :eachDiagram | maxVersion max: eachDiagram minimumExportVersion ]
 ]
 
 { #category : 'serialize/materialize' }

@@ -40,8 +40,14 @@ All icons must sit comfortably next to Pharo 14's `svgPack` icons (`#smallSave`,
   - Warm amber/ochre (nodes, folders, warm magnifier, new star): `#D18D38` / `#C4883C` / `#DFA02C`
   - Crimson red accent (zoom out): `#D6524B`
   - Purple accent (import arrow, matches Pharo undo/redo): `#8E63B5`
+- **Notation palette conventions:**
+  - Monochrome notations (`ERD`, `BPMN`, `petrinets`, `fsm-editor`, `markov-chains`, plus BORM black links and DEMO black links/actor): pure neutral `#1F1F1F`.
+  - UML (`class-editor`): unified OpenPonk UML blue `#2EA3EC`.
+  - BORM (`borm-editor`): mid-luminance blue/green/amber/red (`#4A90E2`, `#3EB368`, `#F0C14B`, `#D6524B`) for nodes/participants.
+  - DEMO (`DEMO`): `#E04F47` / `#F26D65` transaction red, `#1F1F1F` + `#8C97A4` (`darkColoredIconAt:`) for `scopeOfInterest16Icon`, and explicit `-dark.svg` slate fills (`#525860`, `#434952`, `#565D66`) with `#F0F0F0` strokes for gray-filled shapes.
+  - OntoUML (`ontouml-profile`): brand blue/orange (`#2D3B87` / `#EF551F` light, `#658AD4` / `#EF551F` explicit `-dark.svg`).
 - **Optional explicit dark SVG overrides (`<selector>-dark.svg`):**
-  - Use only for brand icons when hand-tuned dark colors clearly outperform `darkColoredIconAt:` in `preview.html` (and verify dark pixels satisfy `hslSaturation <= 0.68` and `lightness <= 0.90`).
+  - Use for brand icons (`OntoUMLIcons>>#ontoumlIcon`) or filled neutral-gray notation shapes (`OPDemoEditorIcons>>#compositeActor16Icon`, `#compositeTransaction16Icon`, `#facts16Icon`, `#multipleCompositeTransaction16Icon`) when hand-tuned dark colors clearly outperform `darkColoredIconAt:` in `preview.html`. (`OPCoreIcons>>#logo` and `#openponkIcon` additionally enforce `hslSaturation <= 0.68` and `lightness <= 0.90` in `OPIconsTest`.)
 
 ---
 
@@ -171,4 +177,4 @@ OPIconImporter
    OPMyNotationPlugin >> icon
    	^ OPMyNotationIcons myNotationIcon
    ```
-3. Add a test verifying every selector in `OPMyNotationIcons` provides a `FormSet` with `{ 16@16 . 32@32 }`, registers in `ScalingCanvas` `FormMapping`, has zero white-matte halos, and (for monochrome icons) achieves Dark luminance `> 0.65` at both `1×` and `2×`.
+3. Add a notation-local icon test verifying every selector in `OPMyNotationIcons` provides a `FormSet` with `{ 16@16 . 32@32 }` (or `{ 32@16 . 64@32 }` for palette-only wide variants), registers in `ScalingCanvas` `FormMapping`, has zero white-matte halos, and (for monochrome icons) achieves Dark luminance `> 0.65` at both `1×` and `2×`. In full-ecosystem runs (`OpenPonkPlugins`), `OPIconsTest` (`OpenPonk-Core-Tests`) also automatically enforces these `1×`/`2×` `FormSet`, `FormMapping`, size-normalization, halo, and dark-readability invariants across every loaded production `OPIcons` subclass (including instance-side `OPBPMNIcon`).

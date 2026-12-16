@@ -47,6 +47,28 @@ OPIconsTest >> alphaValuesOf: aForm [
 ]
 
 { #category : 'helpers' }
+OPIconsTest >> assertProductionIconEntryHasValidHiDpiFormSet: anEntry formMapping: aFormMapping [
+
+	| iconClass selector form1x expectedExtent formSet form2x |
+	iconClass := anEntry first.
+	selector := anEntry second.
+	form1x := anEntry third.
+	expectedExtent := self expectedExtentForIconClass: iconClass selector: selector.
+	formSet := iconClass formSetAt: selector ifAbsent: [ nil ].
+	self assert: formSet class identicalTo: FormSet.
+	self assert: form1x identicalTo: formSet asForm.
+	self assert: form1x extent equals: expectedExtent.
+	self assert: form1x depth equals: 32.
+	self assertCollection: (formSet forms collect: #extent) hasSameElements: {
+			expectedExtent.
+			(expectedExtent * 2) }.
+	form2x := formSet asFormAtScale: 2.
+	self assert: form2x extent equals: expectedExtent * 2.
+	self assert: form2x depth equals: 32.
+	self assert: (aFormMapping at: form1x ifAbsent: [ nil ]) identicalTo: form2x
+]
+
+{ #category : 'helpers' }
 OPIconsTest >> averageOpaqueLuminanceOf: aForm [
 
 	| form32 bits opaqueCount luminanceSum |
@@ -92,6 +114,14 @@ OPIconsTest >> collectInstanceSideIconEntriesFor: anIconClass into: aCollection 
 							anIconClass.
 							selector.
 							value } ] ]
+]
+
+{ #category : 'helpers' }
+OPIconsTest >> expectedExtentForIconClass: anIconClass selector: aSelector [
+
+	(anIconClass == OPCoreIcons and: [ aSelector == #logo ]) ifTrue: [ ^ 425 @ 147 ].
+	((aSelector endsWith: 'PaletteIcon') or: [ #( #poolPalette #lanePalette ) includes: aSelector ]) ifTrue: [ ^ 32 @ 16 ].
+	^ 16 @ 16
 ]
 
 { #category : 'helpers' }
@@ -258,128 +288,111 @@ OPIconsTest >> tearDown [
 ]
 
 { #category : 'tests' }
-OPIconsTest >> testAllCoreAndIdeaIconsDecodeToValidForms [
-	| iconClasses |
-	iconClasses := {
-		OPCoreIcons.
-		OPIdeaActionsIcons.
-		OPIdeaGraphIcons.
-		OPIdeaWelcomeIcons }.
-	iconClasses do: [ :iconClass |
-		| selectors |
-		selectors := iconClass iconSelectors.
-		self denyEmpty: selectors.
-		selectors do: [ :sel |
-			| form |
-			form := iconClass perform: sel.
-			self
-				assert: form isForm
-				description: iconClass name , '>>#' , sel asString , ' must return a Form'.
-			self
-				assert: form width > 0
-				description: iconClass name , '>>#' , sel asString , ' must have positive width'.
-			self
-				assert: form height > 0
-				description: iconClass name , '>>#' , sel asString , ' must have positive height' ] ]
-]
-
-{ #category : 'tests' }
-OPIconsTest >> testAllOpenPonkCoreAndIdeaIconsProvideHiDpiFormSetsAndScalingMappings [
-
-	| iconClasses formMapping lightTheme darkTheme darkAdapter monochromeSelectors |
-	iconClasses := {
-		               OPCoreIcons.
-		               OPIdeaActionsIcons.
-		               OPIdeaGraphIcons.
-		               OPIdeaWelcomeIcons }.
-	formMapping := ScalingCanvas classPool at: #FormMapping.
-	lightTheme := PharoLightTheme new.
-	darkTheme := PharoDarkTheme new.
-	darkAdapter := OPIconThemeAdapter forUITheme: darkTheme.
-	monochromeSelectors := Set new.
-
-	OPIconThemeAdapter useUITheme: lightTheme during: [
-			OPIcons resetIcons.
-			iconClasses do: [ :iconClass |
-					iconClass iconSelectors do: [ :selector |
-							| expectedExtent form1x formSet form2x |
-							expectedExtent := (iconClass == OPCoreIcons and: [ selector == #logo ])
-								                  ifTrue: [ 425 @ 147 ]
-								                  ifFalse: [ 16 @ 16 ].
-							form1x := iconClass perform: selector.
-							formSet := iconClass formSetAt: selector ifAbsent: [ nil ].
-							self assert: formSet class identicalTo: FormSet.
-							self assert: form1x identicalTo: formSet asForm.
-							self assert: form1x extent equals: expectedExtent.
-							self assertCollection: (formSet forms collect: #extent) hasSameElements: {
-									expectedExtent.
-									(expectedExtent * 2) }.
-							form2x := formSet asFormAtScale: 2.
-							self assert: (formMapping at: form1x ifAbsent: [ nil ]) identicalTo: form2x.
-							self assert: (self whiteMatteHaloCountsOf: form1x) equals: 0 @ 0.
-							self assert: (self whiteMatteHaloCountsOf: form2x) equals: 0 @ 0.
-							(darkAdapter isMonochromeDarkForm: form1x) ifTrue: [ monochromeSelectors add: iconClass -> selector ] ] ].
-			self assert: OPCoreIcons logo identicalTo: OPCoreIcons logoFormSet asForm ].
-
-	OPIconThemeAdapter useUITheme: darkTheme during: [
-			OPIcons resetIcons.
-			iconClasses do: [ :iconClass |
-					iconClass iconSelectors do: [ :selector |
-							| expectedExtent form1x formSet form2x |
-							expectedExtent := (iconClass == OPCoreIcons and: [ selector == #logo ])
-								                  ifTrue: [ 425 @ 147 ]
-								                  ifFalse: [ 16 @ 16 ].
-							form1x := iconClass perform: selector.
-							formSet := iconClass formSetAt: selector ifAbsent: [ nil ].
-							self assert: formSet class identicalTo: FormSet.
-							self assertCollection: (formSet forms collect: #extent) hasSameElements: {
-									expectedExtent.
-									(expectedExtent * 2) }.
-							form2x := formSet asFormAtScale: 2.
-							self assert: (formMapping at: form1x ifAbsent: [ nil ]) identicalTo: form2x.
-							(monochromeSelectors includes: iconClass -> selector) ifTrue: [
-									self
-										assert: (self averageOpaqueLuminanceOf: form1x) > 0.65
-										description: '1x monochrome core icon must be readable in dark theme'.
-									self
-										assert: (self averageOpaqueLuminanceOf: form2x) > 0.65
-										description: '2x monochrome core icon must be readable in dark theme' ] ] ] ]
-]
-
-{ #category : 'tests' }
 OPIconsTest >> testAllProductionIconsHaveNoWhiteMatteHalo [
 
-	| offending |
+	| lightTheme entries offending |
+	lightTheme := PharoLightTheme new.
+	entries := self allProductionIconEntriesIn: lightTheme.
 	offending := OrderedCollection new.
-	(self allProductionIconEntriesIn: PharoLightTheme new) do: [ :entry |
-			| counts |
-			counts := self whiteMatteHaloCountsOf: entry third.
-			(counts x > 0 or: [ counts y > 0 ]) ifTrue: [
-					offending add: (String streamContents: [ :stream |
-								 stream nextPutAll: entry first name.
-								 stream nextPutAll: '>>#'.
-								 stream nextPutAll: entry second asString.
-								 stream nextPutAll: ' (opaqueMatte='.
-								 stream print: counts x.
-								 stream nextPutAll: ', semiMatte='.
-								 stream print: counts y.
-								 stream nextPut: $) ]) ] ].
+	OPIconThemeAdapter useUITheme: lightTheme during: [
+			entries do: [ :entry |
+					| formSet form2x |
+					formSet := entry first formSetAt: entry second ifAbsent: [ nil ].
+					form2x := formSet asFormAtScale: 2.
+					{
+						('1x' -> entry third).
+						('2x' -> form2x) } do: [ :scaleAndForm |
+							| counts |
+							counts := self whiteMatteHaloCountsOf: scaleAndForm value.
+							(counts x > 0 or: [ counts y > 0 ]) ifTrue: [
+									offending add: (String streamContents: [ :stream |
+												 stream nextPutAll: entry first name.
+												 stream nextPutAll: '>>#'.
+												 stream nextPutAll: entry second asString.
+												 stream nextPutAll: ' ['.
+												 stream nextPutAll: scaleAndForm key.
+												 stream nextPutAll: '] (opaqueMatte='.
+												 stream print: counts x.
+												 stream nextPutAll: ', semiMatte='.
+												 stream print: counts y.
+												 stream nextPut: $) ]) ] ] ] ].
 	self assertEmpty: offending
 ]
 
 { #category : 'tests' }
 OPIconsTest >> testAllProductionIconsHaveNoWhiteMattedMonochromeDarkIcon [
 
-	| darkAdapter offending |
-	darkAdapter := OPIconThemeAdapter forUITheme: PharoDarkTheme new.
-	offending := (self allProductionIconEntriesIn: PharoLightTheme new)
-		             select: [ :entry | self isWhiteMattedMonochromeDarkForm: entry third adapter: darkAdapter ]
-		             thenCollect: [ :entry |
-				             String streamContents: [ :stream |
-						             stream nextPutAll: entry first name.
-						             stream nextPutAll: '>>#'.
-						             stream nextPutAll: entry second asString ] ].
+	| lightTheme darkTheme darkAdapter lightFormsByKey darkEntries offending |
+	lightTheme := PharoLightTheme new.
+	darkTheme := PharoDarkTheme new.
+	darkAdapter := OPIconThemeAdapter forUITheme: darkTheme.
+	lightFormsByKey := Dictionary new.
+	OPIconThemeAdapter useUITheme: lightTheme during: [
+			(self allProductionIconEntriesIn: lightTheme) do: [ :entry |
+					| formSet |
+					formSet := entry first formSetAt: entry second ifAbsent: [ nil ].
+					lightFormsByKey at: entry first name -> entry second put: {
+							entry third.
+							(formSet asFormAtScale: 2) } ] ].
+	offending := OrderedCollection new.
+	darkEntries := self allProductionIconEntriesIn: darkTheme.
+	OPIconThemeAdapter useUITheme: darkTheme during: [
+			darkEntries do: [ :entry |
+					| key lightPair darkFormSet darkPair |
+					key := entry first name -> entry second.
+					lightPair := lightFormsByKey at: key.
+					darkFormSet := entry first formSetAt: entry second ifAbsent: [ nil ].
+					darkPair := {
+						            entry third.
+						            (darkFormSet asFormAtScale: 2) }.
+					#( #( '1x' 1 ) #( '2x' 2 ) ) do: [ :scaleSpec |
+							| lightForm darkForm |
+							lightForm := lightPair at: scaleSpec second.
+							darkForm := darkPair at: scaleSpec second.
+							((self isWhiteMattedMonochromeDarkForm: lightForm adapter: darkAdapter) and: [
+								 (self pixelBitsOf: darkForm) = (self pixelBitsOf: lightForm) ]) ifTrue: [
+									offending add: (String streamContents: [ :stream |
+												 stream nextPutAll: entry first name.
+												 stream nextPutAll: '>>#'.
+												 stream nextPutAll: entry second asString.
+												 stream nextPutAll: ' ['.
+												 stream nextPutAll: scaleSpec first.
+												 stream nextPut: $] ]) ] ] ] ].
 	self assertEmpty: offending
+]
+
+{ #category : 'tests' }
+OPIconsTest >> testAllProductionIconsProvideHiDpiFormSetsSizesAndScalingMappings [
+
+	| formMapping existingSystemKey existingSystemValue lightTheme darkTheme lightEntries lightForms darkEntries |
+	formMapping := ScalingCanvas classPool at: #FormMapping.
+	existingSystemKey := Smalltalk ui icons iconNamed: #smallSave.
+	existingSystemValue := formMapping at: existingSystemKey ifAbsent: [ nil ].
+	lightTheme := PharoLightTheme new.
+	darkTheme := PharoDarkTheme new.
+
+	lightEntries := self allProductionIconEntriesIn: lightTheme.
+	self denyEmpty: lightEntries.
+	lightForms := OrderedCollection new.
+	OPIconThemeAdapter useUITheme: lightTheme during: [
+			lightEntries do: [ :entry |
+					lightForms add: entry third.
+					self assertProductionIconEntryHasValidHiDpiFormSet: entry formMapping: formMapping ].
+			self assert: OPCoreIcons logo identicalTo: OPCoreIcons logoFormSet asForm ].
+
+	OPIcons resetIcons.
+	lightForms do: [ :eachForm |
+			self
+				deny: (formMapping includesKey: eachForm)
+				description: 'OPIcons resetIcons must unregister every OpenPonk icon from ScalingCanvas FormMapping' ].
+	existingSystemValue ifNotNil: [
+		self assert: (formMapping at: existingSystemKey ifAbsent: [ nil ]) identicalTo: existingSystemValue ].
+
+	darkEntries := self allProductionIconEntriesIn: darkTheme.
+	self assert: darkEntries size equals: lightEntries size.
+	OPIconThemeAdapter
+		useUITheme: darkTheme
+		during: [ darkEntries do: [ :entry | self assertProductionIconEntryHasValidHiDpiFormSet: entry formMapping: formMapping ] ]
 ]
 
 { #category : 'tests' }
@@ -401,25 +414,45 @@ OPIconsTest >> testAllProductionIconsReturnCachedIdenticalFormsPerTheme [
 { #category : 'tests' }
 OPIconsTest >> testAllProductionMonochromeIconsAreReadableInDarkTheme [
 
-	| lightEntries darkEntriesByKey offending |
-	lightEntries := self allProductionIconEntriesIn: PharoLightTheme new.
-	darkEntriesByKey := Dictionary new.
-	(self allProductionIconEntriesIn: PharoDarkTheme new) do: [ :entry |
-		darkEntriesByKey at: entry first name -> entry second put: entry third ].
+	| lightTheme darkTheme darkAdapter lightEntries darkFormsByKey offending |
+	lightTheme := PharoLightTheme new.
+	darkTheme := PharoDarkTheme new.
+	darkAdapter := OPIconThemeAdapter forUITheme: darkTheme.
+	lightEntries := self allProductionIconEntriesIn: lightTheme.
+	darkFormsByKey := Dictionary new.
+	OPIconThemeAdapter useUITheme: darkTheme during: [
+			(self allProductionIconEntriesIn: darkTheme) do: [ :entry |
+					| formSet |
+					formSet := entry first formSetAt: entry second ifAbsent: [ nil ].
+					darkFormsByKey at: entry first name -> entry second put: {
+							entry third.
+							(formSet asFormAtScale: 2) } ] ].
 	offending := OrderedCollection new.
 	lightEntries do: [ :entry |
-			(self isMonochromeForm: entry third) ifTrue: [
-					| darkForm luminance |
-					darkForm := darkEntriesByKey at: entry first name -> entry second.
-					luminance := self averageOpaqueLuminanceOf: darkForm.
-					luminance < 0.45 ifTrue: [
-							offending add: (String streamContents: [ :stream |
-										 stream nextPutAll: entry first name.
-										 stream nextPutAll: '>>#'.
-										 stream nextPutAll: entry second asString.
-										 stream nextPutAll: ' (darkLuminance='.
-										 stream print: (luminance round: 2).
-										 stream nextPut: $) ]) ] ] ].
+			| isMonochrome isMonochromeDark |
+			isMonochrome := self isMonochromeForm: entry third.
+			isMonochromeDark := darkAdapter isMonochromeDarkForm: entry third.
+			(isMonochrome or: [ isMonochromeDark ]) ifTrue: [
+					| threshold darkPair |
+					threshold := isMonochromeDark
+						             ifTrue: [ 0.65 ]
+						             ifFalse: [ 0.45 ].
+					darkPair := darkFormsByKey at: entry first name -> entry second.
+					#( #( '1x' 1 ) #( '2x' 2 ) ) do: [ :scaleSpec |
+							| luminance |
+							luminance := self averageOpaqueLuminanceOf: (darkPair at: scaleSpec second).
+							luminance <= threshold ifTrue: [
+									offending add: (String streamContents: [ :stream |
+												 stream nextPutAll: entry first name.
+												 stream nextPutAll: '>>#'.
+												 stream nextPutAll: entry second asString.
+												 stream nextPutAll: ' ['.
+												 stream nextPutAll: scaleSpec first.
+												 stream nextPutAll: '] (darkLuminance='.
+												 stream print: (luminance round: 2).
+												 stream nextPutAll: ', expected>'.
+												 stream print: threshold.
+												 stream nextPut: $) ]) ] ] ] ].
 	self assertEmpty: offending
 ]
 

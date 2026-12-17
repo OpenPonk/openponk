@@ -13,6 +13,152 @@ Class {
 	#tag : 'Guide'
 }
 
+{ #category : 'private' }
+OPUserGuideCatalogTest >> assertValidFiguresInDocument: aDocument forTopic: aTopic catalog: aCatalog [
+
+	| figures baseDir resolvedRoot |
+	figures := OrderedCollection new.
+	self collectFiguresFrom: aDocument into: figures.
+	resolvedRoot := aCatalog docsRoot canonicalize.
+	baseDir := (resolvedRoot resolve: aTopic filePath) parent canonicalize.
+	figures do: [ :eachReference |
+			| imageFile |
+			self
+				assert: eachReference isRelative
+				description: (self message: 'Guide figure must use relative path ' detail: eachReference printString topic: aTopic).
+			imageFile := (baseDir resolve: eachReference relativePath) canonicalize.
+			self
+				assert: ((resolvedRoot contains: imageFile) and: [ imageFile exists and: [ imageFile isFile ] ])
+				description: (self message: 'Missing relative guide image ' detail: eachReference relativePath topic: aTopic) ]
+]
+
+{ #category : 'private' }
+OPUserGuideCatalogTest >> assertValidLinkReference: aReference forTopic: aTopic catalog: aCatalog [
+
+	| uriString |
+	aReference isRelative ifTrue: [
+			self
+				assert: (aCatalog topicForRelativePath: aReference relativePath fromTopic: aTopic) isNotNil
+				description: (self message: 'Broken relative guide link ' detail: aReference relativePath topic: aTopic).
+			^ self ].
+	uriString := aReference uri asString.
+	(uriString beginsWith: 'openponk://') ifTrue: [
+			self
+				assert: (self isValidOpenPonkUri: uriString)
+				description: (self message: 'Unsupported openponk:// URI ' detail: uriString topic: aTopic).
+			^ self ].
+	self
+		assert: ((uriString beginsWith: 'https://') or: [ uriString beginsWith: 'http://' ])
+		description: (self message: 'Unexpected external link ' detail: uriString topic: aTopic)
+]
+
+{ #category : 'private' }
+OPUserGuideCatalogTest >> assertValidLinksInDocument: aDocument forTopic: aTopic catalog: aCatalog [
+
+	| links |
+	links := OrderedCollection new.
+	self collectLinksFrom: aDocument into: links.
+	links do: [ :eachReference | self assertValidLinkReference: eachReference forTopic: aTopic catalog: aCatalog ]
+]
+
+{ #category : 'private' }
+OPUserGuideCatalogTest >> assertValidLocalTopic: aTopic inCatalog: aCatalog [
+
+	| markdown document composer composed |
+	markdown := aCatalog markdownForTopic: aTopic.
+	self denyEmpty: markdown.
+	self
+		deny: (markdown includesSubstring: '<!--')
+		description: (self message: 'Raw HTML comments break Pharo 14 Microdown parsing' detail: '' topic: aTopic).
+	document := Microdown parse: markdown.
+	self
+		assert: (document children noneSatisfy: [ :eachBlock | eachBlock isKindOf: MicRawParagraphBlock ])
+		description: (self message: 'Unexpected raw paragraph block' detail: '' topic: aTopic).
+	composer := OPGuideRichTextComposer new
+		            docsRoot: aCatalog docsRoot;
+		            currentDirectory: (aCatalog docsRoot resolve: aTopic filePath) parent;
+		            yourself.
+	composed := composer asRichText: document.
+	self denyEmpty: composed asString.
+	self assertValidLinksInDocument: document forTopic: aTopic catalog: aCatalog.
+	self assertValidFiguresInDocument: document forTopic: aTopic catalog: aCatalog
+]
+
+{ #category : 'private' }
+OPUserGuideCatalogTest >> collectFiguresFrom: aMicrodownNode into: aFigureCollection [
+
+	(aMicrodownNode isKindOf: MicFigureBlock) ifTrue: [ aFigureCollection add: aMicrodownNode reference ].
+	(aMicrodownNode isKindOf: MicTableBlock) ifTrue: [
+			aMicrodownNode rows do: [ :eachRow |
+				eachRow do: [ :eachCell | eachCell do: [ :eachPart | self collectFiguresFrom: eachPart into: aFigureCollection ] ] ] ].
+	((aMicrodownNode isKindOf: MicAbstractBlock) or: [ aMicrodownNode isKindOf: MicInlineElement ]) ifTrue: [
+		aMicrodownNode children do: [ :eachChild | self collectFiguresFrom: eachChild into: aFigureCollection ] ]
+]
+
+{ #category : 'private' }
+OPUserGuideCatalogTest >> collectLinksFrom: aMicrodownNode into: aLinkCollection [
+
+	(aMicrodownNode isKindOf: MicLinkBlock) ifTrue: [ aLinkCollection add: aMicrodownNode reference ].
+	(aMicrodownNode isKindOf: MicTableBlock) ifTrue: [
+			aMicrodownNode rows do: [ :eachRow |
+				eachRow do: [ :eachCell | eachCell do: [ :eachPart | self collectLinksFrom: eachPart into: aLinkCollection ] ] ] ].
+	((aMicrodownNode isKindOf: MicAbstractBlock) or: [ aMicrodownNode isKindOf: MicInlineElement ]) ifTrue: [
+		aMicrodownNode children do: [ :eachChild | self collectLinksFrom: eachChild into: aLinkCollection ] ]
+]
+
+{ #category : 'private' }
+OPUserGuideCatalogTest >> isValidActionSegments: aSegmentCollection [
+
+	| actionName argument |
+	aSegmentCollection size = 1 ifTrue: [
+		^ #( 'zoomer' 'settings' 'ontouml-styles' 'new-project' ) includes: aSegmentCollection first ].
+	aSegmentCollection size = 2 ifFalse: [ ^ false ].
+	actionName := aSegmentCollection first.
+	argument := aSegmentCollection second.
+	actionName = 'theme' ifTrue: [ ^ #( 'light' 'dark' ) includes: argument ].
+	actionName = 'settings' ifTrue: [ ^ argument isNotEmpty ].
+	actionName = 'notation-styles' ifTrue: [ ^ argument isNotEmpty ].
+	^ false
+]
+
+{ #category : 'private' }
+OPUserGuideCatalogTest >> isValidOpenPonkUri: aUriString [
+
+	| trimmed segments |
+	(aUriString beginsWith: 'openponk://') ifFalse: [ ^ false ].
+	trimmed := aUriString allButFirst: 'openponk://' size.
+	[ trimmed endsWith: '/' ] whileTrue: [ trimmed := trimmed allButLast ].
+	trimmed ifEmpty: [ ^ false ].
+	segments := trimmed splitOn: $/.
+	segments first = 'action' ifTrue: [ ^ self isValidActionSegments: segments allButFirst ].
+	segments first = 'template' ifTrue: [ ^ self isValidTemplateSegments: segments allButFirst ].
+	^ false
+]
+
+{ #category : 'private' }
+OPUserGuideCatalogTest >> isValidTemplateSegments: aSegmentCollection [
+
+	| pluginName templateName |
+	aSegmentCollection size = 2 ifFalse: [ ^ false ].
+	pluginName := aSegmentCollection first urlDecoded.
+	templateName := aSegmentCollection second urlDecoded.
+	(pluginName isEmpty or: [ templateName isEmpty ]) ifTrue: [ ^ false ].
+	^ OPPluginRegistry default plugins
+		  detect: [ :eachPlugin | eachPlugin class name asString = pluginName ]
+		  ifFound: [ :plugin | plugin projectTemplates anySatisfy: [ :eachTemplate | eachTemplate name = templateName ] ]
+		  ifNone: [ true ]
+]
+
+{ #category : 'private' }
+OPUserGuideCatalogTest >> message: aPrefix detail: aDetail topic: aTopic [
+
+	^ String streamContents: [ :stream |
+			  stream nextPutAll: aPrefix.
+			  stream nextPutAll: aDetail.
+			  stream nextPutAll: ' in topic '.
+			  stream nextPutAll: aTopic id ]
+]
+
 { #category : 'running' }
 OPUserGuideCatalogTest >> setUp [
 
@@ -31,7 +177,12 @@ OPUserGuideCatalogTest >> testDefaultCatalogResolvesLocalDocsRoot [
 	catalog := OPUserGuideCatalog default.
 	self assert: catalog docsRoot isNotNil description: 'Default catalog should resolve local openponk docs/user-guide'.
 	self assert: (catalog docsRoot / 'toc.json') exists description: 'Resolved docs root must contain toc.json'.
-	self assert: catalog defaultTopic id equals: 'welcome'
+	self assert: catalog defaultTopic id equals: 'getting-started'.
+	self assert: catalog defaultTopic widget equals: 'quick-setup'.
+	self
+		assertCollection: (catalog flatTopics collect: #id)
+		includesAll:
+		#( 'getting-started' 'projects-models-diagrams' 'saving-and-exporting' 'working-with-diagrams' 'shortcuts' 'settings' 'troubleshooting' )
 ]
 
 { #category : 'tests' }
@@ -124,6 +275,15 @@ OPUserGuideCatalogTest >> testLoadsTopicsAndFiltersByActivePlugins [
 	self assert: notationIds equals: #( 'test-primary' ).
 	self assert: catalog rootTopics first widget equals: 'quick-setup'.
 	self assert: (catalog flatTopics collect: #id as: Array) equals: #( 'welcome' 'test-primary' )
+]
+
+{ #category : 'tests' }
+OPUserGuideCatalogTest >> testLocalUserGuideDocumentsParseRenderAndHaveValidLinks [
+
+	| catalog |
+	catalog := OPUserGuideCatalog default.
+	self denyEmpty: catalog flatTopics.
+	catalog flatTopics do: [ :eachTopic | self assertValidLocalTopic: eachTopic inCatalog: catalog ]
 ]
 
 { #category : 'tests' }

@@ -22,6 +22,27 @@ OPGuideRichTextComposer >> actionDispatcher: aDispatcher [
 ]
 
 { #category : 'private' }
+OPGuideRichTextComposer >> candidateImageFilesFor: aBaseFile [
+
+	| isDarkUi isDarkCanvas stem extension directory |
+	isDarkUi := OPDiagramTheme isDarkUITheme: Smalltalk ui theme.
+	isDarkUi ifFalse: [ ^ { aBaseFile } ].
+	isDarkCanvas := OPDiagramTheme current isDark.
+	stem := aBaseFile basenameWithoutExtension.
+	extension := aBaseFile extension.
+	directory := aBaseFile parent.
+	isDarkCanvas ifTrue: [
+			^ {
+				  (directory / (self filenameWithStem: stem suffix: '-dark' extension: extension)).
+				  (directory / (self filenameWithStem: stem suffix: '-dark-canvas' extension: extension)).
+				  aBaseFile } ].
+	^ {
+		  (directory / (self filenameWithStem: stem suffix: '-dark-lightcanvas' extension: extension)).
+		  (directory / (self filenameWithStem: stem suffix: '-dark' extension: extension)).
+		  aBaseFile }
+]
+
+{ #category : 'private' }
 OPGuideRichTextComposer >> childComposer [
 
 	^ self class new
@@ -31,6 +52,16 @@ OPGuideRichTextComposer >> childComposer [
 		  navigationBlock: navigationBlock;
 		  textStyler: self textStyler;
 		  yourself
+]
+
+{ #category : 'private' }
+OPGuideRichTextComposer >> composeInlineElements: anElementCollection [
+
+	canvas := MicRichTextCanvas new
+		          textStyler: self textStyler;
+		          yourself.
+	anElementCollection do: [ :eachElement | eachElement accept: self ].
+	^ canvas contents trim
 ]
 
 { #category : 'accessing' }
@@ -43,6 +74,17 @@ OPGuideRichTextComposer >> currentDirectory: aFileReferenceOrNil [
 OPGuideRichTextComposer >> docsRoot: aFileReferenceOrNil [
 
 	docsRoot := aFileReferenceOrNil
+]
+
+{ #category : 'private' }
+OPGuideRichTextComposer >> filenameWithStem: aStem suffix: aSuffix extension: anExtension [
+
+	^ String streamContents: [ :stream |
+			  stream nextPutAll: aStem.
+			  stream nextPutAll: aSuffix.
+			  anExtension ifNotEmpty: [
+					  stream nextPut: $..
+					  stream nextPutAll: anExtension ] ]
 ]
 
 { #category : 'private' }
@@ -63,7 +105,8 @@ OPGuideRichTextComposer >> handleLinkReference: aResourceReference [
 OPGuideRichTextComposer >> initialize [
 
 	super initialize.
-	actionDispatcher := OPGuideActionDispatcher new
+	actionDispatcher := OPGuideActionDispatcher new.
+	self textStyler: OPGuideTextStyler new
 ]
 
 { #category : 'private' }
@@ -77,15 +120,24 @@ OPGuideRichTextComposer >> inlineCodeBackgroundColor [
 { #category : 'private' }
 OPGuideRichTextComposer >> loadRelativeImage: aRelativePath [
 
-	| resolvedRoot baseDir imageFile |
+	| resolvedRoot baseDir canonicalFile targetFile |
 	docsRoot ifNil: [ ^ nil ].
 	resolvedRoot := docsRoot canonicalize.
 	baseDir := (currentDirectory ifNil: [ resolvedRoot ]) canonicalize.
-	imageFile := (baseDir resolve: aRelativePath) canonicalize.
-	((resolvedRoot contains: imageFile) and: [ imageFile exists and: [ imageFile isFile ] ]) ifFalse: [ ^ nil ].
-	^ [ imageFile binaryReadStreamDo: [ :stream | ImageReadWriter formFromStream: stream ] ]
+	canonicalFile := (baseDir resolve: aRelativePath) canonicalize.
+	(resolvedRoot contains: canonicalFile) ifFalse: [ ^ nil ].
+	targetFile := (self candidateImageFilesFor: canonicalFile)
+		              detect: [ :eachFile | eachFile exists and: [ eachFile isFile ] ]
+		              ifNone: [ ^ nil ].
+	^ [ targetFile binaryReadStreamDo: [ :stream | ImageReadWriter formFromStream: stream ] ]
 		  on: Error , UnrecognizedImageFormatError
 		  do: [ nil ]
+]
+
+{ #category : 'private' }
+OPGuideRichTextComposer >> maxFigureWidth [
+
+	^ 620
 ]
 
 { #category : 'accessing' }
@@ -97,13 +149,23 @@ OPGuideRichTextComposer >> navigationBlock: aBlockOrNil [
 { #category : 'private' }
 OPGuideRichTextComposer >> renderTableCell: aCell [
 
-	^ aCell inject: Text new into: [ :accumulatedText :eachPart | accumulatedText , (self childComposer visit: eachPart) ]
+	^ self childComposer composeInlineElements: aCell
+]
+
+{ #category : 'private' }
+OPGuideRichTextComposer >> scaledImageForDisplay: aForm [
+
+	| maxWidth scale |
+	maxWidth := self maxFigureWidth.
+	aForm width <= maxWidth ifTrue: [ ^ aForm ].
+	scale := maxWidth asFloat / aForm width.
+	^ aForm magnifyBy: scale smoothing: 4
 ]
 
 { #category : 'visiting - inline elements' }
 OPGuideRichTextComposer >> visitFigure: aFigure [
 
-	| image anchor |
+	| image displayImage anchor |
 	aFigure reference isRelative ifFalse: [
 			self visitAll: aFigure children.
 			^ self ].
@@ -111,8 +173,9 @@ OPGuideRichTextComposer >> visitFigure: aFigure [
 	image ifNil: [
 			self visitAll: aFigure children.
 			^ self ].
-	anchor := self anchorFor: image of: aFigure.
-	canvas << (self textWithImage: image usingAnchor: anchor)
+	displayImage := self scaledImageForDisplay: image.
+	anchor := self anchorFor: displayImage of: aFigure.
+	canvas << (self textWithImage: displayImage usingAnchor: anchor)
 ]
 
 { #category : 'visiting - document' }

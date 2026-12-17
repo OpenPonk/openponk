@@ -1,29 +1,22 @@
 "
-Interactive Spec 2 setup panel embedded in the user guide for adjusting common OpenPonk appearance and display preferences. Binds directly to Pharo UI theme, diagram canvas and export theme flags, editor palette placement, display scaling tool, and full OpenPonk settings.
+Interactive Spec 2 setup panel embedded in the user guide for adjusting common OpenPonk appearance and display preferences. Binds directly to Pharo UI theme, theme-dependent diagram canvas and export light-mode flags, display scaling tool, and full OpenPonk settings.
 "
 Class {
 	#name : 'OPGuideQuickSetupPresenter',
 	#superclass : 'SpPresenter',
 	#instVars : [
 		'themeDropList',
-		'paletteSideDropList',
 		'lightCanvasCheckBox',
 		'lightExportCheckBox',
 		'zoomerButton',
 		'settingsButton',
-		'isRefreshing'
+		'isRefreshing',
+		'checkboxesRowLayout'
 	],
 	#category : 'OpenPonk-Spec-Guide',
 	#package : 'OpenPonk-Spec',
 	#tag : 'Guide'
 }
-
-{ #category : 'private' }
-OPGuideQuickSetupPresenter >> applyPaletteLayoutName: aLayoutName [
-
-	(isRefreshing or: [ aLayoutName isNil ]) ifTrue: [ ^ self ].
-	OPEditor layoutName = aLayoutName ifFalse: [ OPEditor layoutName: aLayoutName ]
-]
 
 { #category : 'private' }
 OPGuideQuickSetupPresenter >> applyThemeChoice: aThemeChoice [
@@ -32,46 +25,61 @@ OPGuideQuickSetupPresenter >> applyThemeChoice: aThemeChoice [
 	PolymorphSystemSettings uiThemeClass = aThemeChoice value ifFalse: [ PolymorphSystemSettings uiThemeClass: aThemeChoice value ]
 ]
 
+{ #category : 'private' }
+OPGuideQuickSetupPresenter >> applyVisibility: aBoolean toPresenter: aPresenter [
+
+	aPresenter withAdapterDo: [ :anAdapter |
+			anAdapter widget ifNotNil: [ :aMorph |
+					aMorph
+						visible: aBoolean;
+						disableTableLayout: aBoolean not ] ]
+]
+
+{ #category : 'private' }
+OPGuideQuickSetupPresenter >> configureResponsiveWidget: aWidget [
+
+	aWidget vResizing: #shrinkWrap.
+	aWidget submorphs do: [ :eachPanel | eachPanel vResizing: #shrinkWrap ].
+	lightCanvasCheckBox withAdapterDo: [ :anAdapter | anAdapter widget hResizing: #shrinkWrap ].
+	lightExportCheckBox withAdapterDo: [ :anAdapter | anAdapter widget hResizing: #shrinkWrap ].
+	self updateThemeDependentVisibility
+]
+
 { #category : 'initialization' }
 OPGuideQuickSetupPresenter >> connectPresenters [
 
 	super connectPresenters.
 	themeDropList whenSelectedItemChangedDo: [ :choice | self applyThemeChoice: choice ].
-	paletteSideDropList whenSelectedItemChangedDo: [ :layoutName | self applyPaletteLayoutName: layoutName ].
-	lightCanvasCheckBox whenChangedDo: [ :state | isRefreshing ifFalse: [ OPDiagramTheme alwaysUseLightCanvas: state ] ].
+	lightCanvasCheckBox whenChangedDo: [ :state |
+			isRefreshing ifFalse: [
+					OPDiagramTheme alwaysUseLightCanvas: state.
+					self updateThemeDependentVisibility ] ].
 	lightExportCheckBox whenChangedDo: [ :state | isRefreshing ifFalse: [ OPDiagramTheme alwaysExportLightTheme: state ] ]
 ]
 
 { #category : 'layout' }
 OPGuideQuickSetupPresenter >> defaultLayout [
 
-	| selectorsRow checkboxesRow buttonsRow |
-	selectorsRow := SpBoxLayout newLeftToRight
-		                vAlignCenter;
-		                spacing: 8;
-		                add: 'UI Theme:' expand: false;
-		                add: themeDropList;
-		                add: 'Palette Side:' expand: false;
-		                add: paletteSideDropList;
-		                yourself.
-	checkboxesRow := SpBoxLayout newLeftToRight
-		                 vAlignCenter;
-		                 spacing: 12;
-		                 add: lightCanvasCheckBox expand: false;
-		                 add: lightExportCheckBox expand: false;
-		                 yourself.
-	buttonsRow := SpBoxLayout newLeftToRight
-		              vAlignCenter;
-		              spacing: 8;
-		              add: zoomerButton expand: false;
-		              add: settingsButton expand: false;
-		              yourself.
+	| controlsRow |
+	controlsRow := SpBoxLayout newLeftToRight
+		               vAlignCenter;
+		               spacing: 8;
+		               add: 'UI Theme:' expand: false;
+		               add: themeDropList;
+		               add: zoomerButton width: (self widthForButton: zoomerButton);
+		               add: settingsButton width: (self widthForButton: settingsButton);
+		               yourself.
+	checkboxesRowLayout := SpBoxLayout newLeftToRight
+		                       vAlignCenter;
+		                       spacing: 12;
+		                       add: lightCanvasCheckBox expand: false;
+		                       add: lightExportCheckBox expand: false;
+		                       yourself.
 	^ SpBoxLayout newTopToBottom
-		  borderWidth: 8;
+		  borderWidth: 6;
 		  spacing: 6;
-		  add: selectorsRow expand: false;
-		  add: checkboxesRow expand: false;
-		  add: buttonsRow expand: false;
+		  add: controlsRow expand: false;
+		  add: checkboxesRowLayout expand: false;
 		  yourself
 ]
 
@@ -84,9 +92,6 @@ OPGuideQuickSetupPresenter >> initializePresenters [
 		                 display: #key;
 		                 items: PolymorphSystemSettings uiThemeClassChoices asOrderedCollection;
 		                 yourself.
-	paletteSideDropList := self newDropList
-		                       items: OPEditor availableLayoutNames asOrderedCollection;
-		                       yourself.
 	lightCanvasCheckBox := self newCheckBox
 		                       label: 'Always use light diagram canvas';
 		                       yourself.
@@ -100,10 +105,11 @@ OPGuideQuickSetupPresenter >> initializePresenters [
 		                yourself.
 	settingsButton := self newButton
 		                  icon: (self iconNamed: #configuration);
-		                  label: 'Open All OpenPonk Settings...';
+		                  label: 'Open All Settings...';
 		                  action: [ OPGuideActionDispatcher new executeUriString: 'openponk://action/settings' ];
 		                  yourself.
-	self refreshFromSettings
+	self refreshFromSettings.
+	self whenBuiltDo: [ :anAdapter | self configureResponsiveWidget: anAdapter widget ]
 ]
 
 { #category : 'accessing - spec' }
@@ -118,12 +124,6 @@ OPGuideQuickSetupPresenter >> lightExportCheckBox [
 	^ lightExportCheckBox
 ]
 
-{ #category : 'accessing - spec' }
-OPGuideQuickSetupPresenter >> paletteSideDropList [
-
-	^ paletteSideDropList
-]
-
 { #category : 'updating' }
 OPGuideQuickSetupPresenter >> refreshFromSettings [
 
@@ -132,11 +132,23 @@ OPGuideQuickSetupPresenter >> refreshFromSettings [
 	[
 		currentThemeChoice := themeDropList items detect: [ :each | each value = PolymorphSystemSettings uiThemeClass ] ifNone: [ nil ].
 		currentThemeChoice ifNotNil: [ themeDropList selectItem: currentThemeChoice ].
-		paletteSideDropList selectItem: OPEditor layoutName.
 		lightCanvasCheckBox state: OPDiagramTheme alwaysUseLightCanvas.
 		lightExportCheckBox state: OPDiagramTheme alwaysExportLightTheme.
 		zoomerButton icon: (self iconNamed: #smallWindow).
-		settingsButton icon: (self iconNamed: #configuration) ] ensure: [ isRefreshing := false ]
+		settingsButton icon: (self iconNamed: #configuration) ] ensure: [ isRefreshing := false ].
+	self updateThemeDependentVisibility
+]
+
+{ #category : 'private' }
+OPGuideQuickSetupPresenter >> relayoutContainerHierarchy [
+
+	self withAdapterDo: [ :anAdapter |
+			anAdapter widget ifNotNil: [ :selfMorph |
+					selfMorph vResizing: #shrinkWrap.
+					selfMorph layoutChanged.
+					selfMorph owner ifNotNil: [ :containerPanel |
+							containerPanel layoutChanged.
+							containerPanel owner ifNotNil: [ :outerContainer | outerContainer layoutChanged ] ] ] ]
 ]
 
 { #category : 'accessing - spec' }
@@ -149,6 +161,41 @@ OPGuideQuickSetupPresenter >> settingsButton [
 OPGuideQuickSetupPresenter >> themeDropList [
 
 	^ themeDropList
+]
+
+{ #category : 'private' }
+OPGuideQuickSetupPresenter >> updateCheckBoxesRowVisibility: aBoolean [
+
+	(checkboxesRowLayout isNotNil and: [ checkboxesRowLayout adapter isNotNil ]) ifFalse: [ ^ self ].
+	checkboxesRowLayout adapter widget ifNotNil: [ :rowMorph |
+			rowMorph
+				visible: aBoolean;
+				disableTableLayout: aBoolean not.
+			aBoolean
+				ifTrue: [ rowMorph vResizing: #shrinkWrap ]
+				ifFalse: [
+						rowMorph
+							vResizing: #rigid;
+							height: 0 ].
+			rowMorph owner ifNotNil: [ :parentMorph | parentMorph layoutChanged ] ]
+]
+
+{ #category : 'private' }
+OPGuideQuickSetupPresenter >> updateThemeDependentVisibility [
+
+	| showLightCanvas showLightExport |
+	showLightCanvas := OPDiagramTheme isDarkUITheme: self theme.
+	showLightExport := OPDiagramTheme current isDark.
+	self applyVisibility: showLightCanvas toPresenter: lightCanvasCheckBox.
+	self applyVisibility: showLightExport toPresenter: lightExportCheckBox.
+	self updateCheckBoxesRowVisibility: (showLightCanvas or: [ showLightExport ]).
+	self relayoutContainerHierarchy
+]
+
+{ #category : 'private' }
+OPGuideQuickSetupPresenter >> widthForButton: aButton [
+
+	^ (StandardFonts defaultFont widthOfString: aButton label) + 42
 ]
 
 { #category : 'accessing - spec' }

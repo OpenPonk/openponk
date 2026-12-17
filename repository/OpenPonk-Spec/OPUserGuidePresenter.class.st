@@ -89,6 +89,24 @@ OPUserGuidePresenter class >> openTopicId: aTopicId [
 ]
 
 { #category : 'private' }
+OPUserGuidePresenter >> applyQuickSetupVisibility [
+
+	widgetContainerLayout adapter ifNil: [ ^ self ].
+	widgetContainerLayout adapter widget ifNotNil: [ :containerMorph |
+			containerMorph
+				visible: isQuickSetupMounted;
+				disableTableLayout: isQuickSetupMounted not.
+			containerMorph submorphs do: [ :eachPanel | eachPanel vResizing: #shrinkWrap ].
+			isQuickSetupMounted
+				ifTrue: [ containerMorph vResizing: #shrinkWrap ]
+				ifFalse: [
+						containerMorph
+							vResizing: #rigid;
+							height: 0 ].
+			containerMorph owner ifNotNil: [ :parentMorph | parentMorph layoutChanged ] ]
+]
+
+{ #category : 'private' }
 OPUserGuidePresenter >> applySearchQuery: aQueryString [
 
 	| trimmed |
@@ -134,6 +152,17 @@ OPUserGuidePresenter >> contentPresenter [
 	^ contentPresenter
 ]
 
+{ #category : 'private' }
+OPUserGuidePresenter >> currentContentScrollValue [
+
+	contentPresenter withAdapterDo: [ :contentAdapter |
+			contentAdapter widget ifNotNil: [ :textMorph |
+					| scrollPane |
+					scrollPane := textMorph scrollPane.
+					^ scrollPane hScrollbarValue @ scrollPane vScrollbarValue ] ].
+	^ 0 @ 0
+]
+
 { #category : 'accessing' }
 OPUserGuidePresenter >> currentTopic [
 
@@ -150,10 +179,10 @@ OPUserGuidePresenter >> defaultLayout [
 		          add: backButton width: 28;
 		          add: forwardButton width: 28;
 		          add: SpNullPresenter new width: 8;
-		          add: previousButton expand: false;
-		          add: nextButton expand: false;
+		          add: previousButton width: (self widthForButton: previousButton);
+		          add: nextButton width: (self widthForButton: nextButton);
 		          add: SpNullPresenter new;
-		          add: onlineDocsButton expand: false;
+		          add: onlineDocsButton width: (self widthForButton: onlineDocsButton);
 		          yourself.
 	leftColumn := SpBoxLayout newTopToBottom
 		              spacing: 6;
@@ -162,8 +191,8 @@ OPUserGuidePresenter >> defaultLayout [
 		              yourself.
 	rightColumn := SpBoxLayout newTopToBottom
 		               spacing: 6;
-		               add: widgetContainerLayout expand: false;
 		               add: contentPresenter;
+		               add: widgetContainerLayout expand: false;
 		               yourself.
 	mainArea := SpPanedLayout newLeftToRight
 		            positionOfSlider: 0.28;
@@ -278,8 +307,13 @@ OPUserGuidePresenter >> initializePresenters [
 		           children: [ :eachTopic | eachTopic children ];
 		           yourself.
 	quickSetupPresenter := self instantiate: OPGuideQuickSetupPresenter.
-	widgetContainerLayout := SpBoxLayout newTopToBottom.
-	contentPresenter := self instantiate: MicTextPresenter
+	widgetContainerLayout := SpBoxLayout newTopToBottom
+		                         add: quickSetupPresenter expand: false;
+		                         yourself.
+	contentPresenter := self instantiate: MicTextPresenter.
+	self whenBuiltDo: [ :anAdapter |
+			self applyQuickSetupVisibility.
+			self refreshSearchInputColors ]
 ]
 
 { #category : 'initialization' }
@@ -359,6 +393,17 @@ OPUserGuidePresenter >> previousButton [
 	^ previousButton
 ]
 
+{ #category : 'private' }
+OPUserGuidePresenter >> refreshSearchInputColors [
+
+	searchInput withAdapterDo: [ :anAdapter |
+			anAdapter widget ifNotNil: [ :textFieldMorph |
+					textFieldMorph textArea color: Color transparent.
+					textFieldMorph ghostTextRuler ifNotNil: [ :ruler |
+							ruler ghostText color: Color transparent.
+							ruler textColor: self theme ghostTextColor ] ] ]
+]
+
 { #category : 'updating' }
 OPUserGuidePresenter >> refreshTheme [
 
@@ -366,14 +411,22 @@ OPUserGuidePresenter >> refreshTheme [
 	backButton icon: (self iconNamed: #back).
 	forwardButton icon: (self iconNamed: #forward).
 	onlineDocsButton icon: (self iconNamed: #book).
+	self refreshSearchInputColors.
 	quickSetupPresenter refreshFromSettings.
-	currentTopic ifNotNil: [ :topic | self renderTopicContent: topic ]
+	self applyQuickSetupVisibility.
+	currentTopic ifNotNil: [ :topic | self renderTopicContent: topic resetScroll: false ]
 ]
 
 { #category : 'private' }
 OPUserGuidePresenter >> renderTopicContent: aTopic [
 
-	| currentDirectory composer markdown |
+	self renderTopicContent: aTopic resetScroll: true
+]
+
+{ #category : 'private' }
+OPUserGuidePresenter >> renderTopicContent: aTopic resetScroll: shouldResetScroll [
+
+	| currentDirectory composer markdown renderedText scrollValue |
 	currentDirectory := (catalog docsRoot isNotNil and: [ aTopic filePath isNotNil ])
 		                    ifTrue: [ (catalog docsRoot resolve: aTopic filePath) parent ]
 		                    ifFalse: [ catalog docsRoot ].
@@ -384,8 +437,13 @@ OPUserGuidePresenter >> renderTopicContent: aTopic [
 		            navigationBlock: [ :relativePath | self navigateToRelativePath: relativePath ];
 		            yourself.
 	markdown := catalog markdownForTopic: aTopic.
-	contentPresenter text: (composer asRichText: markdown).
-	contentPresenter withAdapterDo: [ :contentAdapter | contentAdapter setScrollValue: 0 @ 0 ]
+	renderedText := composer asRichText: markdown.
+	scrollValue := shouldResetScroll
+		               ifTrue: [ 0 @ 0 ]
+		               ifFalse: [ self currentContentScrollValue ].
+	contentPresenter text: '' asText.
+	contentPresenter text: renderedText.
+	contentPresenter withAdapterDo: [ :contentAdapter | contentAdapter setScrollValue: scrollValue ]
 ]
 
 { #category : 'accessing - spec' }
@@ -431,16 +489,13 @@ OPUserGuidePresenter >> updateNavigationButtons [
 { #category : 'private' }
 OPUserGuidePresenter >> updateQuickSetupFor: aTopic [
 
-	| shouldShow |
-	shouldShow := aTopic widget = 'quick-setup'.
-	shouldShow
-		ifTrue: [
-				quickSetupPresenter refreshFromSettings.
-				isQuickSetupMounted ifFalse: [
-						widgetContainerLayout add: quickSetupPresenter expand: false.
-						isQuickSetupMounted := true ] ]
-		ifFalse: [
-				isQuickSetupMounted ifTrue: [
-						widgetContainerLayout remove: quickSetupPresenter.
-						isQuickSetupMounted := false ] ]
+	isQuickSetupMounted := aTopic widget = 'quick-setup'.
+	isQuickSetupMounted ifTrue: [ quickSetupPresenter refreshFromSettings ].
+	self applyQuickSetupVisibility
+]
+
+{ #category : 'private' }
+OPUserGuidePresenter >> widthForButton: aButton [
+
+	^ (StandardFonts defaultFont widthOfString: aButton label) + (aButton icon ifNil: [ 24 ] ifNotNil: [ 42 ])
 ]

@@ -24,6 +24,16 @@ OPGuideRichTextComposerTest >> attributesAtSubstring: aSubstring in: aText [
 	^ aText attributesAt: startIndex
 ]
 
+{ #category : 'private' }
+OPGuideRichTextComposerTest >> firstImageExtentInMarkdown: aMarkdownString [
+
+	| composed anchors |
+	composed := composer asRichText: aMarkdownString.
+	anchors := composed runs values flattened select: [ :each | each isKindOf: TextAnchor ].
+	self assert: anchors size equals: 1.
+	^ anchors first anchoredMorph extent
+]
+
 { #category : 'running' }
 OPGuideRichTextComposerTest >> setUp [
 
@@ -152,23 +162,86 @@ OPGuideRichTextComposerTest >> testLoadsRelativePngImageAndFallsBackOnMissingOrO
 ]
 
 { #category : 'tests' }
+OPGuideRichTextComposerTest >> testResolvesThemeAwareImageVariantsAndScalesOversizedImages [
+
+	self writePngFormExtent: 1000 @ 500 toRelativePath: 'images/workbench.png'.
+	self writePngFormExtent: 80 @ 40 toRelativePath: 'images/workbench-dark.png'.
+	self writePngFormExtent: 70 @ 35 toRelativePath: 'images/workbench-dark-lightcanvas.png'.
+	self writePngFormExtent: 60 @ 30 toRelativePath: 'images/dialog.png'.
+	self writePngFormExtent: 50 @ 25 toRelativePath: 'images/dialog-dark.png'.
+	self writePngFormExtent: 40 @ 20 toRelativePath: 'images/canvas.png'.
+	self writePngFormExtent: 30 @ 15 toRelativePath: 'images/canvas-dark-canvas.png'.
+
+	[
+		(OPDiagramTheme stub isDarkUITheme: Any) willReturn: false.
+		OPDiagramTheme stub current willReturn: OPDiagramTheme light.
+		self assert: (self firstImageExtentInMarkdown: '![Workbench](images/workbench.png)') equals: 620 @ 310.
+		self assert: (self firstImageExtentInMarkdown: '![Dialog](images/dialog.png)') equals: 60 @ 30.
+		self assert: (self firstImageExtentInMarkdown: '![Canvas](images/canvas.png)') equals: 40 @ 20.
+
+		(OPDiagramTheme stub isDarkUITheme: Any) willReturn: true.
+		OPDiagramTheme stub current willReturn: OPDiagramTheme dark.
+		self assert: (self firstImageExtentInMarkdown: '![Workbench](images/workbench.png)') equals: 80 @ 40.
+		self assert: (self firstImageExtentInMarkdown: '![Dialog](images/dialog.png)') equals: 50 @ 25.
+		self assert: (self firstImageExtentInMarkdown: '![Canvas](images/canvas.png)') equals: 30 @ 15.
+
+		OPDiagramTheme stub current willReturn: OPDiagramTheme light.
+		self assert: (self firstImageExtentInMarkdown: '![Workbench](images/workbench.png)') equals: 70 @ 35.
+		self assert: (self firstImageExtentInMarkdown: '![Dialog](images/dialog.png)') equals: 50 @ 25.
+		self assert: (self firstImageExtentInMarkdown: '![Canvas](images/canvas.png)') equals: 40 @ 20 ] ensure: [
+		OPDiagramTheme recoverFromGHMutation ]
+]
+
+{ #category : 'tests' }
 OPGuideRichTextComposerTest >> testTableCellsUseGuideComposerForLinksAndSafeInlineCode [
 
 	| composed tableAnchor tableMorph cellText linkAttrs codeAttrs |
-	composed := composer asRichText:
-		            (String lf join: { '| Action | Details |'. '| --- | --- |'. '| [Scale](openponk://action/zoomer) | `Object` |' }).
+	composed := composer asRichText: (String lf join:
+			             { '| Action | Details |'. '| --- | --- |'. '| [Scale](openponk://action/zoomer) tool | Press `Ctrl+Y` or `Ctrl+Shift+Z` (`Object`) |' }).
 	tableAnchor := (composed runs values flattened select: [ :each | each isKindOf: TextAnchor ]) first.
 	tableMorph := tableAnchor anchoredMorph.
 	self assert: tableMorph class identicalTo: MicRichTextTable.
 
 	cellText := (tableMorph dataSource instVarNamed: #rows) first first.
+	self assert: cellText asString equals: 'Scale tool'.
 	linkAttrs := self attributesAtSubstring: 'Scale' in: cellText.
 	self assert: (linkAttrs count: [ :each | each isKindOf: TextAction ]) equals: 1.
 	(linkAttrs detect: [ :each | each isKindOf: TextAction ]) actOnClickBlock value.
 	dispatcher should receive executeUriString: 'openponk://action/zoomer'.
 
+	self assert: (tableMorph dataSource instVarNamed: #rows) first second asString equals: 'Press Ctrl+Y or Ctrl+Shift+Z (Object)'.
 	codeAttrs := self attributesAtSubstring: 'Object' in: (tableMorph dataSource instVarNamed: #rows) first second.
 	self
 		assert: (codeAttrs noneSatisfy: [ :each | each isKindOf: TextAction ])
 		description: 'Table inline code must not attach Smalltalk browser actions'
+]
+
+{ #category : 'tests' }
+OPGuideRichTextComposerTest >> testUsesBalancedBoldHeaderFontsScaledFromDefaultFont [
+
+	| markdown composed baseSize h1Font h2Font h3Font |
+	baseSize := StandardFonts defaultFont pointSize.
+	markdown := String lf join: #( '# Main Title' '' '## Section' '' '### Subsection' ).
+	composed := composer asRichText: markdown.
+
+	h1Font := ((self attributesAtSubstring: 'Main Title' in: composed) detect: [ :each | each isKindOf: TextFontReference ]) font.
+	h2Font := ((self attributesAtSubstring: 'Section' in: composed) detect: [ :each | each isKindOf: TextFontReference ]) font.
+	h3Font := ((self attributesAtSubstring: 'Subsection' in: composed) detect: [ :each | each isKindOf: TextFontReference ]) font.
+
+	self assert: h1Font pointSize equals: baseSize + 6.
+	self assert: h2Font pointSize equals: baseSize + 3.
+	self assert: h3Font pointSize equals: baseSize + 1.
+	self assert: h1Font isBold description: 'H1 heading should be bold'.
+	self assert: h2Font isBold description: 'H2 heading should be bold'.
+	self assert: h3Font isBold description: 'H3 heading should be bold'
+]
+
+{ #category : 'private' }
+OPGuideRichTextComposerTest >> writePngFormExtent: anExtent toRelativePath: aRelativePath [
+
+	| form file |
+	form := Form extent: anExtent depth: 32.
+	file := memoryRoot resolve: aRelativePath.
+	file parent ensureCreateDirectory.
+	file binaryWriteStreamDo: [ :stream | PNGReadWriter putForm: form onStream: stream ]
 ]

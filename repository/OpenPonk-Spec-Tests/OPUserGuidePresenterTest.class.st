@@ -191,6 +191,42 @@ OPUserGuidePresenterTest >> testOpenForPluginOpenTopicIdAndReusesOpenWindow [
 ]
 
 { #category : 'tests' }
+OPUserGuidePresenterTest >> testQuickSetupSitsAtBottomCollapsesCleanlyWithoutGrowingAndButtonsFit [
+
+	| contentMorph containerMorph onlineMorph initialHeight expectedOnlineMinWidth |
+	window := guide open.
+	self currentWorld doOneCycleNow.
+
+	contentMorph := guide contentPresenter adapter widget.
+	containerMorph := (guide instVarNamed: #widgetContainerLayout) adapter widget.
+	onlineMorph := guide onlineDocsButton adapter widget.
+
+	expectedOnlineMinWidth := (StandardFonts defaultFont widthOfString: guide onlineDocsButton label) + 28.
+	self
+		assert: onlineMorph width >= expectedOnlineMinWidth
+		description: 'Open Online Docs button must be wide enough for its icon and full label'.
+	self
+		assert: containerMorph top >= (contentMorph bottom - 2)
+		description: 'Quick Setup container must sit below the guide content area'.
+
+	initialHeight := containerMorph height.
+	self assert: initialHeight > 0 description: 'Quick Setup container should have positive height when shown'.
+
+	guide navigateToTopic: (catalog topicWithId: 'shortcuts').
+	self currentWorld doOneCycleNow.
+	self assert: containerMorph height equals: 0.
+
+	guide navigateToTopic: (catalog topicWithId: 'welcome').
+	self currentWorld doOneCycleNow.
+	self assert: containerMorph height equals: initialHeight.
+
+	guide navigateToTopic: (catalog topicWithId: 'shortcuts').
+	guide navigateToTopic: (catalog topicWithId: 'welcome').
+	self currentWorld doOneCycleNow.
+	self assert: containerMorph height equals: initialHeight
+]
+
+{ #category : 'tests' }
 OPUserGuidePresenterTest >> testRelativeLinkNavigationAndSearchFiltering [
 
 	| linkIndex linkAction |
@@ -206,6 +242,21 @@ OPUserGuidePresenterTest >> testRelativeLinkNavigationAndSearchFiltering [
 
 	guide searchInput text: ''.
 	self assert: (guide tocTree roots collect: #id as: Array) equals: #( 'welcome' 'shortcuts' 'notations' )
+]
+
+{ #category : 'tests' }
+OPUserGuidePresenterTest >> testSearchInputKeepsTransparentTextAreaAcrossThemeRefresh [
+
+	| searchMorph |
+	window := guide open.
+	self currentWorld doOneCycleNow.
+
+	searchMorph := guide searchInput adapter widget.
+	searchMorph textArea color: Color black.
+	guide refreshTheme.
+
+	self assert: searchMorph textArea color equals: Color transparent.
+	searchMorph ghostTextRuler ifNotNil: [ :ruler | self assert: ruler ghostText color equals: Color transparent ]
 ]
 
 { #category : 'tests' }
@@ -227,4 +278,40 @@ OPUserGuidePresenterTest >> testThemeChangeRefreshesContentAndUnsubscribesOnClos
 			assert: (OPDiagramTheme announcer subscriptions subscriptions noneSatisfy: [ :sub | sub subscriber == guide ])
 			description: 'Closing guide window must unsubscribe from OPThemeChanged' ] ensure: [
 		openedWindow isOpen ifTrue: [ openedWindow close ] ]
+]
+
+{ #category : 'tests' }
+OPUserGuidePresenterTest >> testThemeRefreshUpdatesRenderedWidgetImageEvenWhenCharactersMatch [
+
+	| imageDir lightForm darkForm widgetText anchorColor |
+	imageDir := catalog docsRoot / 'images'.
+	imageDir ensureCreateDirectory.
+	lightForm := Form extent: 10 @ 10 depth: 32.
+	lightForm fillColor: Color white.
+	darkForm := Form extent: 10 @ 10 depth: 32.
+	darkForm fillColor: Color black.
+	imageDir / 'shot.png' binaryWriteStreamDo: [ :stream | PNGReadWriter putForm: lightForm onStream: stream ].
+	imageDir / 'shot-dark.png' binaryWriteStreamDo: [ :stream | PNGReadWriter putForm: darkForm onStream: stream ].
+	catalog docsRoot / 'welcome.md' writeStreamDo: [ :stream |
+		stream nextPutAll: (String lf join: #( '# Welcome' '' '![Shot](images/shot.png)' )) ].
+
+	[
+		(OPDiagramTheme stub isDarkUITheme: Any) willReturn: false.
+		OPDiagramTheme stub current willReturn: OPDiagramTheme light.
+		guide := OPUserGuidePresenter newApplication: OPApplication current model: catalog.
+		window := guide open.
+		self currentWorld doOneCycleNow.
+
+		widgetText := guide contentPresenter adapter widget text.
+		anchorColor := (widgetText runs values flattened detect: [ :each | each isKindOf: TextAnchor ]) anchoredMorph colorAt: 5 @ 5.
+		self assert: anchorColor equals: Color white.
+
+		(OPDiagramTheme stub isDarkUITheme: Any) willReturn: true.
+		OPDiagramTheme stub current willReturn: OPDiagramTheme dark.
+		guide refreshTheme.
+		self currentWorld doOneCycleNow.
+
+		widgetText := guide contentPresenter adapter widget text.
+		anchorColor := (widgetText runs values flattened detect: [ :each | each isKindOf: TextAnchor ]) anchoredMorph colorAt: 5 @ 5.
+		self assert: anchorColor equals: Color black ] ensure: [ OPDiagramTheme recoverFromGHMutation ]
 ]

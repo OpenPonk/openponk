@@ -434,6 +434,74 @@ OPWorkbenchTest >> testShowAllElementsClearsUndoManager [
 ]
 
 { #category : 'tests' }
+OPWorkbenchTest >> testThemeAndViewModelSubscriptionsAreWeakAndCloseDetachesProjectState [
+
+	| unopenedWorkbench unopenedWindow project model entity diagram editor canvasPresenter projectViewModel modelViewModel themeSubscriptions titleSubscriptions tabTitleSubscriptions |
+	unopenedWorkbench := OPWorkbench new.
+	[
+		unopenedWindow := unopenedWorkbench asWindow.
+		unopenedWindow build.
+		themeSubscriptions := OPDiagramTheme announcer subscriptions subscriptions select: [ :each |
+			                      each subscriber == unopenedWorkbench ].
+		self assert: themeSubscriptions size equals: 1.
+		self assert: themeSubscriptions anyOne class identicalTo: WeakAnnouncementSubscription.
+		self assert: themeSubscriptions anyOne announcementClass identicalTo: OPThemeChanged.
+		self assert: themeSubscriptions anyOne action class identicalTo: WeakMessageSend.
+		self assert: themeSubscriptions anyOne action receiver identicalTo: unopenedWorkbench.
+		self assert: themeSubscriptions anyOne action selector equals: #refreshTheme ] ensure: [
+		OPDiagramTheme announcer unsubscribe: unopenedWorkbench ].
+
+	project := OPProject named: 'Weak Subscription Workbench Project'.
+	model := OPTestContainerModel new
+		         name: 'RootModel';
+		         yourself.
+	entity := OPTestEntityModel new
+		          name: 'EntityA';
+		          yourself.
+	model add: entity.
+	diagram := (OPOpenPonkDiagram forModelElement: model)
+		           name: 'Main';
+		           isOpen: true;
+		           isSelected: true;
+		           yourself.
+	project addModel: model.
+	project addDiagram: diagram.
+
+	workbench openProject: project.
+	editor := workbench focusedEditor.
+	canvasPresenter := editor canvasPresenter.
+	editor diagramController showInDiagramModel: entity.
+	projectViewModel := workbench projectController viewModel.
+	modelViewModel := projectViewModel registry viewModelFor: model.
+
+	themeSubscriptions := OPDiagramTheme announcer subscriptions subscriptions select: [ :each | each subscriber == workbench ].
+	self assert: themeSubscriptions size equals: 1.
+	self assert: themeSubscriptions anyOne class identicalTo: WeakAnnouncementSubscription.
+
+	titleSubscriptions := projectViewModel announcer subscriptions subscriptions select: [ :each | each subscriber == workbench ].
+	self assert: titleSubscriptions size equals: 1.
+	self assert: titleSubscriptions anyOne class identicalTo: WeakAnnouncementSubscription.
+	self assert: titleSubscriptions anyOne action class identicalTo: WeakMessageSend.
+	self assert: titleSubscriptions anyOne action selector equals: #updateTitle.
+
+	tabTitleSubscriptions := modelViewModel announcer subscriptions subscriptions select: [ :each | each subscriber == workbench ].
+	self assert: tabTitleSubscriptions size equals: 1.
+	self assert: tabTitleSubscriptions anyOne class identicalTo: WeakAnnouncementSubscription.
+	self assert: tabTitleSubscriptions anyOne action class identicalTo: WeakMessageSend.
+	self assert: tabTitleSubscriptions anyOne action selector equals: #updateTabTitle.
+
+	workbench close.
+
+	self assert: diagram roassalShape identicalTo: nil.
+	self
+		assert: (diagram ownedElements allSatisfy: [ :eachElement | eachElement roassalShape isNil ])
+		description: 'Closing workbench must clear Roassal shapes from diagram elements'.
+	self assertEmpty: (OPDiagramTheme announcer subscriptions subscriptions select: [ :each |
+			 each subscriber == workbench or: [ each subscriber == canvasPresenter ] ]).
+	self assertEmpty: (project announcer subscriptions subscriptions select: [ :each | each subscriber == workbench diagramsTree ])
+]
+
+{ #category : 'tests' }
 OPWorkbenchTest >> testThemeChangeRefreshesWorkbenchToolbarZoomAndEditorsInPlaceAndUnsubscribesOnClose [
 
 	| project container diagram themeWorkbench workbenchWindow editor originalCanvas originalToolbar originalPalette lightIconForm darkIconForm lightIconBits darkIconBits |

@@ -26,8 +26,9 @@ OPProjectControllerTest >> setUp [
 
 { #category : 'running' }
 OPProjectControllerTest >> tearDown [
-	(self currentWorld submorphs select: [ :each | each isKindOf: GrowlMorph ])
-		do: [ :each | each delete ].
+
+	project ifNotNil: [ :activeProject | OPProjectStorage default ensureRemove: activeProject ].
+	self currentWorld submorphs select: [ :each | each isKindOf: GrowlMorph ] thenDo: [ :each | each delete ].
 	OPPluginRegistry resetDefault.
 	super tearDown
 ]
@@ -335,7 +336,6 @@ OPProjectControllerTest >> testProjectControllerQueriesAndFileabilityAndDiagramU
 		assert: (controller hasModel: container diagram: diagram)
 		description: 'Project controller should report hasModel:diagram: true for registered model and diagram'.
 	self assert: controller enabledPlugins isCollection description: 'enabledPlugins should answer a collection'.
-	self assert: controller recentProjects isDictionary description: 'recentProjects should answer a Dictionary'.
 	self assert: controller modelMementos size equals: 1.
 	controller selectInDiagram: entity.
 	controller updateDiagrams.
@@ -347,19 +347,6 @@ OPProjectControllerTest >> testProjectControllerQueriesAndFileabilityAndDiagramU
 	self
 		assert: (controller canProjectBeSavedToFile: memoryFile)
 		description: 'canProjectBeSavedToFile: should return true for writable in-memory file'
-]
-
-{ #category : 'tests' }
-OPProjectControllerTest >> testRecentProjectsLazilyInitializesWhenReset [
-
-	| previousRecentProjects initializedRecentProjects |
-	previousRecentProjects := OPProjectController classPool at: #RecentProjects.
-	[
-		OPProjectController classPool at: #RecentProjects put: nil.
-		initializedRecentProjects := controller recentProjects.
-		self assert: initializedRecentProjects class identicalTo: OrderedDictionary.
-		self assertEmpty: initializedRecentProjects ] ensure: [
-		OPProjectController classPool at: #RecentProjects put: previousRecentProjects ]
 ]
 
 { #category : 'tests' }

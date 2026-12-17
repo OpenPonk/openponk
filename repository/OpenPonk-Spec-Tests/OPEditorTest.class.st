@@ -55,6 +55,25 @@ OPEditorTest >> testCloseWindowWithoutDiagramControllerDoesNotError [
 ]
 
 { #category : 'tests' }
+OPEditorTest >> testClosingStandaloneEditorWindowUnsubscribesCanvasFromThemeChanges [
+
+	| editorWindow canvasPresenter activeCanvas themeSubscriptions canvasSubscriptions |
+	canvasPresenter := editor canvasPresenter.
+	activeCanvas := canvasPresenter canvas.
+	editorWindow := editor open.
+	[
+		themeSubscriptions := OPDiagramTheme announcer subscriptions subscriptions select: [ :each | each subscriber == canvasPresenter ].
+		self assert: themeSubscriptions size equals: 1.
+		self assert: themeSubscriptions anyOne class identicalTo: WeakAnnouncementSubscription ] ensure: [
+		editorWindow isOpen ifTrue: [ editorWindow close ] ].
+
+	themeSubscriptions := OPDiagramTheme announcer subscriptions subscriptions select: [ :each | each subscriber == canvasPresenter ].
+	self assertEmpty: themeSubscriptions.
+	canvasSubscriptions := activeCanvas announcer subscriptions subscriptions select: [ :each | each subscriber == canvasPresenter ].
+	self assertEmpty: canvasSubscriptions
+]
+
+{ #category : 'tests' }
 OPEditorTest >> testCreateCommandContextAndTabHeaderPresenter [
 
 	| mockDiagramController commandContext headerPresenter headerMorph nilLabelPresenter nilLabelMorph exampleWindow |

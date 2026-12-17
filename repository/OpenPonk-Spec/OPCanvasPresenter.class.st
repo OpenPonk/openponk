@@ -179,7 +179,7 @@ OPCanvasPresenter >> initialize [
 	super initialize.
 	onZoomChange := [ :event |  ].
 	onExtentChange := [ :event |  ].
-	OPDiagramTheme announcer when: OPThemeChanged send: #refreshTheme to: self.
+	OPDiagramTheme announcer weak when: OPThemeChanged send: #refreshTheme to: self.
 	self script: [ :canvas | self initializeCanvas: canvas ]
 ]
 

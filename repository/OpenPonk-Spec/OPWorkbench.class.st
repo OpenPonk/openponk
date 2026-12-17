@@ -304,7 +304,7 @@ OPWorkbench >> initializeWindow: aWindow [
 
 	super initializeWindow: aWindow.
 	OPDiagramTheme announcer unsubscribe: self.
-	OPDiagramTheme announcer when: OPThemeChanged send: #refreshTheme to: self.
+	OPDiagramTheme announcer weak when: OPThemeChanged send: #refreshTheme to: self.
 	aWindow
 		windowIcon: OPCoreIcons openponkIcon;
 		title: self title;
@@ -366,9 +366,9 @@ OPWorkbench >> openEditorOn: aModel [
 
 { #category : 'opening' }
 OPWorkbench >> openEditorOnDiagram: aDiagram [
+
 	| editor notebookPage plugin model viewModel |
-	(self projectController hasDiagram: aDiagram) ifTrue: [
-		^ self focusEditorOf: aDiagram ].
+	(self projectController hasDiagram: aDiagram) ifTrue: [ ^ self focusEditorOf: aDiagram ].
 	model := aDiagram modelElement.
 	plugin := pluginRegistry pluginFor: model.
 	editor := OPEditor on: plugin.
@@ -381,14 +381,18 @@ OPWorkbench >> openEditorOnDiagram: aDiagram [
 	editor owner: notebook.
 	editor openEmptyModel: model.
 	editor diagramController diagramElement: aDiagram.
-	
+
 	viewModel := self projectController viewModel registry viewModelFor: model.
 	self whenWindowClosedUnsubscribeFrom: viewModel.
-	viewModel announcer when: OPModelChanged send: #updateTabTitle to: self.
-	
+	viewModel announcer weak when: OPModelChanged send: #updateTabTitle to: self.
+
 	editor palette rebuildWidget.
 	notebookPage
-		title: '[' , aDiagram name , '] ' , model name;
+		title: (String streamContents: [ :stream |
+						 stream nextPut: $[.
+						 stream nextPutAll: aDiagram name.
+						 stream nextPutAll: '] '.
+						 stream nextPutAll: model name ]);
 		icon: plugin icon;
 		presenterProvider: [ editor ].
 	self announce: (OPEditorCreated on: editor).
@@ -408,20 +412,17 @@ OPWorkbench >> openFormOn: anObjectWithViewModel [
 { #category : 'opening' }
 OPWorkbench >> openProject: aProject [
 	"Registers the project, wires controllers, and injects undoManager into dynamic form."
+
 	| projectViewModel |
-	(projectController := aProject controllerClass forProject: aProject)
-		workbench: self.
+	(projectController := aProject controllerClass forProject: aProject) workbench: self.
 	topToolbar updateProjectMenu.
 	topToolbar registerUndoRedoAnnouncements.
 	form undoManager: projectController undoManager.
 	projectViewModel := projectController viewModel.
 	self whenWindowClosedUnsubscribeFrom: projectViewModel.
-	projectViewModel announcer when: OPModelChanged send: #updateTitle to: self.
+	projectViewModel announcer weak when: OPModelChanged send: #updateTitle to: self.
 	self whenWindowClosedUnsubscribeFrom: projectController undoManager.
-	projectController undoManager announcer weak
-		when: OPUndoRedoChanged
-		send: #updateTabTitles
-		to: self.
+	projectController undoManager announcer weak when: OPUndoRedoChanged send: #updateTabTitles to: self.
 	diagramsTree projectController: projectController.
 	diagramsTree openOn: projectViewModel.
 	projectTree projectController: projectController.

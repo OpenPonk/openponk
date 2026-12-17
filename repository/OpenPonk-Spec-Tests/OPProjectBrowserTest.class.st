@@ -475,6 +475,24 @@ OPProjectBrowserTest >> testThemeChangeRefreshesProjectBrowserAndWorldBrandingWi
 ]
 
 { #category : 'tests' }
+OPProjectBrowserTest >> testThemeSubscriptionOnUnopenedWindowIsWeak [
+
+	| subscriptions subscription |
+	[
+		window := browser asWindow.
+		window build.
+		subscriptions := OPDiagramTheme announcer subscriptions subscriptions select: [ :each | each subscriber == browser ].
+		self assert: subscriptions size equals: 1.
+		subscription := subscriptions anyOne.
+		self assert: subscription class identicalTo: WeakAnnouncementSubscription.
+		self assert: subscription announcementClass identicalTo: OPThemeChanged.
+		self assert: subscription subscriber identicalTo: browser.
+		self assert: subscription action class identicalTo: WeakMessageSend.
+		self assert: subscription action receiver identicalTo: browser.
+		self assert: subscription action selector equals: #refreshTheme ] ensure: [ OPDiagramTheme announcer unsubscribe: browser ]
+]
+
+{ #category : 'tests' }
 OPProjectBrowserTest >> testUserGuideButtonOpensUserGuide [
 
 	self assert: browser userGuideButton class identicalTo: SpButtonPresenter.

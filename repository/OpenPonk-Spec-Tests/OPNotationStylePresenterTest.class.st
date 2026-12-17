@@ -152,6 +152,24 @@ OPNotationStylePresenterTest >> testSettingNilPluginClearsItemsAndTreeTable [
 ]
 
 { #category : 'tests' }
+OPNotationStylePresenterTest >> testThemeSubscriptionOnInitializeWindowIsWeak [
+
+	| unopenedWindow subscriptions subscription |
+	[
+		unopenedWindow := SpWindowPresenter new.
+		presenter initializeWindow: unopenedWindow.
+		subscriptions := OPDiagramTheme announcer subscriptions subscriptions select: [ :each | each subscriber == presenter ].
+		self assert: subscriptions size equals: 1.
+		subscription := subscriptions anyOne.
+		self assert: subscription class identicalTo: WeakAnnouncementSubscription.
+		self assert: subscription announcementClass identicalTo: OPThemeChanged.
+		self assert: subscription subscriber identicalTo: presenter.
+		self assert: subscription action class identicalTo: WeakMessageSend.
+		self assert: subscription action receiver identicalTo: presenter.
+		self assert: subscription action selector equals: #refreshTheme ] ensure: [ OPDiagramTheme announcer unsubscribe: presenter ]
+]
+
+{ #category : 'tests' }
 OPNotationStylePresenterTest >> testWindowOpeningSelectionResetAndResetAll [
 
 	| kindItem |

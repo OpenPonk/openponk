@@ -355,3 +355,20 @@ OPCanvasPresenterTest >> testStandaloneCanvasFallbacksAndCallbacks [
 		self assert: (canvasPresenter defaultExportFileNameWithExtension: 'pdf') equals: 'diagram.pdf' ] ensure: [
 		window ifNotNil: [ window close ] ]
 ]
+
+{ #category : 'tests' }
+OPCanvasPresenterTest >> testThemeSubscriptionIsWeakMessageSend [
+
+	| canvasPresenter subscriptions subscription |
+	canvasPresenter := OPCanvasPresenter new.
+	[
+		subscriptions := OPDiagramTheme announcer subscriptions subscriptions select: [ :each | each subscriber == canvasPresenter ].
+		self assert: subscriptions size equals: 1.
+		subscription := subscriptions anyOne.
+		self assert: subscription class identicalTo: WeakAnnouncementSubscription.
+		self assert: subscription announcementClass identicalTo: OPThemeChanged.
+		self assert: subscription subscriber identicalTo: canvasPresenter.
+		self assert: subscription action class identicalTo: WeakMessageSend.
+		self assert: subscription action receiver identicalTo: canvasPresenter.
+		self assert: subscription action selector equals: #refreshTheme ] ensure: [ canvasPresenter unsubscribeFromThemeChanges ]
+]

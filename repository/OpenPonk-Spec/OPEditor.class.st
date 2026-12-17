@@ -132,8 +132,9 @@ OPEditor >> initializePresenters [
 
 	self whenBuiltDo: [ :builtEvent |
 			self withWindowDo: [ :window |
-				window whenClosedDo: [
-					diagramController ifNotNil: [ :activeDiagramController | activeDiagramController removeAllControllers ] ] ] ]
+					window whenClosedDo: [
+							canvasPresenter unsubscribeFromThemeChanges.
+							diagramController ifNotNil: [ :activeDiagramController | activeDiagramController removeAllControllers ] ] ] ]
 ]
 
 { #category : 'initialization' }

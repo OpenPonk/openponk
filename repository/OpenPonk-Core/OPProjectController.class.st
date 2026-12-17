@@ -12,9 +12,6 @@ Class {
 		'viewModelRegistry',
 		'undoManager'
 	],
-	#classVars : [
-		'RecentProjects'
-	],
 	#category : 'OpenPonk-Core-Controllers',
 	#package : 'OpenPonk-Core',
 	#tag : 'Controllers'
@@ -322,11 +319,6 @@ OPProjectController >> project: aProject [
 	project := aProject
 ]
 
-{ #category : 'accessing' }
-OPProjectController >> recentProjects [
-	^ RecentProjects ifNil: [ RecentProjects := OrderedDictionary new ]
-]
-
 { #category : 'undo-redo' }
 OPProjectController >> redo [
 	"Redo the latest undone action in the active project."
@@ -434,7 +426,6 @@ OPProjectController >> saveProjectTo: aFile [
 	store := FileSystem memory root.
 	projectDirectory := store / 'project'.
 	projectDirectory ensureCreateDirectory.
-	self recentProjects at: self project uuid put: aFile.
 	self updateDiagrams.
 	self persistenceManager
 		directory: projectDirectory;

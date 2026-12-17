@@ -36,6 +36,14 @@
       "id": "troubleshooting",
       "title": "Troubleshooting",
       "file": "troubleshooting.md"
+    },
+    {
+      "id": "notations",
+      "title": "Modeling Notations",
+      "index": true,
+      "description": "Select a modeling notation below to see its palette tools, workflows, settings, and built-in examples.",
+      "emptyMessage": "No modeling notations are currently loaded in this Pharo image. To use OpenPonk, load one or more notations using their Metacello scripts, or follow the installation script at [openponk.org](https://openponk.org).",
+      "children": []
     }
   ]
 }

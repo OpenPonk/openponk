@@ -16,7 +16,8 @@ Class {
 		'lastUndoDismissTimestamp',
 		'lastRedoDismissTimestamp',
 		'focusedEditor',
-		'menu'
+		'menu',
+		'helpButton'
 	],
 	#category : 'OpenPonk-Spec-Windows',
 	#package : 'OpenPonk-Spec',
@@ -85,6 +86,7 @@ OPWorkbenchToolbar >> defaultLayout [
 		  add: redoArrowButton width: 16;
 		  add: SpNullPresenter new width: 8;
 		  add: menu;
+		  add: helpButton width: 28;
 		  yourself
 ]
 
@@ -112,6 +114,12 @@ OPWorkbenchToolbar >> focusedEditor: anEditor [
 	focusedEditor
 		ifNil: [ self removeEditorMenus ]
 		ifNotNil: [ self addEditorMenus ]
+]
+
+{ #category : 'accessing' }
+OPWorkbenchToolbar >> helpButton [
+
+	^ helpButton
 ]
 
 { #category : 'initialization' }
@@ -180,13 +188,22 @@ OPWorkbenchToolbar >> initializePresenters [
 		bePositionBottom;
 		whenClosedDo: [ lastRedoDismissTimestamp := Time millisecondClockValue ].
 
+	helpButton := self newButton.
+	helpButton
+		addStyle: 'flat';
+		icon: (self iconNamed: #smallHelp);
+		help: 'Open User Guide (F1)';
+		action: [ self openUserGuide ];
+		whenBuiltDo: [ :anAdapter | anAdapter widget ifNotNil: [ :aWidget | aWidget layoutInset: 0 @ 0 ] ].
+
 	self focusOrder
 		add: saveButton;
 		add: undoButton;
 		add: undoArrowButton;
 		add: redoButton;
 		add: redoArrowButton;
-		add: menu
+		add: menu;
+		add: helpButton
 ]
 
 { #category : 'accessing - spec' }
@@ -205,10 +222,22 @@ OPWorkbenchToolbar >> modelMenu [
 ]
 
 { #category : 'actions' }
+OPWorkbenchToolbar >> openOnlineDocumentation [
+
+	^ OPGuideActionDispatcher new openExternalUrl: OPUserGuideCatalog onlineDocsUrl
+]
+
+{ #category : 'actions' }
 OPWorkbenchToolbar >> openSettings [
 	(StSettingsBrowser newApplication: StPharoApplication current)
 		open;
 		select: 'openponk'
+]
+
+{ #category : 'actions' }
+OPWorkbenchToolbar >> openUserGuide [
+
+	^ OPUserGuidePresenter openForPlugin: (focusedEditor ifNotNil: [ :editor | editor plugin ])
 ]
 
 { #category : 'menu' }
@@ -223,8 +252,20 @@ OPWorkbenchToolbar >> openponkMenu [
 								name: 'New project';
 								icon: OPCoreIcons openponkIcon;
 								action: [ OPProjectBrowser open ] ] ];
-		addGroup: [ :secondGroup |
-				secondGroup
+		addGroup: [ :helpGroup |
+				helpGroup
+					addItem: [ :menuItem |
+							menuItem
+								name: 'User Guide';
+								icon: (self iconNamed: #smallHelp);
+								action: [ self openUserGuide ] ];
+					addItem: [ :menuItem |
+							menuItem
+								name: 'Online Documentation';
+								icon: (self iconNamed: #book);
+								action: [ self openOnlineDocumentation ] ] ];
+		addGroup: [ :settingsGroup |
+				settingsGroup
 					addItem: [ :menuItem |
 							menuItem
 								name: 'Settings';
@@ -235,8 +276,8 @@ OPWorkbenchToolbar >> openponkMenu [
 								name: 'Check for new version';
 								icon: (self iconNamed: #smallUpdate);
 								action: [ (OPVersionComparisonInfo newApplication: self application) open ] ] ];
-		addGroup: [ :thirdGroup |
-				thirdGroup addItem: [ :menuItem |
+		addGroup: [ :closeGroup |
+				closeGroup addItem: [ :menuItem |
 						menuItem
 							name: 'Close OpenPonk';
 							icon: (self iconNamed: #smallQuit);
@@ -314,6 +355,7 @@ OPWorkbenchToolbar >> refreshIcons [
 	undoArrowButton icon: (self iconNamed: #arrowDown).
 	redoButton icon: (self iconNamed: #smallRedo).
 	redoArrowButton icon: (self iconNamed: #arrowDown).
+	helpButton icon: (self iconNamed: #smallHelp).
 	menu menuGroups ifNotEmpty: [ :groups |
 			| items |
 			items := groups first menuItems.

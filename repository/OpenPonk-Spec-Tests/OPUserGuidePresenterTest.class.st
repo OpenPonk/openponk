@@ -1,0 +1,230 @@
+"
+Unit and UI integration tests for the in-Pharo OpenPonk user guide window, navigation history, search, in-place quick setup mounting, plugin jump, theme refresh, and Help world menu registration.
+"
+Class {
+	#name : 'OPUserGuidePresenterTest',
+	#superclass : 'TestCase',
+	#instVars : [
+		'registry',
+		'catalog',
+		'guide',
+		'window'
+	],
+	#category : 'OpenPonk-Spec-Tests-Guide',
+	#package : 'OpenPonk-Spec-Tests',
+	#tag : 'Guide'
+}
+
+{ #category : 'running' }
+OPUserGuidePresenterTest >> setUp [
+
+	| memoryRoot |
+	super setUp.
+	memoryRoot := FileSystem memory root / 'user-guide'.
+	(memoryRoot / 'notations') ensureCreateDirectory.
+	memoryRoot / 'toc.json' writeStreamDo: [ :stream |
+			stream nextPutAll: '{
+  "version": 1,
+  "topics": [
+    { "id": "welcome", "title": "Welcome", "file": "welcome.md", "widget": "quick-setup" },
+    { "id": "shortcuts", "title": "Shortcuts", "file": "shortcuts.md" },
+    {
+      "id": "notations",
+      "title": "Notations",
+      "children": [
+        { "id": "primary", "title": "Primary Notation", "file": "notations/primary.md", "pluginClass": "OPTestPlugin" }
+      ]
+    }
+  ]
+}' ].
+	memoryRoot / 'welcome.md' writeStreamDo: [ :stream |
+			stream nextPutAll: '# Welcome Page
+
+See [Keyboard Shortcuts](shortcuts.md).' ].
+	memoryRoot / 'shortcuts.md' writeStreamDo: [ :stream |
+			stream nextPutAll: '# Shortcuts
+
+Press `Ctrl+S` to save.' ].
+	memoryRoot / 'notations' / 'primary.md' writeStreamDo: [ :stream | stream nextPutAll: '# Primary Notation Guide' ].
+	registry := OPPluginRegistry new.
+	registry add: OPTestPlugin new.
+	catalog := OPUserGuideCatalog forDocsRoot: memoryRoot pluginRegistry: registry.
+	guide := OPUserGuidePresenter newApplication: OPApplication current model: catalog
+]
+
+{ #category : 'running' }
+OPUserGuidePresenterTest >> tearDown [
+
+	window ifNotNil: [ :activeWindow | activeWindow close ].
+	guide ifNotNil: [ :activeGuide | activeGuide withWindowDo: [ :activeWindow | activeWindow close ] ].
+	OPDiagramTheme announcer unsubscribe: guide.
+	super tearDown
+]
+
+{ #category : 'tests' }
+OPUserGuidePresenterTest >> testBuildsWindowDisplaysDefaultTopicAndMountsQuickSetupInPlace [
+
+	| initialWidget |
+	window := guide open.
+	initialWidget := guide adapter widget.
+
+	self assert: guide currentTopic id equals: 'welcome'.
+	self assert: guide isQuickSetupMounted description: 'Quick setup panel should be mounted for topics declaring quick-setup widget'.
+	self
+		assert: (guide contentPresenter text asString includesSubstring: 'Welcome Page')
+		description: 'Rendered guide content should contain the topic heading'.
+
+	guide navigateToTopic: (catalog topicWithId: 'shortcuts').
+	self assert: guide currentTopic id equals: 'shortcuts'.
+	self deny: guide isQuickSetupMounted description: 'Quick setup panel must unmount on topics without a widget'.
+	self assert: guide adapter widget identicalTo: initialWidget.
+
+	guide navigateToTopic: (catalog topicWithId: 'welcome').
+	self assert: guide isQuickSetupMounted description: 'Quick setup panel should remount when returning to a widget topic'.
+	self assert: guide adapter widget identicalTo: initialWidget
+]
+
+{ #category : 'tests' }
+OPUserGuidePresenterTest >> testHelpWorldMenuRegistration [
+
+	| builder menuItem |
+	builder := PragmaMenuBuilder new.
+	OPUserGuidePresenter menuCommandOn: builder.
+	menuItem := builder itemNamed: #'OpenPonk User Guide'.
+	self assert: menuItem class identicalTo: MenuRegistration.
+	self assert: menuItem parentName equals: #Help.
+	self assert: menuItem order equals: 0.5.
+	self assert: menuItem spec label equals: 'OpenPonk User Guide'.
+	OPUserGuidePresenter stub open willReturn: nil.
+	[
+		menuItem spec action value.
+		OPUserGuidePresenter should receive open ] ensure: [ OPUserGuidePresenter recoverFromGHMutation ]
+]
+
+{ #category : 'tests' }
+OPUserGuidePresenterTest >> testHistoryBackForwardAndPreviousNextNavigation [
+
+	self assert: guide currentTopic id equals: 'welcome'.
+	self deny: guide backButton isEnabled description: 'Back must be disabled at start of history'.
+	self deny: guide forwardButton isEnabled description: 'Forward must be disabled at start of history'.
+	self deny: guide previousButton isEnabled description: 'Previous must be disabled on first topic'.
+	self assert: guide nextButton isEnabled description: 'Next should be enabled when later topics exist'.
+
+	guide nextButton performAction.
+	self assert: guide currentTopic id equals: 'shortcuts'.
+	self assert: guide backButton isEnabled description: 'Back should be enabled after navigating'.
+	self deny: guide forwardButton isEnabled description: 'Forward must stay disabled at head of history'.
+	self assert: guide previousButton isEnabled description: 'Previous should be enabled on second topic'.
+
+	guide nextButton performAction.
+	self assert: guide currentTopic id equals: 'primary'.
+	self deny: guide nextButton isEnabled description: 'Next must be disabled on last topic'.
+
+	guide backButton performAction.
+	self assert: guide currentTopic id equals: 'shortcuts'.
+	self assert: guide forwardButton isEnabled description: 'Forward should be enabled after going back'.
+
+	guide forwardButton performAction.
+	self assert: guide currentTopic id equals: 'primary'.
+	self deny: guide forwardButton isEnabled description: 'Forward must be disabled again at head'.
+
+	guide previousButton performAction.
+	self assert: guide currentTopic id equals: 'shortcuts'.
+
+	guide navigateToTopic: (catalog topicWithId: 'notations').
+	self assert: guide currentTopic id equals: 'primary'
+]
+
+{ #category : 'tests' }
+OPUserGuidePresenterTest >> testHistoryBoundaryNoOpsBranchTruncationFallbackAndDefaultInit [
+
+	| defaultGuide fallbackCatalog fallbackGuide |
+	guide goBack.
+	guide goForward.
+	guide navigateToTopic: nil.
+	guide navigateToTopic: guide currentTopic.
+	self assert: guide currentTopic id equals: 'welcome'.
+
+	guide navigateToTopic: (catalog topicWithId: 'shortcuts').
+	guide goBack.
+	self assert: guide currentTopic id equals: 'welcome'.
+	guide navigateToTopic: (catalog topicWithId: 'primary').
+	self assert: guide currentTopic id equals: 'primary'.
+	self deny: guide forwardButton isEnabled description: 'Navigating from mid-history must discard forward entries'.
+
+	fallbackCatalog := OPUserGuideCatalog forDocsRoot: nil pluginRegistry: registry.
+	fallbackGuide := OPUserGuidePresenter newApplication: OPApplication current model: fallbackCatalog.
+	self assert: fallbackGuide currentTopic id equals: 'welcome'.
+	self
+		assert: (fallbackGuide contentPresenter text asString includesSubstring: 'Local documentation files were not found')
+		description: 'Fallback guide should render offline fallback markdown'.
+
+	defaultGuide := OPUserGuidePresenter new.
+	self assert: defaultGuide catalog docsRoot isNotNil description: 'Default constructor should load default catalog'
+]
+
+{ #category : 'tests' }
+OPUserGuidePresenterTest >> testOnlineDocsButtonOpensExternalUrl [
+
+	(WebBrowser stub openOn: Any) willReturn: nil.
+	[
+		guide onlineDocsButton performAction.
+		WebBrowser should receive openOn: OPUserGuideCatalog onlineDocsUrl ] ensure: [ WebBrowser recoverFromGHMutation ]
+]
+
+{ #category : 'tests' }
+OPUserGuidePresenterTest >> testOpenForPluginOpenTopicIdAndReusesOpenWindow [
+
+	| openedFirst openedSecond |
+	openedFirst := nil.
+	OPUserGuideCatalog stub default willReturn: catalog.
+	[
+		openedFirst := OPUserGuidePresenter openForPlugin: OPTestPlugin new.
+		self assert: openedFirst currentTopic id equals: 'primary'.
+		self assert: openedFirst window isOpen description: 'openForPlugin: should open the guide window'.
+
+		openedSecond := OPUserGuidePresenter openTopicId: 'shortcuts'.
+		self assert: openedSecond identicalTo: openedFirst.
+		self assert: openedSecond currentTopic id equals: 'shortcuts' ] ensure: [
+			OPUserGuideCatalog recoverFromGHMutation.
+			openedFirst ifNotNil: [ :active | active withWindowDo: [ :activeWindow | activeWindow close ] ] ]
+]
+
+{ #category : 'tests' }
+OPUserGuidePresenterTest >> testRelativeLinkNavigationAndSearchFiltering [
+
+	| linkIndex linkAction |
+	window := guide open.
+	linkIndex := guide contentPresenter text asString findString: 'Keyboard Shortcuts'.
+	self assert: linkIndex > 0 description: 'Welcome page should include relative link text'.
+	linkAction := (guide contentPresenter text attributesAt: linkIndex) detect: [ :each | each isKindOf: TextAction ].
+	linkAction actOnClickBlock value.
+	self assert: guide currentTopic id equals: 'shortcuts'.
+
+	guide searchInput text: 'ctrl+s'.
+	self assert: (guide tocTree roots collect: #id as: Array) equals: #( 'shortcuts' ).
+
+	guide searchInput text: ''.
+	self assert: (guide tocTree roots collect: #id as: Array) equals: #( 'welcome' 'shortcuts' 'notations' )
+]
+
+{ #category : 'tests' }
+OPUserGuidePresenterTest >> testThemeChangeRefreshesContentAndUnsubscribesOnClose [
+
+	| openedWindow initialWidget |
+	openedWindow := guide open.
+	window := openedWindow.
+	initialWidget := guide adapter widget.
+	[
+		OPDiagramTheme announceThemeChanged.
+		self assert: guide adapter widget identicalTo: initialWidget.
+		self
+			assert: (OPDiagramTheme announcer subscriptions subscriptions anySatisfy: [ :sub | sub subscriber == guide ])
+			description: 'Open guide window should subscribe to theme changes'.
+
+		openedWindow close.
+		self
+			assert: (OPDiagramTheme announcer subscriptions subscriptions noneSatisfy: [ :sub | sub subscriber == guide ])
+			description: 'Closing guide window must unsubscribe from OPThemeChanged' ] ensure: [
+		openedWindow isOpen ifTrue: [ openedWindow close ] ]
+]

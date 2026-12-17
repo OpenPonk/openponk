@@ -58,6 +58,33 @@ OPWorkbenchTest >> testClassQueriesDevelopmentModeAndSettings [
 ]
 
 { #category : 'tests' }
+OPWorkbenchTest >> testF1ShortcutIsRegisteredAndOpensUserGuideForFocusedPlugin [
+
+	| windowPresenter helpAction testPlugin testEditor |
+	workbench := OPWorkbench new.
+	windowPresenter := workbench asWindow.
+	(OPUserGuidePresenter stub openForPlugin: Any) willReturn: nil.
+	[
+		helpAction := windowPresenter actions allCommands
+			              detect: [ :eachAction | eachAction shortcutKey = KeyboardKey F1 asKeyCombination ]
+			              ifNone: [ nil ].
+		self assert: helpAction class identicalTo: SpAction.
+		self assert: helpAction shortcutKey equals: KeyboardKey F1 asKeyCombination.
+
+		helpAction execute.
+		OPUserGuidePresenter should receive openForPlugin: nil.
+
+		testPlugin := OPTestPlugin new.
+		testEditor := OPEditor on: testPlugin.
+		workbench instVarNamed: #focusedEditor put: testEditor.
+		helpAction execute.
+		OPUserGuidePresenter should receive openForPlugin: testPlugin ] ensure: [
+			OPUserGuidePresenter recoverFromGHMutation.
+			OPDiagramTheme announcer unsubscribe: workbench.
+			windowPresenter close ]
+]
+
+{ #category : 'tests' }
 OPWorkbenchTest >> testInitialKeyboardFocusIsOnMenuBar [
 	| window activeFocusMorph menuBarMorph mockProjectController mockProject |
 	mockProjectController := Mock new.

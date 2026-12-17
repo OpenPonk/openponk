@@ -322,35 +322,34 @@ OPWorkbench >> initializeWindow: aWindow [
 { #category : 'initialization' }
 OPWorkbench >> initializeWindowShortcuts: aWindow [
 	"Register global shortcuts directly on the window so that they are active regardless of inner focus."
+
 	aWindow addShortcutWith: [ :action |
-		action
-			shortcutKey: $s actionModifier;
-			action: [ self saveProject ];
-			actionEnabled: [ projectController isNotNil ] ].
+			action
+				shortcutKey: $s actionModifier;
+				action: [ self saveProject ];
+				actionEnabled: [ projectController isNotNil ] ].
 	aWindow addShortcutWith: [ :action |
-		action
-			shortcutKey: $z actionModifier;
-			action: [ projectController undoManager undo ];
-			actionEnabled: [
-				projectController isNotNil and: [
-				projectController undoManager isNotNil and: [
-				projectController undoManager canUndo ] ] ] ].
+			action
+				shortcutKey: $z actionModifier;
+				action: [ projectController undoManager undo ];
+				actionEnabled: [
+					projectController isNotNil and: [ projectController undoManager isNotNil and: [ projectController undoManager canUndo ] ] ] ].
 	aWindow addShortcutWith: [ :action |
-		action
-			shortcutKey: $y actionModifier;
-			action: [ projectController undoManager redo ];
-			actionEnabled: [
-				projectController isNotNil and: [
-				projectController undoManager isNotNil and: [
-				projectController undoManager canRedo ] ] ] ].
+			action
+				shortcutKey: $y actionModifier;
+				action: [ projectController undoManager redo ];
+				actionEnabled: [
+					projectController isNotNil and: [ projectController undoManager isNotNil and: [ projectController undoManager canRedo ] ] ] ].
 	aWindow addShortcutWith: [ :action |
-		action
-			shortcutKey: $z shift actionModifier;
-			action: [ projectController undoManager redo ];
-			actionEnabled: [
-				projectController isNotNil and: [
-				projectController undoManager isNotNil and: [
-				projectController undoManager canRedo ] ] ] ]
+			action
+				shortcutKey: $z shift actionModifier;
+				action: [ projectController undoManager redo ];
+				actionEnabled: [
+					projectController isNotNil and: [ projectController undoManager isNotNil and: [ projectController undoManager canRedo ] ] ] ].
+	aWindow addShortcutWith: [ :action |
+			action
+				shortcutKey: KeyboardKey F1 asKeyCombination;
+				action: [ self openUserGuide ] ]
 ]
 
 { #category : 'accessing - spec' }
@@ -430,6 +429,12 @@ OPWorkbench >> openProject: aProject [
 	projectController openDiagrams.
 	self hasWindow ifFalse: [ self open ].
 	self updateTitle
+]
+
+{ #category : 'actions' }
+OPWorkbench >> openUserGuide [
+
+	^ OPUserGuidePresenter openForPlugin: (focusedEditor ifNotNil: [ :editor | editor plugin ])
 ]
 
 { #category : 'accessing' }

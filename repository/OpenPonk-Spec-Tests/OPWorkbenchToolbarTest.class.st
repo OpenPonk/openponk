@@ -267,6 +267,37 @@ OPWorkbenchToolbarTest >> testFocusedEditorResetRemovesEditorMenus [
 ]
 
 { #category : 'tests' }
+OPWorkbenchToolbarTest >> testHelpButtonAndMenuActionsOpenGuideForFocusedPluginAndOnlineDocs [
+
+	| testPlugin testEditor openponkMenu allItems itemByName |
+	self assert: toolbarPresenter helpButton class identicalTo: SpButtonPresenter.
+	self assert: toolbarPresenter helpButton icon equals: (toolbarPresenter iconNamed: #smallHelp).
+
+	testPlugin := OPTestPlugin new.
+	testEditor := (OPEditor on: testPlugin)
+		              workbench: mockWorkbench;
+		              yourself.
+	toolbarPresenter focusedEditor: testEditor.
+
+	(OPUserGuidePresenter stub openForPlugin: Any) willReturn: nil.
+	(WebBrowser stub openOn: Any) willReturn: nil.
+	[
+		toolbarPresenter helpButton performAction.
+		OPUserGuidePresenter should receive openForPlugin: testPlugin.
+
+		openponkMenu := toolbarPresenter openponkMenu.
+		allItems := openponkMenu menuGroups flatCollect: #menuItems.
+		itemByName := [ :itemName | allItems detect: [ :eachItem | eachItem name = itemName ] ].
+		(itemByName value: 'User Guide') action value.
+		(OPUserGuidePresenter should receive openForPlugin: testPlugin) twice.
+
+		(itemByName value: 'Online Documentation') action value.
+		WebBrowser should receive openOn: OPUserGuideCatalog onlineDocsUrl ] ensure: [
+			OPUserGuidePresenter recoverFromGHMutation.
+			WebBrowser recoverFromGHMutation ]
+]
+
+{ #category : 'tests' }
 OPWorkbenchToolbarTest >> testHistoryMenusEmptyWhenUndoRedoUnavailable [
 
 	self assertEmpty: toolbarPresenter undoHistoryMenu menuGroups.
@@ -400,15 +431,20 @@ OPWorkbenchToolbarTest >> testOpenPonkMenuActionsOpenBrowserSettingsAndVersionCo
 
 { #category : 'tests' }
 OPWorkbenchToolbarTest >> testOpenPonkMenuItemIsFirstWithSeparator [
-	| toolbarPresenter openponkMenu firstGroup firstItem |
-	toolbarPresenter := OPWorkbenchToolbar new.
-	openponkMenu := toolbarPresenter openponkMenu.
-	self assert: openponkMenu menuGroups size equals: 3.
+
+	| localToolbar openponkMenu firstGroup firstItem helpGroup helpItemNames |
+	localToolbar := OPWorkbenchToolbar new.
+	openponkMenu := localToolbar openponkMenu.
+	self assert: openponkMenu menuGroups size equals: 4.
 	firstGroup := openponkMenu menuGroups first.
 	self assert: firstGroup menuItems size equals: 1.
 	firstItem := firstGroup menuItems first.
 	self assert: firstItem name equals: 'New project'.
-	self assert: firstItem icon bits equals: OPCoreIcons openponkIcon bits
+	self assert: firstItem icon bits equals: OPCoreIcons openponkIcon bits.
+
+	helpGroup := openponkMenu menuGroups second.
+	helpItemNames := helpGroup menuItems collect: #name as: Array.
+	self assert: helpItemNames equals: #( 'User Guide' 'Online Documentation' )
 ]
 
 { #category : 'tests' }

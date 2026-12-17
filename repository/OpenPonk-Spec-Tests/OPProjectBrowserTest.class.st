@@ -473,3 +473,14 @@ OPProjectBrowserTest >> testThemeChangeRefreshesProjectBrowserAndWorldBrandingWi
 			PolymorphSystemSettings desktopLogo: previousDesktopLogo.
 			OPIcons resetIcons ]
 ]
+
+{ #category : 'tests' }
+OPProjectBrowserTest >> testUserGuideButtonOpensUserGuide [
+
+	self assert: browser userGuideButton class identicalTo: SpButtonPresenter.
+	self assert: browser userGuideButton label equals: 'User Guide'.
+	OPUserGuidePresenter stub open willReturn: nil.
+	[
+		browser userGuideButton performAction.
+		OPUserGuidePresenter should receive open ] ensure: [ OPUserGuidePresenter recoverFromGHMutation ]
+]

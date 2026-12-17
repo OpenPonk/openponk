@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "topics": [
+    {
+      "id": "welcome",
+      "title": "Welcome to OpenPonk",
+      "file": "welcome.md",
+      "widget": "quick-setup"
+    }
+  ]
+}

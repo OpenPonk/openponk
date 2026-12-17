@@ -15,7 +15,8 @@ Class {
 		'templatesList',
 		'createProjectButton',
 		'openFromFileButton',
-		'openRecentButton'
+		'openRecentButton',
+		'userGuideButton'
 	],
 	#category : 'OpenPonk-Spec-Windows',
 	#package : 'OpenPonk-Spec',
@@ -231,13 +232,19 @@ OPProjectBrowser >> initialize [
 
 { #category : 'initialization' }
 OPProjectBrowser >> initializeLayout [
-	| leftColumn listsLayout rightColumn |
+
+	| bottomLeftButtons leftColumn listsLayout rightColumn |
+	bottomLeftButtons := SpBoxLayout newLeftToRight
+		                     spacing: 5;
+		                     add: #openFromFileButton;
+		                     add: #userGuideButton width: 120;
+		                     yourself.
 	leftColumn := SpBoxLayout newTopToBottom
 		              spacing: 5;
 		              add: #recentLabel height: self class labelHeight;
 		              add: #recentList expand: true fill: true;
 		              add: #openRecentButton height: self class buttonHeight;
-		              add: #openFromFileButton height: self class buttonHeight;
+		              add: bottomLeftButtons height: self class buttonHeight;
 		              yourself.
 	listsLayout := SpPanedLayout newLeftToRight
 		               positionOfSlider: 0.45;
@@ -270,6 +277,11 @@ OPProjectBrowser >> initializePresenters [
 	openFromFileButton := self newButton
 		                      label: 'Open Project from File...';
 		                      yourself.
+	userGuideButton := self newButton
+		                   icon: (self iconNamed: #smallHelp);
+		                   label: 'User Guide';
+		                   action: [ self openUserGuide ];
+		                   yourself.
 	quickStartLabel := self newLabel label: 'Quick Start'.
 	pluginsList := self newIconizedTable.
 	templatesList := self newIconizedTable.
@@ -328,6 +340,12 @@ OPProjectBrowser >> openProjectFromFile: aFile [
 { #category : 'accessing - spec' }
 OPProjectBrowser >> openRecentButton [
 	^ openRecentButton
+]
+
+{ #category : 'actions' }
+OPProjectBrowser >> openUserGuide [
+
+	^ OPUserGuidePresenter open
 ]
 
 { #category : 'accessing' }
@@ -398,6 +416,7 @@ OPProjectBrowser >> recentList [
 OPProjectBrowser >> refreshTheme [
 
 	self withWindowDo: [ :window | window windowIcon: OPCoreIcons openponkIcon ].
+	userGuideButton icon: (self iconNamed: #smallHelp).
 	pluginsList refresh.
 	templatesList refresh
 ]
@@ -438,4 +457,10 @@ OPProjectBrowser >> updateTemplatesListFor: aPlugin [
 	templatesList items: templates asOrderedCollection.
 	templates ifNotEmpty: [ 
 		templatesList selectIndex: 1 ]
+]
+
+{ #category : 'accessing - spec' }
+OPProjectBrowser >> userGuideButton [
+
+	^ userGuideButton
 ]

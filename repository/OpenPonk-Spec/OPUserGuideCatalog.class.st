@@ -8,7 +8,8 @@ Class {
 		'docsRoot',
 		'pluginRegistry',
 		'rootTopics',
-		'fallbackMarkdown'
+		'fallbackMarkdown',
+		'pluginDocsRoots'
 	],
 	#category : 'OpenPonk-Spec-Guide',
 	#package : 'OpenPonk-Spec',
@@ -18,7 +19,12 @@ Class {
 { #category : 'instance creation' }
 OPUserGuideCatalog class >> default [
 
-	^ self forDocsRoot: self defaultDocsRoot pluginRegistry: OPPluginRegistry default
+	| registry |
+	registry := OPPluginRegistry default.
+	^ self
+		  forDocsRoot: self defaultDocsRoot
+		  pluginDocsRoots: (self defaultPluginDocsRootsFor: registry repositories: IceRepository registry)
+		  pluginRegistry: registry
 ]
 
 { #category : 'accessing' }
@@ -27,14 +33,42 @@ OPUserGuideCatalog class >> defaultDocsRoot [
 	^ self resolveDocsRootFromImageDirectory: FileLocator imageDirectory repositories: IceRepository registry
 ]
 
+{ #category : 'accessing' }
+OPUserGuideCatalog class >> defaultPluginDocsRootsFor: aPluginRegistry repositories: aRepositoryCollection [
+
+	| roots seenPaths |
+	roots := OrderedCollection new.
+	seenPaths := Set new.
+	aPluginRegistry plugins do: [ :eachPlugin |
+			| packageName |
+			packageName := eachPlugin class package name.
+			aRepositoryCollection
+				detect: [ :eachRepo | eachRepo location isNotNil and: [ eachRepo includesPackageNamed: packageName ] ]
+				ifFound: [ :repo |
+						| candidate key |
+						candidate := repo location / 'docs' / 'user-guide'.
+						key := candidate canonicalize fullName.
+						(candidate exists and: [ (seenPaths includes: key) not ]) ifTrue: [
+								seenPaths add: key.
+								roots add: candidate ] ] ].
+	^ roots asArray
+]
+
 { #category : 'instance creation' }
-OPUserGuideCatalog class >> forDocsRoot: aFileReference pluginRegistry: aPluginRegistry [
+OPUserGuideCatalog class >> forDocsRoot: aFileReference pluginDocsRoots: aRootCollection pluginRegistry: aPluginRegistry [
 
 	^ self new
 		  docsRoot: aFileReference;
+		  pluginDocsRoots: aRootCollection;
 		  pluginRegistry: aPluginRegistry;
 		  load;
 		  yourself
+]
+
+{ #category : 'instance creation' }
+OPUserGuideCatalog class >> forDocsRoot: aFileReference pluginRegistry: aPluginRegistry [
+
+	^ self forDocsRoot: aFileReference pluginDocsRoots: #(  ) pluginRegistry: aPluginRegistry
 ]
 
 { #category : 'accessing' }
@@ -88,11 +122,40 @@ OPUserGuideCatalog >> flatTopics [
 	^ self allTopics select: #hasContent
 ]
 
+{ #category : 'private' }
+OPUserGuideCatalog >> indexMarkdownForTopic: aTopic [
+
+	^ String streamContents: [ :stream |
+			  stream nextPutAll: '# '.
+			  stream nextPutAll: aTopic title.
+			  stream lf.
+			  stream lf.
+			  aTopic children
+				  ifEmpty: [ stream nextPutAll: (aTopic emptyMessage ifNil: [ 'No topics are currently available in this section.' ]) ]
+				  ifNotEmpty: [
+						  aTopic description ifNotNil: [ :intro |
+								  stream nextPutAll: intro.
+								  stream lf.
+								  stream lf ].
+						  aTopic children do: [ :eachChild |
+								  eachChild filePath ifNotNil: [ :childPath |
+										  stream nextPutAll: '- ['.
+										  stream nextPutAll: eachChild title.
+										  stream nextPutAll: ']('.
+										  stream nextPutAll: childPath.
+										  stream nextPut: $).
+										  eachChild description ifNotNil: [ :childDescription |
+												  stream nextPutAll: ' — '.
+												  stream nextPutAll: childDescription ].
+										  stream lf ] ] ] ]
+]
+
 { #category : 'initialization' }
 OPUserGuideCatalog >> initialize [
 
 	super initialize.
 	pluginRegistry := OPPluginRegistry default.
+	pluginDocsRoots := #(  ).
 	rootTopics := OrderedCollection new
 ]
 
@@ -108,6 +171,7 @@ OPUserGuideCatalog >> load [
 	rawTopics do: [ :eachDictionary |
 			((OPUserGuideTopic fromDictionary: eachDictionary) filteredForPluginNames: activePluginNames) ifNotNil: [ :keptTopic |
 				rootTopics add: keptTopic ] ].
+	self loadPluginTopicsForPluginNames: activePluginNames.
 	rootTopics ifEmpty: [ self loadFallback ]
 ]
 
@@ -135,14 +199,36 @@ OPUserGuideCatalog >> loadFallback [
 			                    stream nextPutAll: '- [Open Project Browser](openponk://action/new-project)' ]
 ]
 
+{ #category : 'private' }
+OPUserGuideCatalog >> loadPluginTopicsForPluginNames: aPluginNameSet [
+
+	| seenIds touchedParents |
+	seenIds := self allTopics collect: #id as: Set.
+	touchedParents := IdentitySet new.
+	self pluginTopicSearchRoots do: [ :eachRoot |
+			self pluginTopicFilesIn: eachRoot do: [ :eachFile |
+					(self readPluginTopicEntryFrom: eachFile inRoot: eachRoot activePluginNames: aPluginNameSet) ifNotNil: [ :entry |
+							(seenIds includes: entry value id) ifFalse: [
+									(self topicWithId: entry key) ifNotNil: [ :parentTopic |
+											parentTopic children add: entry value.
+											seenIds add: entry value id.
+											touchedParents add: parentTopic ] ] ] ] ].
+	touchedParents do: [ :eachParent |
+			eachParent children sort: [ :a :b |
+					a order = b order
+						ifTrue: [ a title <= b title ]
+						ifFalse: [ a order < b order ] ] ]
+]
+
 { #category : 'querying' }
 OPUserGuideCatalog >> markdownForTopic: aTopic [
 
 	aTopic ifNil: [ ^ '' ].
-	(aTopic filePath isNotNil and: [ docsRoot isNotNil ]) ifTrue: [
+	(aTopic filePath isNotNil and: [ (aTopic effectiveDocsRootIn: docsRoot) isNotNil ]) ifTrue: [
 			| contents |
 			contents := aTopic markdownContentsIn: docsRoot.
 			contents isNotEmpty ifTrue: [ ^ contents ] ].
+	aTopic isIndex ifTrue: [ ^ self indexMarkdownForTopic: aTopic ].
 	^ fallbackMarkdown ifNil: [ '' ]
 ]
 
@@ -181,6 +267,18 @@ OPUserGuideCatalog >> onlineDocsUrl [
 ]
 
 { #category : 'accessing' }
+OPUserGuideCatalog >> pluginDocsRoots [
+
+	^ pluginDocsRoots
+]
+
+{ #category : 'accessing' }
+OPUserGuideCatalog >> pluginDocsRoots: aRootCollection [
+
+	pluginDocsRoots := aRootCollection
+]
+
+{ #category : 'accessing' }
 OPUserGuideCatalog >> pluginRegistry [
 
 	^ pluginRegistry
@@ -190,6 +288,39 @@ OPUserGuideCatalog >> pluginRegistry [
 OPUserGuideCatalog >> pluginRegistry: aPluginRegistry [
 
 	pluginRegistry := aPluginRegistry
+]
+
+{ #category : 'private' }
+OPUserGuideCatalog >> pluginTopicFilesIn: aRoot do: aBlock [
+
+	| notationsDir |
+	notationsDir := aRoot / 'notations'.
+	notationsDir isDirectory ifFalse: [ ^ self ].
+	((notationsDir children select: [ :each | each extension = 'json' ]) sorted: [ :a :b | a basename <= b basename ]) do: aBlock
+]
+
+{ #category : 'private' }
+OPUserGuideCatalog >> pluginTopicSearchRoots [
+
+	| searchRoots |
+	searchRoots := OrderedCollection new.
+	docsRoot ifNotNil: [ searchRoots add: docsRoot ].
+	searchRoots addAll: pluginDocsRoots.
+	^ searchRoots
+]
+
+{ #category : 'private' }
+OPUserGuideCatalog >> readPluginTopicEntryFrom: aJsonFile inRoot: aRoot activePluginNames: aPluginNameSet [
+
+	| parsed topic keptTopic |
+	parsed := self readTopicDictionaryFrom: aJsonFile.
+	(parsed isNil or: [ (parsed includesKey: 'id') not ]) ifTrue: [ ^ nil ].
+	topic := (OPUserGuideTopic fromDictionary: parsed)
+		         docsRoot: aRoot;
+		         yourself.
+	keptTopic := topic filteredForPluginNames: aPluginNameSet.
+	keptTopic ifNil: [ ^ nil ].
+	^ (parsed at: 'parent' ifAbsent: [ 'notations' ]) -> keptTopic
 ]
 
 { #category : 'private' }
@@ -204,6 +335,17 @@ OPUserGuideCatalog >> readRawTopics [
 		          do: [ ^ #(  ) ].
 	parsed isDictionary ifFalse: [ ^ #(  ) ].
 	^ parsed at: 'topics' ifAbsent: [ #(  ) ]
+]
+
+{ #category : 'private' }
+OPUserGuideCatalog >> readTopicDictionaryFrom: aJsonFile [
+
+	| parsed |
+	parsed := [ NeoJSONReader fromString: aJsonFile contents ]
+		          on: Error
+		          do: [ ^ nil ].
+	parsed isDictionary ifFalse: [ ^ nil ].
+	^ parsed
 ]
 
 { #category : 'accessing' }

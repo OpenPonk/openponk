@@ -98,7 +98,9 @@ OPUserGuidePresenter >> applyQuickSetupVisibility [
 				disableTableLayout: isQuickSetupMounted not.
 			containerMorph submorphs do: [ :eachPanel | eachPanel vResizing: #shrinkWrap ].
 			isQuickSetupMounted
-				ifTrue: [ containerMorph vResizing: #shrinkWrap ]
+				ifTrue: [
+						containerMorph vResizing: #shrinkWrap.
+						quickSetupPresenter relayoutContainerHierarchy ]
 				ifFalse: [
 						containerMorph
 							vResizing: #rigid;
@@ -358,7 +360,9 @@ OPUserGuidePresenter >> navigateToTopic: aTopic [
 	resolvedTopic := aTopic hasContent
 		                 ifTrue: [ aTopic ]
 		                 ifFalse: [ aTopic allTopics detect: #hasContent ifNone: [ ^ self ] ].
-	currentTopic = resolvedTopic ifTrue: [ ^ self ].
+	currentTopic = resolvedTopic ifTrue: [
+			aTopic = resolvedTopic ifFalse: [ UIManager default defer: [ self syncTreeSelectionTo: resolvedTopic ] ].
+			^ self ].
 	historyIndex < history size ifTrue: [ history := history copyFrom: 1 to: historyIndex ].
 	history add: resolvedTopic.
 	historyIndex := history size.
@@ -434,12 +438,13 @@ OPUserGuidePresenter >> renderTopicContent: aTopic [
 { #category : 'private' }
 OPUserGuidePresenter >> renderTopicContent: aTopic resetScroll: shouldResetScroll [
 
-	| currentDirectory composer markdown renderedText scrollValue |
-	currentDirectory := (catalog docsRoot isNotNil and: [ aTopic filePath isNotNil ])
-		                    ifTrue: [ (catalog docsRoot resolve: aTopic filePath) parent ]
-		                    ifFalse: [ catalog docsRoot ].
+	| effectiveRoot currentDirectory composer markdown renderedText scrollValue |
+	effectiveRoot := aTopic effectiveDocsRootIn: catalog docsRoot.
+	currentDirectory := (effectiveRoot isNotNil and: [ aTopic filePath isNotNil ])
+		                    ifTrue: [ (effectiveRoot resolve: aTopic filePath) parent ]
+		                    ifFalse: [ effectiveRoot ].
 	composer := OPGuideRichTextComposer new
-		            docsRoot: catalog docsRoot;
+		            docsRoot: effectiveRoot;
 		            currentDirectory: currentDirectory;
 		            actionDispatcher: actionDispatcher;
 		            navigationBlock: [ :relativePath | self navigateToRelativePath: relativePath ];

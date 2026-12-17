@@ -266,6 +266,37 @@ OPUserGuidePresenterTest >> testRelativeLinkNavigationAndSearchFiltering [
 ]
 
 { #category : 'tests' }
+OPUserGuidePresenterTest >> testRendersTopicFromSeparatePluginDocsRootWithImage [
+
+	| coreRoot pluginRoot imageForm pngFile multiCatalog multiGuide |
+	coreRoot := FileSystem memory root / 'multi-core'.
+	coreRoot ensureCreateDirectory.
+	coreRoot / 'toc.json' writeStreamDo: [ :s |
+		s nextPutAll: '{ "version": 1, "topics": [ { "id": "notations", "title": "Notations", "index": true, "children": [] } ] }' ].
+	pluginRoot := FileSystem memory root / 'multi-plugin' / 'docs' / 'user-guide'.
+	(pluginRoot / 'notations') ensureCreateDirectory.
+	(pluginRoot / 'images') ensureCreateDirectory.
+	pluginRoot / 'notations' / 'ext.json' writeStreamDo: [ :s |
+		s nextPutAll: '{ "id": "ext", "title": "External", "file": "notations/ext.md", "pluginClass": "OPTestPlugin", "order": 10 }' ].
+	pluginRoot / 'notations' / 'ext.md' writeStreamDo: [ :s |
+			s nextPutAll: '# External Notation
+
+![Sample](../images/sample.png)' ].
+	imageForm := Form extent: 20 @ 10 depth: 32.
+	pngFile := pluginRoot / 'images' / 'sample.png'.
+	pngFile binaryWriteStreamDo: [ :stream | PNGReadWriter putForm: imageForm onStream: stream ].
+
+	multiCatalog := OPUserGuideCatalog forDocsRoot: coreRoot pluginDocsRoots: { pluginRoot } pluginRegistry: registry.
+	multiGuide := OPUserGuidePresenter newApplication: OPApplication current model: multiCatalog.
+	[
+		multiGuide navigateToTopic: (multiCatalog topicWithId: 'ext').
+		self
+			assert: (multiGuide contentPresenter text asString includesSubstring: 'External Notation')
+			description: 'Presenter must render markdown from separate plugin docsRoot' ] ensure: [
+		multiGuide hasWindow ifTrue: [ multiGuide window close ] ]
+]
+
+{ #category : 'tests' }
 OPUserGuidePresenterTest >> testSearchInputKeepsTransparentTextAreaAcrossThemeRefresh [
 
 	| searchMorph |
@@ -278,6 +309,30 @@ OPUserGuidePresenterTest >> testSearchInputKeepsTransparentTextAreaAcrossThemeRe
 
 	self assert: searchMorph textArea color equals: Color transparent.
 	searchMorph ghostTextRuler ifNotNil: [ :ruler | self assert: ruler ghostText color equals: Color transparent ]
+]
+
+{ #category : 'tests' }
+OPUserGuidePresenterTest >> testSelectingContentlessContainerWhileFirstChildActiveMovesSelectionBackToChild [
+
+	| primaryTopic notationsTopic |
+	window := guide open.
+	self currentWorld doOneCycleNow.
+	primaryTopic := catalog topicWithId: 'primary'.
+	notationsTopic := catalog topicWithId: 'notations'.
+
+	guide navigateToTopic: primaryTopic.
+	self currentWorld doOneCycleNow.
+	self assert: guide tocTree selectedItem equals: primaryTopic.
+
+	guide tocTree selectItem: notationsTopic.
+	self currentWorld doOneCycleNow.
+	self assert: guide tocTree selectedItem equals: primaryTopic.
+
+	guide navigateToTopic: (OPUserGuideTopic new
+			 id: 'empty-container';
+			 title: 'Empty';
+			 yourself).
+	self assert: (guide instVarNamed: #currentTopic) equals: primaryTopic
 ]
 
 { #category : 'tests' }

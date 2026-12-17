@@ -10,7 +10,12 @@ Class {
 		'filePath',
 		'widget',
 		'pluginClassName',
-		'children'
+		'children',
+		'isIndex',
+		'description',
+		'emptyMessage',
+		'docsRoot',
+		'order'
 	],
 	#category : 'OpenPonk-Spec-Guide',
 	#package : 'OpenPonk-Spec',
@@ -27,6 +32,10 @@ OPUserGuideTopic class >> fromDictionary: aDictionary [
 		         filePath: (aDictionary at: 'file' ifAbsent: [ nil ]);
 		         widget: (aDictionary at: 'widget' ifAbsent: [ nil ]);
 		         pluginClassName: (aDictionary at: 'pluginClass' ifAbsent: [ nil ]);
+		         isIndex: (aDictionary at: 'index' ifAbsent: [ false ]);
+		         description: (aDictionary at: 'description' ifAbsent: [ nil ]);
+		         emptyMessage: (aDictionary at: 'emptyMessage' ifAbsent: [ nil ]);
+		         order: (aDictionary at: 'order' ifAbsent: [ 100 ]);
 		         yourself.
 	childDictionaries := aDictionary at: 'children' ifAbsent: [ #(  ) ].
 	topic children: (childDictionaries collect: [ :each | self fromDictionary: each ] as: OrderedCollection).
@@ -63,6 +72,48 @@ OPUserGuideTopic >> children: aCollection [
 ]
 
 { #category : 'accessing' }
+OPUserGuideTopic >> description [
+
+	^ description
+]
+
+{ #category : 'accessing' }
+OPUserGuideTopic >> description: aStringOrNil [
+
+	description := aStringOrNil
+]
+
+{ #category : 'accessing' }
+OPUserGuideTopic >> docsRoot [
+
+	^ docsRoot
+]
+
+{ #category : 'accessing' }
+OPUserGuideTopic >> docsRoot: aFileReferenceOrNil [
+
+	docsRoot := aFileReferenceOrNil
+]
+
+{ #category : 'accessing' }
+OPUserGuideTopic >> effectiveDocsRootIn: aDefaultDocsRoot [
+
+	^ docsRoot ifNil: [ aDefaultDocsRoot ]
+]
+
+{ #category : 'accessing' }
+OPUserGuideTopic >> emptyMessage [
+
+	^ emptyMessage
+]
+
+{ #category : 'accessing' }
+OPUserGuideTopic >> emptyMessage: aStringOrNil [
+
+	emptyMessage := aStringOrNil
+]
+
+{ #category : 'accessing' }
 OPUserGuideTopic >> filePath [
 
 	^ filePath
@@ -89,6 +140,11 @@ OPUserGuideTopic >> filteredForPluginNames: aPluginNameSet [
 		  filePath: filePath;
 		  widget: widget;
 		  pluginClassName: pluginClassName;
+		  isIndex: isIndex;
+		  description: description;
+		  emptyMessage: emptyMessage;
+		  docsRoot: docsRoot;
+		  order: order;
 		  children: filteredChildren;
 		  yourself
 ]
@@ -96,7 +152,7 @@ OPUserGuideTopic >> filteredForPluginNames: aPluginNameSet [
 { #category : 'testing' }
 OPUserGuideTopic >> hasContent [
 
-	^ filePath isNotNil or: [ widget isNotNil ]
+	^ filePath isNotNil or: [ widget isNotNil or: [ isIndex ] ]
 ]
 
 { #category : 'comparing' }
@@ -121,15 +177,30 @@ OPUserGuideTopic >> id: aString [
 OPUserGuideTopic >> initialize [
 
 	super initialize.
+	isIndex := false.
+	order := 100.
 	children := OrderedCollection new
 ]
 
-{ #category : 'reading' }
-OPUserGuideTopic >> markdownContentsIn: aDocsRoot [
+{ #category : 'accessing' }
+OPUserGuideTopic >> isIndex [
 
-	| resolvedRoot targetFile |
-	(aDocsRoot isNil or: [ filePath isNil ]) ifTrue: [ ^ '' ].
-	resolvedRoot := aDocsRoot canonicalize.
+	^ isIndex
+]
+
+{ #category : 'accessing' }
+OPUserGuideTopic >> isIndex: aBoolean [
+
+	isIndex := aBoolean
+]
+
+{ #category : 'reading' }
+OPUserGuideTopic >> markdownContentsIn: aDefaultDocsRoot [
+
+	| effectiveRoot resolvedRoot targetFile |
+	effectiveRoot := self effectiveDocsRootIn: aDefaultDocsRoot.
+	(effectiveRoot isNil or: [ filePath isNil ]) ifTrue: [ ^ '' ].
+	resolvedRoot := effectiveRoot canonicalize.
 	targetFile := (resolvedRoot resolve: filePath) canonicalize.
 	((resolvedRoot contains: targetFile) and: [ targetFile exists and: [ targetFile isFile ] ]) ifFalse: [ ^ '' ].
 	^ targetFile contents
@@ -139,7 +210,20 @@ OPUserGuideTopic >> markdownContentsIn: aDocsRoot [
 OPUserGuideTopic >> matchesQuery: aLowercaseQuery inRoot: aDocsRoot [
 
 	(title asLowercase includesSubstring: aLowercaseQuery) ifTrue: [ ^ true ].
+	(description isNotNil and: [ description asLowercase includesSubstring: aLowercaseQuery ]) ifTrue: [ ^ true ].
 	^ (self markdownContentsIn: aDocsRoot) asLowercase includesSubstring: aLowercaseQuery
+]
+
+{ #category : 'accessing' }
+OPUserGuideTopic >> order [
+
+	^ order
+]
+
+{ #category : 'accessing' }
+OPUserGuideTopic >> order: aNumber [
+
+	order := aNumber
 ]
 
 { #category : 'accessing' }

@@ -29,8 +29,8 @@ OPUserGuideCatalogTest >> assertValidFiguresInDocument: aDocument forTopic: aTop
 	| figures baseDir resolvedRoot |
 	figures := OrderedCollection new.
 	self collectFiguresFrom: aDocument into: figures.
-	resolvedRoot := aCatalog docsRoot canonicalize.
-	baseDir := (resolvedRoot resolve: aTopic filePath) parent canonicalize.
+	resolvedRoot := (aTopic effectiveDocsRootIn: aCatalog docsRoot) canonicalize.
+	baseDir := (aTopic filePath ifNotNil: [ :path | (resolvedRoot resolve: path) parent ] ifNil: [ resolvedRoot ]) canonicalize.
 	figures do: [ :eachReference |
 			| imageFile |
 			self
@@ -94,7 +94,7 @@ OPUserGuideCatalogTest >> assertValidLinksInDocument: aDocument forTopic: aTopic
 { #category : 'private' }
 OPUserGuideCatalogTest >> assertValidLocalTopic: aTopic inCatalog: aCatalog [
 
-	| markdown document composer composed |
+	| markdown document composer composed effectiveRoot currentDirectory |
 	markdown := aCatalog markdownForTopic: aTopic.
 	self denyEmpty: markdown.
 	self
@@ -104,9 +104,11 @@ OPUserGuideCatalogTest >> assertValidLocalTopic: aTopic inCatalog: aCatalog [
 	self
 		assert: (document children noneSatisfy: [ :eachBlock | eachBlock isKindOf: MicRawParagraphBlock ])
 		description: (self message: 'Unexpected raw paragraph block' detail: '' topic: aTopic).
+	effectiveRoot := aTopic effectiveDocsRootIn: aCatalog docsRoot.
+	currentDirectory := aTopic filePath ifNotNil: [ :path | (effectiveRoot resolve: path) parent ] ifNil: [ effectiveRoot ].
 	composer := OPGuideRichTextComposer new
-		            docsRoot: aCatalog docsRoot;
-		            currentDirectory: (aCatalog docsRoot resolve: aTopic filePath) parent;
+		            docsRoot: effectiveRoot;
+		            currentDirectory: currentDirectory;
 		            yourself.
 	composed := composer asRichText: document.
 	self denyEmpty: composed asString.
@@ -216,6 +218,24 @@ OPUserGuideCatalogTest >> testDefaultCatalogResolvesLocalDocsRoot [
 ]
 
 { #category : 'tests' }
+OPUserGuideCatalogTest >> testDefaultPluginDocsRootsResolvesExistingRepoDirectories [
+
+	| pluginRepoA missingRepo existingDir resolved |
+	existingDir := FileSystem memory root / 'repo-a' / 'docs' / 'user-guide'.
+	existingDir ensureCreateDirectory.
+	pluginRepoA := Mock new.
+	(pluginRepoA stub includesPackageNamed: Any) will: [ :pkgName | pkgName = OPTestPlugin package name ].
+	pluginRepoA stub location willReturn: existingDir parent parent.
+	missingRepo := Mock new.
+	(missingRepo stub includesPackageNamed: Any) willReturn: false.
+
+	resolved := OPUserGuideCatalog defaultPluginDocsRootsFor: registry repositories: {
+			            missingRepo.
+			            pluginRepoA }.
+	self assert: resolved asArray equals: { existingDir }
+]
+
+{ #category : 'tests' }
 OPUserGuideCatalogTest >> testEdgeCasesEmptyCatalogRelativeLinksAndMissingContent [
 
 	| emptyCatalog filteredOutCatalog noFileCatalog widgetOnlyTopic |
@@ -265,6 +285,124 @@ OPUserGuideCatalogTest >> testFallbackCatalogUsedWhenDocsMissingOrJsonMalformed 
 	malformedCatalog := OPUserGuideCatalog forDocsRoot: memoryRoot pluginRegistry: registry.
 	self assert: malformedCatalog rootTopics size equals: 1.
 	self assert: malformedCatalog defaultTopic id equals: 'welcome'
+]
+
+{ #category : 'tests' }
+OPUserGuideCatalogTest >> testIndexTopicGeneratesOverviewForLoadedChildrenAndPlaceholderWhenEmpty [
+
+	| fullCatalog emptyCatalog fullIndex emptyIndex fullMarkdown emptyMarkdown defaultEmptyTopic |
+	self writeFile: 'toc.json' contents: '{
+  "version": 1,
+  "topics": [
+    {
+      "id": "notations",
+      "title": "Modeling Notations",
+      "index": true,
+      "description": "Select a notation below.",
+      "emptyMessage": "No notations loaded. Install via Metacello or [openponk.org](https://openponk.org).",
+      "children": [
+        { "id": "primary", "title": "Primary Notation", "file": "notations/primary.md", "pluginClass": "OPTestPlugin", "description": "Primary summary." },
+        { "id": "secondary", "title": "Secondary Notation", "file": "notations/secondary.md", "pluginClass": "OPMissingPlugin", "description": "Secondary summary." }
+      ]
+    }
+  ]
+}'.
+	self writeFile: 'notations/primary.md' contents: '# Primary'.
+	self writeFile: 'notations/secondary.md' contents: '# Secondary'.
+
+	fullCatalog := OPUserGuideCatalog forDocsRoot: memoryRoot pluginRegistry: registry.
+	self assert: (fullCatalog flatTopics collect: #id as: Array) equals: #( 'notations' 'primary' ).
+	fullIndex := fullCatalog topicWithId: 'notations'.
+	fullMarkdown := fullCatalog markdownForTopic: fullIndex.
+	self assert: (fullMarkdown includesSubstring: '# Modeling Notations') description: 'Index markdown must include heading'.
+	self assert: (fullMarkdown includesSubstring: 'Select a notation below.') description: 'Index markdown must include description'.
+	self
+		assert: (fullMarkdown includesSubstring: '- [Primary Notation](notations/primary.md) — Primary summary.')
+		description: 'Index markdown must list loaded child notation with link and summary'.
+	self deny: (fullMarkdown includesSubstring: 'Secondary Notation') description: 'Index markdown must exclude unloaded notations'.
+	self assert: ((fullCatalog searchTopicsMatching: 'select a notation') collect: #id as: Array) equals: #( 'notations' ).
+
+	emptyCatalog := OPUserGuideCatalog forDocsRoot: memoryRoot pluginRegistry: OPPluginRegistry new.
+	self assert: (emptyCatalog flatTopics collect: #id as: Array) equals: #( 'notations' ).
+	emptyIndex := emptyCatalog topicWithId: 'notations'.
+	emptyMarkdown := emptyCatalog markdownForTopic: emptyIndex.
+	self assert: (emptyMarkdown includesSubstring: '# Modeling Notations') description: 'Empty index markdown must include heading'.
+	self
+		assert: (emptyMarkdown includesSubstring: 'No notations loaded. Install via Metacello or [openponk.org](https://openponk.org).')
+		description: 'Empty index markdown must display configured placeholder message'.
+
+	defaultEmptyTopic := OPUserGuideTopic new
+		                     id: 'empty';
+		                     title: 'Empty Section';
+		                     isIndex: true;
+		                     yourself.
+	self
+		assert:
+		((emptyCatalog markdownForTopic: defaultEmptyTopic) includesSubstring: 'No topics are currently available in this section.')
+		description: 'Index topic without emptyMessage must fall back to default placeholder text'
+]
+
+{ #category : 'tests' }
+OPUserGuideCatalogTest >> testLoadsPluginTopicFragmentsFromExternalRootsSortedAndDeduplicated [
+
+	| pluginRootA pluginRootB catalog notationChildren |
+	self writeFile: 'toc.json' contents: '{
+  "version": 1,
+  "topics": [
+    { "id": "notations", "title": "Modeling Notations", "index": true, "children": [] }
+  ]
+}'.
+	pluginRootA := FileSystem memory root / 'plugin-a' / 'docs' / 'user-guide'.
+	(pluginRootA / 'notations') ensureCreateDirectory.
+	pluginRootA / 'notations' / 'alpha.json' writeStreamDo: [ :s |
+			s nextPutAll:
+				'{ "id": "alpha", "title": "Alpha", "file": "notations/alpha.md", "pluginClass": "OPTestPlugin", "order": 30, "description": "From plugin A." }' ].
+	pluginRootA / 'notations' / 'alpha.md' writeStreamDo: [ :s | s nextPutAll: '# Alpha from plugin A' ].
+	pluginRootA / 'notations' / 'hidden.json' writeStreamDo: [ :s |
+			s nextPutAll:
+				'{ "id": "hidden", "title": "Hidden", "file": "notations/hidden.md", "pluginClass": "OPMissingPlugin", "order": 10 }' ].
+	pluginRootA / 'notations' / 'hidden.md' writeStreamDo: [ :s | s nextPutAll: '# Hidden' ].
+	pluginRootA / 'notations' / 'malformed.json' writeStreamDo: [ :s | s nextPutAll: '{not json' ].
+	pluginRootA / 'notations' / 'array.json' writeStreamDo: [ :s | s nextPutAll: '[]' ].
+	pluginRootA / 'notations' / 'noid.json' writeStreamDo: [ :s | s nextPutAll: '{ "title": "No ID" }' ].
+	pluginRootA / 'notations' / 'orphan.json' writeStreamDo: [ :s |
+		s nextPutAll: '{ "id": "orphan", "title": "Orphan", "parent": "missing", "pluginClass": "OPTestPlugin" }' ].
+
+	pluginRootB := FileSystem memory root / 'plugin-b' / 'docs' / 'user-guide'.
+	(pluginRootB / 'notations') ensureCreateDirectory.
+	pluginRootB / 'notations' / 'beta.json' writeStreamDo: [ :s |
+		s nextPutAll: '{ "id": "beta", "title": "Beta", "file": "notations/beta.md", "pluginClass": "OPTestPlugin", "order": 10 }' ].
+	pluginRootB / 'notations' / 'beta.md' writeStreamDo: [ :s | s nextPutAll: '# Beta from plugin B' ].
+	pluginRootB / 'notations' / 'aardvark.json' writeStreamDo: [ :s |
+			s nextPutAll:
+				'{ "id": "aardvark", "title": "Aardvark", "file": "notations/aardvark.md", "pluginClass": "OPTestPlugin", "order": 10 }' ].
+	pluginRootB / 'notations' / 'aardvark.md' writeStreamDo: [ :s | s nextPutAll: '# Aardvark' ].
+
+	"Packaged override in core docsRoot wins over duplicate id in pluginRootA"
+	self
+		writeFile: 'notations/alpha.json'
+		contents:
+		'{ "id": "alpha", "title": "Alpha Packaged", "file": "notations/alpha.md", "pluginClass": "OPTestPlugin", "order": 20 }'.
+	self writeFile: 'notations/alpha.md' contents: '# Alpha packaged'.
+
+	catalog := OPUserGuideCatalog
+		           forDocsRoot: memoryRoot
+		           pluginDocsRoots: {
+				           pluginRootA.
+				           pluginRootB }
+		           pluginRegistry: registry.
+	self assert: catalog pluginDocsRoots equals: {
+			pluginRootA.
+			pluginRootB }.
+	notationChildren := (catalog topicWithId: 'notations') children.
+	self assert: (notationChildren collect: #id as: Array) equals: #( 'aardvark' 'beta' 'alpha' ).
+	self assert: (catalog markdownForTopic: notationChildren second) equals: '# Beta from plugin B'.
+	self assert: (notationChildren second effectiveDocsRootIn: memoryRoot) equals: pluginRootB.
+	self assert: notationChildren second docsRoot equals: pluginRootB.
+	self assert: (catalog markdownForTopic: notationChildren third) equals: '# Alpha packaged'.
+	self assert: (notationChildren third effectiveDocsRootIn: memoryRoot) equals: memoryRoot.
+	self assert: (catalog topicWithId: 'hidden') equals: nil.
+	self assert: (catalog topicWithId: 'orphan') equals: nil
 ]
 
 { #category : 'tests' }

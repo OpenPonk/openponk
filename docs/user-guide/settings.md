@@ -13,6 +13,7 @@ You can also adjust the most common appearance options directly in the **Quick S
 | **User interface theme** | Light / Dark | Visual theme for Pharo and OpenPonk windows. |
 | **Always use light diagram canvas** | Off | Keeps diagram canvases light in Dark mode. |
 | **Always export diagrams in light theme** | On | Exports PNG, SVG, and PDF in light theme. |
+| **Open Project Browser on startup** | On | Opens the Project Browser automatically when OpenPonk starts with no windows open. |
 | **Editor Layout Style** | Palette on left | Places **Palette** on the left or right. |
 
 Quick theme switches inside OpenPonk:

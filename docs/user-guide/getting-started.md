@@ -6,20 +6,21 @@ If you are reading this guide inside OpenPonk, you can use the **Quick Setup** b
 
 ## Opening the Project Browser
 
-The **OpenPonk Project Browser** is the main starting window for creating and opening projects.
+The **OpenPonk Project Browser** is the main starting window for creating and opening projects. It opens automatically when you start OpenPonk with no windows open (you can turn this off with the **Open Project Browser on startup** checkbox or in [Settings and Appearance](settings.md)).
 
 - In the top Pharo menu bar, click **OpenPonk**.
 - Inside an open project window, click **OpenPonk → New project**.
 - Inside this guide: [Open OpenPonk Project Browser](openponk://action/new-project).
 
-![OpenPonk menu with New project highlighted](images/menu-new-project.png)
+![OpenPonk button in the top Pharo menu bar](images/menu-world-openponk.png)
 
-![OpenPonk Project Browser areas labeled 1 to 4](images/project-browser.png)
+![OpenPonk Project Browser areas labeled 1 to 5](images/project-browser.png)
 
 - **1. Recent Projects:** Projects saved inside the Pharo image; select one and click **Open Selected Recent**.
-- **2. Open Project from File... & User Guide:** Open an `.opp` file from disk or open this User Guide.
+- **2. Open Project from File...:** Load an existing `.opp` project file from disk.
 - **3. Quick Start:** Pick a modeling notation on the left and an empty template or built-in example on the right.
 - **4. Project Name & Create Project:** Name the new project and click **Create Project**.
+- **5. Tips, Startup & Help:** Browse short interactive tips (with quick action buttons), toggle **Open Project Browser on startup**, or open **Settings...** and **User Guide**.
 
 ## Creating a New Project
 

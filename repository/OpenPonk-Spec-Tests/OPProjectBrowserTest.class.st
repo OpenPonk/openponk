@@ -124,6 +124,62 @@ OPProjectBrowserTest >> testFileReaderServicesAndMenuRegistration [
 ]
 
 { #category : 'tests' }
+OPProjectBrowserTest >> testFixedWidthAndFixedHeightButtonsCenterContentSymmetrically [
+
+	| guideMorph guideLabel guideLeftPad guideRightPad recentMorph recentLabel recentTopPad recentBottomPad |
+	window := browser open.
+	guideMorph := browser userGuideButton adapter widget.
+	guideLabel := guideMorph label.
+	guideLeftPad := guideLabel bounds left - guideMorph bounds left.
+	guideRightPad := guideMorph bounds right - guideLabel bounds right.
+	self
+		assert: (guideLeftPad - guideRightPad) abs <= 1
+		description: 'Fixed-width User Guide button content must be horizontally centered within 1 px'.
+
+	recentMorph := browser openRecentButton adapter widget.
+	recentLabel := recentMorph submorphs first submorphs first.
+	recentTopPad := recentLabel bounds top - recentMorph bounds top.
+	recentBottomPad := recentMorph bounds bottom - recentLabel bounds bottom.
+	self
+		assert: (recentTopPad - recentBottomPad) abs <= 1
+		description: 'Fixed-height button content must be vertically centered within 1 px'
+]
+
+{ #category : 'tests' }
+OPProjectBrowserTest >> testInitialExtentClampsForStandardAndLargeScreens [
+
+	self assert: (OPProjectBrowser initialExtentForWorldExtent: 2560 @ 1369) equals: 900 @ 520.
+	self assert: (OPProjectBrowser initialExtentForWorldExtent: 1280 @ 720) equals: 900 @ 520.
+	self assert: (OPProjectBrowser initialExtentForWorldExtent: 900 @ 560) equals: 820 @ 460.
+	self assert: (OPProjectBrowser initialExtentForWorldExtent: 600 @ 400) equals: 640 @ 420.
+	window := browser asWindow.
+	self assert: window isCentered description: 'Project browser window must be configured centered'
+]
+
+{ #category : 'tests' }
+OPProjectBrowserTest >> testOpenOnStartupSettingAndCheckBoxSync [
+
+	| originalSetting builder settingNode |
+	originalSetting := OPProjectBrowser openOnStartup.
+	[
+		OPProjectBrowser openOnStartup: nil.
+		self assert: OPProjectBrowser openOnStartup description: 'openOnStartup must default to true when unset'.
+		browser openOnStartupCheckBox state: false.
+		self deny: OPProjectBrowser openOnStartup description: 'Unchecking checkbox must update openOnStartup setting to false'.
+		browser openOnStartupCheckBox state: true.
+		self assert: OPProjectBrowser openOnStartup description: 'Checking checkbox must update openOnStartup setting to true'.
+
+		builder := SettingTreeBuilder new.
+		OPProjectBrowser settingsOn: builder.
+		settingNode := builder nodeList detect: [ :each | each name = #openOnStartup ].
+		self assert: settingNode parentName equals: #openponk.
+		self assert: settingNode item target identicalTo: OPProjectBrowser.
+		self assert: settingNode item default description: 'Setting default must be true'.
+		self assert: settingNode item label equals: 'Open Project Browser on startup' ] ensure: [
+		OPProjectBrowser openOnStartup: originalSetting ]
+]
+
+{ #category : 'tests' }
 OPProjectBrowserTest >> testOpenProjectOpenFromFileAndRecentContextMenu [
 
 	| projectToOpen mockWorkbench returnedWorkbench sourceProject sourceController archiveFile mockOpenPresenter capturedBlock openedFromDialog openedFromFile nilMenu validMenu |
@@ -395,6 +451,77 @@ OPProjectBrowserTest >> testRefreshDesktopLogoInstallsLogoFormSet [
 				self assert: opLogoMorph formSet identicalTo: OPCoreIcons logoFormSet ] ] ensure: [
 			PolymorphSystemSettings desktopLogo: previousDesktopLogo.
 			OPIcons resetIcons ]
+]
+
+{ #category : 'tests' }
+OPProjectBrowserTest >> testSettingsButtonAndTipsPresenterPresent [
+
+	| dispatcher executedUris |
+	executedUris := OrderedCollection new.
+	dispatcher := OPGuideActionDispatcher new.
+	(dispatcher stub executeUriString: Any) will: [ :uri |
+			executedUris add: uri.
+			true ].
+	OPGuideActionDispatcher stub new willReturn: dispatcher.
+	[
+		self assert: browser settingsButton class identicalTo: SpButtonPresenter.
+		self assert: browser settingsButton label equals: 'Settings...'.
+		self assert: browser tipsPresenter class identicalTo: OPProjectBrowserTipsPresenter.
+		browser settingsButton performAction.
+		self assertCollection: executedUris hasSameElements: #( 'openponk://action/settings' ) ] ensure: [
+		OPGuideActionDispatcher recoverFromGHMutation ]
+]
+
+{ #category : 'tests' }
+OPProjectBrowserTest >> testStartupGuardsAndRegistration [
+
+	| originalSetting openCalls deferredBlocks |
+	originalSetting := OPProjectBrowser openOnStartup.
+	openCalls := 0.
+	deferredBlocks := OrderedCollection new.
+	[
+		self
+			assert:
+			((SessionManager default categoryNamed: #Tools) prioritizedList anySatisfy: [ :each | each handlerId = #OPProjectBrowser ])
+			description: 'OPProjectBrowser must be registered in SessionManager Tools category'.
+
+		window := browser open.
+		self assert: OPProjectBrowser hasOpenSystemWindows description: 'hasOpenSystemWindows must be true when a window is open'.
+		window close.
+		window := nil.
+
+		OPProjectBrowser openOnStartup: true.
+		self deny: (OPProjectBrowser shouldOpenOnStartup: false) description: 'Must not open when image is not starting'.
+		self assert: (OPProjectBrowser shouldOpenOnStartup: true) equals: Smalltalk isInteractive.
+
+		OPProjectBrowser openOnStartup: false.
+		self deny: (OPProjectBrowser shouldOpenOnStartup: true) description: 'Must not open when openOnStartup setting is disabled'.
+		self assert: OPProjectBrowser openOnStartupIfAppropriate equals: nil.
+
+		(SessionManager default stub addDeferredStartupAction: Any) will: [ :aBlock | deferredBlocks add: aBlock ].
+		OPProjectBrowser startUp: true.
+		self assertEmpty: deferredBlocks.
+
+		OPProjectBrowser openOnStartup: true.
+		OPProjectBrowser startUp: false.
+		self assertEmpty: deferredBlocks.
+
+		OPProjectBrowser startUp: true.
+		Smalltalk isInteractive ifTrue: [
+				self assert: deferredBlocks size equals: 1.
+				OPProjectBrowser stub open will: [
+						openCalls := openCalls + 1.
+						nil ].
+				OPProjectBrowser stub hasOpenSystemWindows willReturn: true.
+				deferredBlocks first value.
+				self assert: openCalls equals: 0.
+
+				OPProjectBrowser stub hasOpenSystemWindows willReturn: false.
+				deferredBlocks first value.
+				self assert: openCalls equals: 1 ] ] ensure: [
+			SessionManager default recoverFromGHMutation.
+			OPProjectBrowser recoverFromGHMutation.
+			OPProjectBrowser openOnStartup: originalSetting ]
 ]
 
 { #category : 'tests' }

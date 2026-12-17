@@ -14,6 +14,16 @@ Class {
 }
 
 { #category : 'private' }
+OPUserGuideCatalogTest >> assertDecodableImageFile: anImageFile forTopic: aTopic [
+
+	| decodedForm |
+	decodedForm := anImageFile binaryReadStreamDo: [ :stream | ImageReadWriter formFromStream: stream ].
+	self
+		assert: (decodedForm isForm and: [ decodedForm width > 0 and: [ decodedForm height > 0 ] ])
+		description: (self message: 'Guide image failed to decode ' detail: anImageFile basename topic: aTopic)
+]
+
+{ #category : 'private' }
 OPUserGuideCatalogTest >> assertValidFiguresInDocument: aDocument forTopic: aTopic catalog: aCatalog [
 
 	| figures baseDir resolvedRoot |
@@ -29,7 +39,27 @@ OPUserGuideCatalogTest >> assertValidFiguresInDocument: aDocument forTopic: aTop
 			imageFile := (baseDir resolve: eachReference relativePath) canonicalize.
 			self
 				assert: ((resolvedRoot contains: imageFile) and: [ imageFile exists and: [ imageFile isFile ] ])
-				description: (self message: 'Missing relative guide image ' detail: eachReference relativePath topic: aTopic) ]
+				description: (self message: 'Missing relative guide image ' detail: eachReference relativePath topic: aTopic).
+			self assertValidImageAndVariants: imageFile forTopic: aTopic ]
+]
+
+{ #category : 'private' }
+OPUserGuideCatalogTest >> assertValidImageAndVariants: aBaseImageFile forTopic: aTopic [
+
+	| stem extension directory |
+	self assertDecodableImageFile: aBaseImageFile forTopic: aTopic.
+	stem := aBaseImageFile basenameWithoutExtension.
+	extension := aBaseImageFile extension.
+	directory := aBaseImageFile parent.
+	#( '-dark' '-dark-canvas' '-dark-lightcanvas' ) do: [ :eachSuffix |
+			| variantFile |
+			variantFile := directory / (String streamContents: [ :stream |
+					                stream nextPutAll: stem.
+					                stream nextPutAll: eachSuffix.
+					                extension ifNotEmpty: [
+							                stream nextPut: $..
+							                stream nextPutAll: extension ] ]).
+			(variantFile exists and: [ variantFile isFile ]) ifTrue: [ self assertDecodableImageFile: variantFile forTopic: aTopic ] ]
 ]
 
 { #category : 'private' }

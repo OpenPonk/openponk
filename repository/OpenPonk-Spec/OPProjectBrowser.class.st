@@ -16,7 +16,13 @@ Class {
 		'createProjectButton',
 		'openFromFileButton',
 		'openRecentButton',
-		'userGuideButton'
+		'userGuideButton',
+		'tipsPresenter',
+		'openOnStartupCheckBox',
+		'settingsButton'
+	],
+	#classInstVars : [
+		'openOnStartup'
 	],
 	#category : 'OpenPonk-Spec-Windows',
 	#package : 'OpenPonk-Spec',
@@ -33,10 +39,31 @@ OPProjectBrowser class >> fileReaderServicesForFile: fullName suffix: suffix [
 	^ {  }
 ]
 
+{ #category : 'system startup' }
+OPProjectBrowser class >> hasOpenSystemWindows [
+
+	^ self currentWorld submorphs anySatisfy: [ :eachMorph | eachMorph isSystemWindow ]
+]
+
+{ #category : 'accessing' }
+OPProjectBrowser class >> initialExtent [
+
+	^ self initialExtentForWorldExtent: self currentWorld extent
+]
+
+{ #category : 'accessing' }
+OPProjectBrowser class >> initialExtentForWorldExtent: aWorldExtent [
+
+	| available |
+	available := aWorldExtent - (80 @ 100).
+	^ (900 @ 520 min: available) max: 640 @ 420
+]
+
 { #category : 'class initialization' }
 OPProjectBrowser class >> initialize [
 
-	self subscribeToThemeChanges
+	self subscribeToThemeChanges.
+	SessionManager default registerToolClassNamed: self name
 ]
 
 { #category : 'class initialization' }
@@ -65,6 +92,25 @@ OPProjectBrowser class >> open [
 
 	<script>
 	^ (self newApplication: OPApplication current) open
+]
+
+{ #category : 'settings' }
+OPProjectBrowser class >> openOnStartup [
+
+	^ openOnStartup ifNil: [ openOnStartup := true ]
+]
+
+{ #category : 'settings' }
+OPProjectBrowser class >> openOnStartup: aBoolean [
+
+	openOnStartup := aBoolean
+]
+
+{ #category : 'system startup' }
+OPProjectBrowser class >> openOnStartupIfAppropriate [
+
+	(self openOnStartup and: [ Smalltalk isInteractive and: [ self hasOpenSystemWindows not ] ]) ifFalse: [ ^ nil ].
+	^ self open
 ]
 
 { #category : 'class initialization' }
@@ -108,6 +154,32 @@ OPProjectBrowser class >> serviceOpen [
 		  description: 'Open OpenPonk project'
 ]
 
+{ #category : 'settings' }
+OPProjectBrowser class >> settingsOn: aBuilder [
+
+	<systemsettings>
+	(aBuilder setting: #openOnStartup)
+		parent: #openponk;
+		order: 30;
+		target: self;
+		default: true;
+		label: 'Open Project Browser on startup';
+		description: 'Automatically open the OpenPonk Project Browser when starting OpenPonk with no windows open.'
+]
+
+{ #category : 'system startup' }
+OPProjectBrowser class >> shouldOpenOnStartup: isImageStarting [
+
+	^ isImageStarting and: [ self openOnStartup and: [ Smalltalk isInteractive ] ]
+]
+
+{ #category : 'system startup' }
+OPProjectBrowser class >> startUp: isImageStarting [
+
+	(self shouldOpenOnStartup: isImageStarting) ifFalse: [ ^ self ].
+	SessionManager default addDeferredStartupAction: [ self openOnStartupIfAppropriate ]
+]
+
 { #category : 'class initialization' }
 OPProjectBrowser class >> subscribeToThemeChanges [
 
@@ -133,6 +205,13 @@ OPProjectBrowser >> centeredIcon: aForm inExtent: targetExtent [
 ]
 
 { #category : 'private' }
+OPProjectBrowser >> configureFooterCheckBox [
+
+	openOnStartupCheckBox withAdapterDo: [ :anAdapter |
+		anAdapter widget ifNotNil: [ :checkBoxMorph | checkBoxMorph hResizing: #shrinkWrap ] ]
+]
+
+{ #category : 'private' }
 OPProjectBrowser >> configureIconizedTable: aTablePresenter iconExtent: anExtent [
 
 	aTablePresenter
@@ -147,9 +226,11 @@ OPProjectBrowser >> configureIconizedTable: aTablePresenter iconExtent: anExtent
 
 { #category : 'initialization' }
 OPProjectBrowser >> connectPresenters [
+
 	super connectPresenters.
 	self connectRecentProjects.
-	self connectQuickStart
+	self connectQuickStart.
+	openOnStartupCheckBox whenChangedDo: [ :state | self class openOnStartup: state ]
 ]
 
 { #category : 'initialization' }
@@ -233,18 +314,13 @@ OPProjectBrowser >> initialize [
 { #category : 'initialization' }
 OPProjectBrowser >> initializeLayout [
 
-	| bottomLeftButtons leftColumn listsLayout rightColumn |
-	bottomLeftButtons := SpBoxLayout newLeftToRight
-		                     spacing: 5;
-		                     add: #openFromFileButton;
-		                     add: #userGuideButton width: 120;
-		                     yourself.
+	| leftColumn listsLayout rightColumn mainPaned footerBar |
 	leftColumn := SpBoxLayout newTopToBottom
 		              spacing: 5;
 		              add: #recentLabel height: self class labelHeight;
 		              add: #recentList expand: true fill: true;
 		              add: #openRecentButton height: self class buttonHeight;
-		              add: bottomLeftButtons height: self class buttonHeight;
+		              add: #openFromFileButton height: self class buttonHeight;
 		              yourself.
 	listsLayout := SpPanedLayout newLeftToRight
 		               positionOfSlider: 0.45;
@@ -258,10 +334,25 @@ OPProjectBrowser >> initializeLayout [
 		               add: #projectNameInput height: self class buttonHeight;
 		               add: #createProjectButton height: self class buttonHeight;
 		               yourself.
-	self layout: (SpPanedLayout newLeftToRight
-			 positionOfSlider: 0.45;
-			 add: leftColumn;
-			 add: rightColumn;
+	mainPaned := SpPanedLayout newLeftToRight
+		             positionOfSlider: 0.43;
+		             add: leftColumn;
+		             add: rightColumn;
+		             yourself.
+	footerBar := SpBoxLayout newLeftToRight
+		             vAlignCenter;
+		             spacing: 6;
+		             add: #openOnStartupCheckBox expand: false;
+		             add: SpNullPresenter new;
+		             add: #settingsButton width: (self widthForButton: settingsButton);
+		             add: #userGuideButton width: (self widthForButton: userGuideButton);
+		             yourself.
+	self layout: (SpBoxLayout newTopToBottom
+			 borderWidth: 6;
+			 spacing: 6;
+			 add: mainPaned expand: true fill: true;
+			 add: #tipsPresenter expand: false;
+			 add: footerBar height: self class buttonHeight;
 			 yourself)
 ]
 
@@ -277,17 +368,28 @@ OPProjectBrowser >> initializePresenters [
 	openFromFileButton := self newButton
 		                      label: 'Open Project from File...';
 		                      yourself.
-	userGuideButton := self newButton
-		                   icon: (self iconNamed: #smallHelp);
-		                   label: 'User Guide';
-		                   action: [ self openUserGuide ];
-		                   yourself.
 	quickStartLabel := self newLabel label: 'Quick Start'.
 	pluginsList := self newIconizedTable.
 	templatesList := self newIconizedTable.
 	projectNameInput := self newTextInput text: 'New Project'.
 	createProjectButton := self newButton label: 'Create Project'.
-	self initializeLayout
+	tipsPresenter := self instantiate: OPProjectBrowserTipsPresenter.
+	openOnStartupCheckBox := self newCheckBox
+		                         label: 'Open Project Browser on startup';
+		                         state: self class openOnStartup;
+		                         yourself.
+	settingsButton := self newButton
+		                  icon: (self iconNamed: #configuration);
+		                  label: 'Settings...';
+		                  action: [ self openSettings ];
+		                  yourself.
+	userGuideButton := self newButton
+		                   icon: (self iconNamed: #smallHelp);
+		                   label: 'User Guide';
+		                   action: [ self openUserGuide ];
+		                   yourself.
+	self initializeLayout.
+	self whenBuiltDo: [ self configureFooterCheckBox ]
 ]
 
 { #category : 'initialization' }
@@ -299,7 +401,8 @@ OPProjectBrowser >> initializeWindow: aWindow [
 	aWindow
 		windowIcon: OPCoreIcons openponkIcon;
 		title: 'OpenPonk Project Browser';
-		initialExtent: 900 @ 450;
+		initialExtent: self class initialExtent;
+		centered;
 		whenClosedDo: [ OPDiagramTheme announcer unsubscribe: self ]
 ]
 
@@ -314,6 +417,12 @@ OPProjectBrowser >> newIconizedTable [
 { #category : 'accessing - spec' }
 OPProjectBrowser >> openFromFileButton [
 	^ openFromFileButton
+]
+
+{ #category : 'accessing - spec' }
+OPProjectBrowser >> openOnStartupCheckBox [
+
+	^ openOnStartupCheckBox
 ]
 
 { #category : 'project handling' }
@@ -340,6 +449,12 @@ OPProjectBrowser >> openProjectFromFile: aFile [
 { #category : 'accessing - spec' }
 OPProjectBrowser >> openRecentButton [
 	^ openRecentButton
+]
+
+{ #category : 'actions' }
+OPProjectBrowser >> openSettings [
+
+	^ OPGuideActionDispatcher new executeUriString: 'openponk://action/settings'
 ]
 
 { #category : 'actions' }
@@ -416,7 +531,9 @@ OPProjectBrowser >> recentList [
 OPProjectBrowser >> refreshTheme [
 
 	self withWindowDo: [ :window | window windowIcon: OPCoreIcons openponkIcon ].
+	settingsButton icon: (self iconNamed: #configuration).
 	userGuideButton icon: (self iconNamed: #smallHelp).
+	tipsPresenter refreshTheme.
 	pluginsList refresh.
 	templatesList refresh
 ]
@@ -425,6 +542,12 @@ OPProjectBrowser >> refreshTheme [
 OPProjectBrowser >> setModelBeforeInitialization: aPluginRegistry [
 	super setModelBeforeInitialization: aPluginRegistry.
 	pluginRegistry := aPluginRegistry
+]
+
+{ #category : 'accessing - spec' }
+OPProjectBrowser >> settingsButton [
+
+	^ settingsButton
 ]
 
 { #category : 'updating' }
@@ -438,6 +561,12 @@ OPProjectBrowser >> templatesList [
 	"Answers the list presenter holding project templates of the selected plugin."
 
 	^ templatesList
+]
+
+{ #category : 'accessing - spec' }
+OPProjectBrowser >> tipsPresenter [
+
+	^ tipsPresenter
 ]
 
 { #category : 'initialization' }
@@ -463,4 +592,10 @@ OPProjectBrowser >> updateTemplatesListFor: aPlugin [
 OPProjectBrowser >> userGuideButton [
 
 	^ userGuideButton
+]
+
+{ #category : 'private' }
+OPProjectBrowser >> widthForButton: aButton [
+
+	^ (StandardFonts defaultFont widthOfString: aButton label) + 42
 ]

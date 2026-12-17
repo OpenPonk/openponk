@@ -2,10 +2,40 @@
   "version": 1,
   "topics": [
     {
-      "id": "welcome",
-      "title": "Welcome to OpenPonk",
-      "file": "welcome.md",
+      "id": "getting-started",
+      "title": "Getting Started",
+      "file": "getting-started.md",
       "widget": "quick-setup"
+    },
+    {
+      "id": "projects-models-diagrams",
+      "title": "Projects, Models, and Diagrams",
+      "file": "projects-models-diagrams.md"
+    },
+    {
+      "id": "saving-and-exporting",
+      "title": "Saving and Exporting",
+      "file": "saving-and-exporting.md"
+    },
+    {
+      "id": "working-with-diagrams",
+      "title": "Working with Diagrams",
+      "file": "working-with-diagrams.md"
+    },
+    {
+      "id": "shortcuts",
+      "title": "Keyboard and Mouse Shortcuts",
+      "file": "shortcuts.md"
+    },
+    {
+      "id": "settings",
+      "title": "Settings and Appearance",
+      "file": "settings.md"
+    },
+    {
+      "id": "troubleshooting",
+      "title": "Troubleshooting",
+      "file": "troubleshooting.md"
     }
   ]
 }

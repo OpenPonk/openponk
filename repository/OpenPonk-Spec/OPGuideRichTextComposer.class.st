@@ -8,7 +8,8 @@ Class {
 		'docsRoot',
 		'currentDirectory',
 		'actionDispatcher',
-		'navigationBlock'
+		'navigationBlock',
+		'maxFigureWidth'
 	],
 	#category : 'OpenPonk-Spec-Guide',
 	#package : 'OpenPonk-Spec',
@@ -50,6 +51,7 @@ OPGuideRichTextComposer >> childComposer [
 		  currentDirectory: currentDirectory;
 		  actionDispatcher: actionDispatcher;
 		  navigationBlock: navigationBlock;
+		  maxFigureWidth: maxFigureWidth;
 		  textStyler: self textStyler;
 		  yourself
 ]
@@ -106,6 +108,7 @@ OPGuideRichTextComposer >> initialize [
 
 	super initialize.
 	actionDispatcher := OPGuideActionDispatcher new.
+	maxFigureWidth := 620.
 	self textStyler: OPGuideTextStyler new
 ]
 
@@ -134,10 +137,16 @@ OPGuideRichTextComposer >> loadRelativeImage: aRelativePath [
 		  do: [ nil ]
 ]
 
-{ #category : 'private' }
+{ #category : 'accessing' }
 OPGuideRichTextComposer >> maxFigureWidth [
 
-	^ 620
+	^ maxFigureWidth
+]
+
+{ #category : 'accessing' }
+OPGuideRichTextComposer >> maxFigureWidth: anInteger [
+
+	maxFigureWidth := anInteger
 ]
 
 { #category : 'accessing' }
@@ -155,11 +164,17 @@ OPGuideRichTextComposer >> renderTableCell: aCell [
 { #category : 'private' }
 OPGuideRichTextComposer >> scaledImageForDisplay: aForm [
 
-	| maxWidth scale |
-	maxWidth := self maxFigureWidth.
-	aForm width <= maxWidth ifTrue: [ ^ aForm ].
-	scale := maxWidth asFloat / aForm width.
-	^ aForm magnifyBy: scale smoothing: 4
+	| limit scale targetExtent surface |
+	limit := self maxFigureWidth rounded.
+	aForm width <= limit ifTrue: [ ^ aForm ].
+	scale := limit asFloat / aForm width.
+	targetExtent := limit @ ((aForm height * scale) rounded max: 1).
+	surface := AthensCairoSurface extent: targetExtent.
+	surface drawDuring: [ :cairoCanvas |
+			cairoCanvas pathTransform scaleBy: scale @ scale.
+			cairoCanvas setPaint: (surface createFormPaint: aForm).
+			cairoCanvas drawShape: aForm boundingBox ].
+	^ surface copyPixelsToForm: nil
 ]
 
 { #category : 'visiting - inline elements' }

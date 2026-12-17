@@ -20,6 +20,16 @@ OPGuideActionDispatcher class >> forPluginRegistry: aPluginRegistry [
 		  yourself
 ]
 
+{ #category : 'actions' }
+OPGuideActionDispatcher class >> switchToUIThemeClass: aThemeClass [
+
+	PolymorphSystemSettings uiThemeClass = aThemeClass ifTrue: [ ^ self ].
+	Cursor wait showWhile: [
+			OPApplication current informUser: 'Switching theme...' during: [ :job |
+					self currentWorld doOneCycleNow.
+					PolymorphSystemSettings uiThemeClass: aThemeClass ] ]
+]
+
 { #category : 'private' }
 OPGuideActionDispatcher >> executeActionNamed: anActionName argument: anArgument [
 
@@ -142,10 +152,10 @@ OPGuideActionDispatcher >> pluginRegistry: aPluginRegistry [
 OPGuideActionDispatcher >> switchToThemeNamed: aThemeName [
 
 	aThemeName = 'light' ifTrue: [
-			PolymorphSystemSettings uiThemeClass: PharoLightTheme.
+			self class switchToUIThemeClass: PharoLightTheme.
 			^ true ].
 	aThemeName = 'dark' ifTrue: [
-			PolymorphSystemSettings uiThemeClass: PharoDarkTheme.
+			self class switchToUIThemeClass: PharoDarkTheme.
 			^ true ].
 	^ false
 ]

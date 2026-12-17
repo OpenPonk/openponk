@@ -22,7 +22,7 @@ Class {
 OPGuideQuickSetupPresenter >> applyThemeChoice: aThemeChoice [
 
 	(isRefreshing or: [ aThemeChoice isNil ]) ifTrue: [ ^ self ].
-	PolymorphSystemSettings uiThemeClass = aThemeChoice value ifFalse: [ PolymorphSystemSettings uiThemeClass: aThemeChoice value ]
+	OPGuideActionDispatcher switchToUIThemeClass: aThemeChoice value
 ]
 
 { #category : 'private' }

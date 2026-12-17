@@ -85,6 +85,25 @@ OPUserGuidePresenterTest >> testBuildsWindowDisplaysDefaultTopicAndMountsQuickSe
 ]
 
 { #category : 'tests' }
+OPUserGuidePresenterTest >> testExistingOpenPresenterFindsOpenInstanceAndIgnoresClosedOnes [
+
+	| closedGuide |
+	closedGuide := OPUserGuidePresenter newApplication: OPApplication current model: catalog.
+	OPUserGuidePresenter stub allInstances willReturn: {
+			closedGuide.
+			guide }.
+	[
+		self assert: OPUserGuidePresenter existingOpenPresenter equals: nil.
+		window := guide open.
+		self assert: OPUserGuidePresenter existingOpenPresenter identicalTo: guide.
+		window close.
+		window := nil.
+		self assert: OPUserGuidePresenter existingOpenPresenter equals: nil ] ensure: [
+			OPUserGuidePresenter recoverFromGHMutation.
+			OPDiagramTheme announcer unsubscribe: closedGuide ]
+]
+
+{ #category : 'tests' }
 OPUserGuidePresenterTest >> testHelpWorldMenuRegistration [
 
 	| builder menuItem |
@@ -178,6 +197,7 @@ OPUserGuidePresenterTest >> testOpenForPluginOpenTopicIdAndReusesOpenWindow [
 	| openedFirst openedSecond |
 	openedFirst := nil.
 	OPUserGuideCatalog stub default willReturn: catalog.
+	OPUserGuidePresenter stub existingOpenPresenter will: [ openedFirst ].
 	[
 		openedFirst := OPUserGuidePresenter openForPlugin: OPTestPlugin new.
 		self assert: openedFirst currentTopic id equals: 'primary'.
@@ -187,6 +207,7 @@ OPUserGuidePresenterTest >> testOpenForPluginOpenTopicIdAndReusesOpenWindow [
 		self assert: openedSecond identicalTo: openedFirst.
 		self assert: openedSecond currentTopic id equals: 'shortcuts' ] ensure: [
 			OPUserGuideCatalog recoverFromGHMutation.
+			OPUserGuidePresenter recoverFromGHMutation.
 			openedFirst ifNotNil: [ :active | active withWindowDo: [ :activeWindow | activeWindow close ] ] ]
 ]
 

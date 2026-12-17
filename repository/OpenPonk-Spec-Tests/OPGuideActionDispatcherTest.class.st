@@ -95,12 +95,26 @@ OPGuideActionDispatcherTest >> testExecutesTemplateActionWithUrlDecodedNameAndSh
 { #category : 'tests' }
 OPGuideActionDispatcherTest >> testExecutesThemeSwitchActions [
 
-	(PolymorphSystemSettings stub uiThemeClass: Any) willReturn: nil.
+	| observedJobTitles |
+	observedJobTitles := OrderedCollection new.
+	(PolymorphSystemSettings stub uiThemeClass: Any) will: [ :themeClass |
+		Job current ifNotNil: [ :activeJob | observedJobTitles add: activeJob title ] ].
 	[
+		PolymorphSystemSettings stub uiThemeClass willReturn: PharoDarkTheme.
 		self assert: (dispatcher executeUriString: 'openponk://action/theme/light') description: 'Light theme action should be handled'.
-		self assert: (dispatcher executeUriString: 'openponk://action/theme/dark') description: 'Dark theme action should be handled'.
 		PolymorphSystemSettings should receive uiThemeClass: PharoLightTheme.
-		PolymorphSystemSettings should receive uiThemeClass: PharoDarkTheme ] ensure: [ PolymorphSystemSettings recoverFromGHMutation ]
+
+		PolymorphSystemSettings stub uiThemeClass willReturn: PharoLightTheme.
+		self assert: (dispatcher executeUriString: 'openponk://action/theme/dark') description: 'Dark theme action should be handled'.
+		PolymorphSystemSettings should receive uiThemeClass: PharoDarkTheme.
+
+		self assert: observedJobTitles asArray equals: #( 'Switching theme...' 'Switching theme...' ).
+
+		observedJobTitles removeAll.
+		self
+			assert: (dispatcher executeUriString: 'openponk://action/theme/light')
+			description: 'Already-active light theme should still be recognized'.
+		self assertEmpty: observedJobTitles ] ensure: [ PolymorphSystemSettings recoverFromGHMutation ]
 ]
 
 { #category : 'tests' }

@@ -122,6 +122,14 @@ OPUserGuidePresenter >> applySearchQuery: aQueryString [
 	currentTopic ifNotNil: [ self syncTreeSelectionTo: currentTopic ]
 ]
 
+{ #category : 'private' }
+OPUserGuidePresenter >> availableContentWidth [
+
+	contentPresenter withAdapterDo: [ :contentAdapter |
+		contentAdapter widget ifNotNil: [ :textMorph | ^ textMorph width rounded - 36 max: 620 ] ].
+	^ 620
+]
+
 { #category : 'accessing - spec' }
 OPUserGuidePresenter >> backButton [
 
@@ -435,6 +443,7 @@ OPUserGuidePresenter >> renderTopicContent: aTopic resetScroll: shouldResetScrol
 		            currentDirectory: currentDirectory;
 		            actionDispatcher: actionDispatcher;
 		            navigationBlock: [ :relativePath | self navigateToRelativePath: relativePath ];
+		            maxFigureWidth: self availableContentWidth;
 		            yourself.
 	markdown := catalog markdownForTopic: aTopic.
 	renderedText := composer asRichText: markdown.

@@ -193,6 +193,17 @@ OPGuideRichTextComposerTest >> testResolvesThemeAwareImageVariantsAndScalesOvers
 ]
 
 { #category : 'tests' }
+OPGuideRichTextComposerTest >> testRespectsCustomMaxFigureWidthWithSmoothDownscaling [
+
+	self writePngFormExtent: 1000 @ 500 toRelativePath: 'images/wide.png'.
+	composer maxFigureWidth: 800.
+	self assert: (self firstImageExtentInMarkdown: '![Wide](images/wide.png)') equals: 800 @ 400.
+
+	composer maxFigureWidth: 620.
+	self assert: (self firstImageExtentInMarkdown: '![Wide](images/wide.png)') equals: 620 @ 310
+]
+
+{ #category : 'tests' }
 OPGuideRichTextComposerTest >> testTableCellsUseGuideComposerForLinksAndSafeInlineCode [
 
 	| composed tableAnchor tableMorph cellText linkAttrs codeAttrs |

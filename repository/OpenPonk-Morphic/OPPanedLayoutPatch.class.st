@@ -19,152 +19,224 @@ OPPanedLayoutPatch class >> apply [
 
 { #category : 'applying' }
 OPPanedLayoutPatch class >> applyLayoutPolicyChanges [
-	TableLayout << #SpMorphicPanedLayout
-		layout: FixedLayout;
-		slots: { #position. #isResizing };
-		sharedVariables: {  };
-		package: 'Spec2-Adapters-Morphic';
-		tag: 'Layout';
-		install.
 
-	SpMorphicPanedLayout compile: 'isFromEnd
-		^ self position isNotNil and: [ self position < 0 ]' classified: 'testing'.
+	self withoutLoggingDuring: [
+			TableLayout << #SpMorphicPanedLayout
+				layout: FixedLayout;
+				slots: { #position. #isResizing };
+				sharedVariables: {  };
+				package: 'Spec2-Adapters-Morphic';
+				tag: 'Layout';
+				sourcesManager: NoSourcesManager new;
+				install.
 
-	SpMorphicPanedLayout compile: 'isFixed
-		^ self position isNotNil and: [ self position abs >= 1 ]' classified: 'testing'.
+			self
+				compile: 'isFromEnd
+	^ self position isNotNil and: [ self position < 0 ]'
+				classified: 'testing'
+				on: SpMorphicPanedLayout.
 
-	SpMorphicPanedLayout compile: 'isResizing
-		^ isResizing ifNil: [ false ]' classified: 'testing'.
+			self
+				compile: 'isFixed
+	^ self position isNotNil and: [ self position abs >= 1 ]'
+				classified: 'testing'
+				on: SpMorphicPanedLayout.
 
-	SpMorphicPanedLayout compile: 'position: anObject
-		position := anObject.
-		isResizing := false' classified: 'accessing'.
+			self
+				compile: 'isResizing
+	^ isResizing ifNil: [ false ]'
+				classified: 'testing'
+				on: SpMorphicPanedLayout.
 
-	SpMorphicPanedLayout compile: 'resetPosition
-		"Flag that splitter dragging is active so intermediate relayout passes do not override manual adjustment."
-		isResizing := true' classified: 'actions'.
+			self
+				compile: 'position: anObject
+	position := anObject.
+	isResizing := false'
+				classified: 'accessing'
+				on: SpMorphicPanedLayout.
 
-	SpMorphicPanedLayout compile: 'widthPositionIn: aPoint
-		self position ifNil: [ ^ (aPoint x * 0.5) asInteger ].
-		self isFixed ifTrue: [ ^ self position abs asInteger ].
-		^ (aPoint x * self position abs) asInteger' classified: 'private'.
+			self
+				compile: 'resetPosition
+	"Flag that splitter dragging is active so intermediate relayout passes do not override manual adjustment."
+	isResizing := true'
+				classified: 'actions'
+				on: SpMorphicPanedLayout.
 
-	SpMorphicPanedLayout compile: 'heightPositionIn: aPoint
-		self position ifNil: [ ^ (aPoint y * 0.5) asInteger ].
-		self isFixed ifTrue: [ ^ self position abs asInteger ].
-		^ (aPoint y * self position abs) asInteger' classified: 'private'.
+			self
+				compile: 'widthPositionIn: aPoint
+	self position ifNil: [ ^ (aPoint x * 0.5) asInteger ].
+	self isFixed ifTrue: [ ^ self position abs asInteger ].
+	^ (aPoint x * self position abs) asInteger'
+				classified: 'private'
+				on: SpMorphicPanedLayout.
 
-	SpMorphicPanedLayout compile: 'ensureWidthPosition: aMorph in: aRect
-		| targetMorph otherMorph width |
-		self position ifNil: [ ^ self ].
-		self isResizing ifTrue: [ ^ self ].
-		aMorph submorphs size < 3 ifTrue: [ ^ self ].
+			self
+				compile: 'heightPositionIn: aPoint
+	self position ifNil: [ ^ (aPoint y * 0.5) asInteger ].
+	self isFixed ifTrue: [ ^ self position abs asInteger ].
+	^ (aPoint y * self position abs) asInteger'
+				classified: 'private'
+				on: SpMorphicPanedLayout.
 
-		targetMorph := self isFromEnd
-			ifTrue: [ aMorph submorphs last ]
-			ifFalse: [ aMorph submorphs first ].
-		otherMorph := self isFromEnd
-			ifTrue: [ aMorph submorphs first ]
-			ifFalse: [ aMorph submorphs last ].
+			self
+				compile: 'ensureWidthPosition: aMorph in: aRect
+	| targetMorph otherMorph width |
+	self position ifNil: [ ^ self ].
+	self isResizing ifTrue: [ ^ self ].
+	aMorph submorphs size < 3 ifTrue: [ ^ self ].
 
-		targetMorph hResizing = #rigid ifFalse: [ targetMorph hResizing: #rigid ].
-		otherMorph hResizing = #spaceFill ifFalse: [ otherMorph hResizing: #spaceFill ].
+	targetMorph := self isFromEnd
+		ifTrue: [ aMorph submorphs last ]
+		ifFalse: [ aMorph submorphs first ].
+	otherMorph := self isFromEnd
+		ifTrue: [ aMorph submorphs first ]
+		ifFalse: [ aMorph submorphs last ].
 
-		width := self widthPositionIn: aRect extent.
-		targetMorph width = width ifFalse: [ targetMorph width: width ]' classified: 'private'.
+	targetMorph hResizing = #rigid ifFalse: [ targetMorph hResizing: #rigid ].
+	otherMorph hResizing = #spaceFill ifFalse: [ otherMorph hResizing: #spaceFill ].
 
-	SpMorphicPanedLayout compile: 'ensureHeightPosition: aMorph in: aRect
-		| targetMorph otherMorph height |
-		self position ifNil: [ ^ self ].
-		self isResizing ifTrue: [ ^ self ].
-		aMorph submorphs size < 3 ifTrue: [ ^ self ].
+	width := self widthPositionIn: aRect extent.
+	targetMorph width = width ifFalse: [ targetMorph width: width ]'
+				classified: 'private'
+				on: SpMorphicPanedLayout.
 
-		targetMorph := self isFromEnd
-			ifTrue: [ aMorph submorphs last ]
-			ifFalse: [ aMorph submorphs first ].
-		otherMorph := self isFromEnd
-			ifTrue: [ aMorph submorphs first ]
-			ifFalse: [ aMorph submorphs last ].
+			self
+				compile: 'ensureHeightPosition: aMorph in: aRect
+	| targetMorph otherMorph height |
+	self position ifNil: [ ^ self ].
+	self isResizing ifTrue: [ ^ self ].
+	aMorph submorphs size < 3 ifTrue: [ ^ self ].
 
-		targetMorph vResizing = #rigid ifFalse: [ targetMorph vResizing: #rigid ].
-		otherMorph vResizing = #spaceFill ifFalse: [ otherMorph vResizing: #spaceFill ].
+	targetMorph := self isFromEnd
+		ifTrue: [ aMorph submorphs last ]
+		ifFalse: [ aMorph submorphs first ].
+	otherMorph := self isFromEnd
+		ifTrue: [ aMorph submorphs first ]
+		ifFalse: [ aMorph submorphs last ].
 
-		height := self heightPositionIn: aRect extent.
-		targetMorph height = height ifFalse: [ targetMorph height: height ]' classified: 'private'.
+	targetMorph vResizing = #rigid ifFalse: [ targetMorph vResizing: #rigid ].
+	otherMorph vResizing = #spaceFill ifFalse: [ otherMorph vResizing: #spaceFill ].
 
-	SpMorphicPanedLayout compile: 'computePreservedPositionOn: layoutedMorph
-		| targetMorph newDimension delta |
-		targetMorph := self isFromEnd
-			ifTrue: [ layoutedMorph submorphs last ]
-			ifFalse: [ layoutedMorph submorphs first ].
+	height := self heightPositionIn: aRect extent.
+	targetMorph height = height ifFalse: [ targetMorph height: height ]'
+				classified: 'private'
+				on: SpMorphicPanedLayout.
 
-		newDimension := self isHorizontal
-			ifTrue: [ targetMorph width ]
-			ifFalse: [ targetMorph height ].
+			self
+				compile: 'computePreservedPositionOn: layoutedMorph
+	| targetMorph newDimension delta |
+	targetMorph := self isFromEnd
+		ifTrue: [ layoutedMorph submorphs last ]
+		ifFalse: [ layoutedMorph submorphs first ].
 
-		self isFixed ifTrue: [
-			^ self isFromEnd
-				ifTrue: [ newDimension asInteger negated ]
-				ifFalse: [ newDimension asInteger ] ].
+	newDimension := self isHorizontal
+		ifTrue: [ targetMorph width ]
+		ifFalse: [ targetMorph height ].
 
-		delta := self isHorizontal
-			ifTrue: [ (newDimension * 100 / layoutedMorph width) asInteger percent ]
-			ifFalse: [ (newDimension * 100 / layoutedMorph height) asInteger percent ].
-
+	self isFixed ifTrue: [
 		^ self isFromEnd
-			ifTrue: [ delta negated ]
-			ifFalse: [ delta ]' classified: 'private'.
+			ifTrue: [ newDimension asInteger negated ]
+			ifFalse: [ newDimension asInteger ] ].
 
-	SpMorphicPanedLayout compile: 'preservePositionProportionOn: layoutedMorph
-		isResizing := false.
-		layoutedMorph submorphs size < 3 ifTrue: [ ^ self ].
-		position := self computePreservedPositionOn: layoutedMorph.
-		layoutedMorph layoutChanged' classified: 'actions'
+	delta := self isHorizontal
+		ifTrue: [ (newDimension * 100 / layoutedMorph width) asInteger percent ]
+		ifFalse: [ (newDimension * 100 / layoutedMorph height) asInteger percent ].
+
+	^ self isFromEnd
+		ifTrue: [ delta negated ]
+		ifFalse: [ delta ]'
+				classified: 'private'
+				on: SpMorphicPanedLayout.
+
+			self
+				compile: 'preservePositionProportionOn: layoutedMorph
+	isResizing := false.
+	layoutedMorph submorphs size < 3 ifTrue: [ ^ self ].
+	position := self computePreservedPositionOn: layoutedMorph.
+	layoutedMorph layoutChanged'
+				classified: 'actions'
+				on: SpMorphicPanedLayout ]
 ]
 
 { #category : 'applying' }
 OPPanedLayoutPatch class >> applyResizerChanges [
-	LayoutPolicy compile: 'isFromEnd
-		^ false' classified: '*Spec2-Adapters-Morphic'.
 
-	SpPanedResizerMorph compile: 'isFromEnd
-		^ self owner
-			ifNotNil: [ :ownerMorph |
-				ownerMorph layoutPolicy
-					ifNotNil: [ :layoutPolicy | layoutPolicy isFromEnd ] ]
-			ifNil: [ false ]' classified: 'testing'.
+	self withoutLoggingDuring: [
+			self
+				compile: 'isFromEnd
+	^ false'
+				classified: '*Spec2-Adapters-Morphic'
+				on: LayoutPolicy.
 
-	SpPanedResizerHorizontalMorph compile: 'setTargetLayoutSizing
-		self isFromEnd
-			ifTrue: [
-				self targetAfter hResizing = #rigid ifTrue: [ ^ self ].
-				self targetAfter hResizing: #rigid.
-				self target hResizing: #spaceFill ]
-			ifFalse: [
-				self target hResizing = #rigid ifTrue: [ ^ self ].
-				self target hResizing: #rigid.
-				self targetAfter hResizing: #spaceFill ]' classified: 'private'.
+			self
+				compile: 'isFromEnd
+	^ self owner
+		ifNotNil: [ :ownerMorph |
+			ownerMorph layoutPolicy
+				ifNotNil: [ :layoutPolicy | layoutPolicy isFromEnd ] ]
+		ifNil: [ false ]'
+				classified: 'testing'
+				on: SpPanedResizerMorph.
 
-	SpPanedResizerHorizontalMorph compile: 'setTargetBounds
-		self target ifNotNil: [ :targetMorph |
-			targetMorph bounds: (targetMorph bounds withRight: self left) ].
-		self targetAfter ifNotNil: [ :targetAfterMorph |
-			targetAfterMorph bounds: (self right @ targetAfterMorph top corner: targetAfterMorph bottomRight) ]' classified: 'private'.
+			self
+				compile: 'setTargetLayoutSizing
+	self isFromEnd
+		ifTrue: [
+			self targetAfter hResizing = #rigid ifTrue: [ ^ self ].
+			self targetAfter hResizing: #rigid.
+			self target hResizing: #spaceFill ]
+		ifFalse: [
+			self target hResizing = #rigid ifTrue: [ ^ self ].
+			self target hResizing: #rigid.
+			self targetAfter hResizing: #spaceFill ]'
+				classified: 'private'
+				on: SpPanedResizerHorizontalMorph.
 
-	SpPanedResizerVerticalMorph compile: 'setTargetLayoutSizing
-		self isFromEnd
-			ifTrue: [
-				self targetAfter vResizing = #rigid ifTrue: [ ^ self ].
-				self targetAfter vResizing: #rigid.
-				self target vResizing: #spaceFill ]
-			ifFalse: [
-				self target vResizing = #rigid ifTrue: [ ^ self ].
-				self target vResizing: #rigid.
-				self targetAfter vResizing: #spaceFill ]' classified: 'private'.
+			self
+				compile: 'setTargetBounds
+	self target ifNotNil: [ :targetMorph |
+		targetMorph bounds: (targetMorph bounds withRight: self left) ].
+	self targetAfter ifNotNil: [ :targetAfterMorph |
+		targetAfterMorph bounds: (self right @ targetAfterMorph top corner: targetAfterMorph bottomRight) ]'
+				classified: 'private'
+				on: SpPanedResizerHorizontalMorph.
 
-	SpPanedResizerVerticalMorph compile: 'setTargetBounds
-		self target ifNotNil: [ :targetMorph |
-			targetMorph bounds: (targetMorph position corner: (targetMorph right @ self top)) ].
-		self targetAfter ifNotNil: [ :targetAfterMorph |
-			targetAfterMorph bounds: (targetAfterMorph left @ self bottom corner: targetAfterMorph bottomRight) ]' classified: 'private'
+			self
+				compile: 'setTargetLayoutSizing
+	self isFromEnd
+		ifTrue: [
+			self targetAfter vResizing = #rigid ifTrue: [ ^ self ].
+			self targetAfter vResizing: #rigid.
+			self target vResizing: #spaceFill ]
+		ifFalse: [
+			self target vResizing = #rigid ifTrue: [ ^ self ].
+			self target vResizing: #rigid.
+			self targetAfter vResizing: #spaceFill ]'
+				classified: 'private'
+				on: SpPanedResizerVerticalMorph.
+
+			self
+				compile: 'setTargetBounds
+	self target ifNotNil: [ :targetMorph |
+		targetMorph bounds: (targetMorph position corner: (targetMorph right @ self top)) ].
+	self targetAfter ifNotNil: [ :targetAfterMorph |
+		targetAfterMorph bounds: (targetAfterMorph left @ self bottom corner: targetAfterMorph bottomRight) ]'
+				classified: 'private'
+				on: SpPanedResizerVerticalMorph ]
+]
+
+{ #category : 'private' }
+OPPanedLayoutPatch class >> compile: aSourceCode classified: aProtocol on: aBehavior [
+
+	^ aBehavior
+		  compile: aSourceCode
+		  classified: aProtocol
+		  withStamp: ''
+		  logSource: false
+]
+
+{ #category : 'private' }
+OPPanedLayoutPatch class >> withoutLoggingDuring: aBlock [
+
+	^ EpMonitor current disableDuring: aBlock
 ]

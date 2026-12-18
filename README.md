@@ -21,8 +21,10 @@ Metacello new
 	load.
 ```
 
-## Developer Documentation & Contributing
+## Documentation & Contributing
 
+- **User Guide (online & offline):** [openponk.org/docs/user/](https://openponk.org/docs/user/) (source in [`docs/user-guide/`](docs/user-guide/))
+- **User Guide static HTML generator:** [`scripts/docs/README.md`](scripts/docs/README.md)
 - **Architecture & repository catalog:** [`OpenPonk/.github`](https://github.com/OpenPonk/.github/blob/main/profile/README.md)
 - **Contributing guide:** [`CONTRIBUTING.md`](https://github.com/OpenPonk/.github/blob/main/CONTRIBUTING.md)
 - **Hi-DPI SVG icon pipeline & style guide:** [`scripts/icons/README.md`](scripts/icons/README.md)

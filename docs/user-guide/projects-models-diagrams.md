@@ -15,6 +15,7 @@ Because diagrams share the same underlying model, editing an element's propertie
 - **Project Tree** (top-left): Browse all models and elements in the project. Right-click an item to **Create empty diagram**, **Rename**, or **Remove** (some notations add extra model actions here).
 - **Diagrams** (bottom-left): Double-click any diagram to open its tab. Right-click a diagram to **Open diagram**, **Copy diagram...**, **Rename diagram**, or **Delete diagram**.
 - **Rename the project:** Use **Project → Rename Project...**.
+- **Close the project:** Use **Project → Close Project** to close the current project window without quitting OpenPonk.
 
 ## Delete (Remove from Model) vs. Hide
 

@@ -1,6 +1,6 @@
 # Getting Started
 
-OpenPonk is a modeling platform for creating and working with software engineering diagrams.
+OpenPonk ([openponk.org](https://openponk.org)) is an open-source modeling platform developed at FIT CTU for creating and working with conceptual and software engineering diagrams.
 
 If you are reading this guide inside OpenPonk, you can use the **Quick Setup** bar at the bottom of this page to switch UI themes, adjust light canvas or export defaults (in Dark mode), and open the display scaling tool. For all preferences, see [Settings and Appearance](settings.md).
 

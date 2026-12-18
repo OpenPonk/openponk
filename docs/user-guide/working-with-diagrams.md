@@ -21,7 +21,9 @@ Notes and boundaries belong only to the current diagram and do not alter your un
 
 ## Quick-Create Adornments
 
-In supported notations (such as UML Class Editor, ER Diagram, FSM, and Markov Chains), selecting a node displays small icon buttons (**adornments**) next to its border. Click an adornment to quickly create a related element or connection without moving back to the palette.
+In supported notations (such as UML Class Editor, OntoUML UFO-A, ER Diagram, FSM, and Markov Chains), selecting a node displays small icon buttons (**adornments**) next to its border. Click an adornment to quickly create a related element or connection without moving back to the palette.
+
+![Selected class showing quick-create adornments next to its right border](images/quick-create-adornments.png)
 
 ## Selecting Elements
 

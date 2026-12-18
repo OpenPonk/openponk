@@ -312,9 +312,9 @@ OPUserGuidePresenterTest >> testSearchInputKeepsTransparentTextAreaAcrossThemeRe
 ]
 
 { #category : 'tests' }
-OPUserGuidePresenterTest >> testSelectingContentlessContainerMovesSelectionBackUnderNonInteractiveManagerAndFromOtherTopic [
+OPUserGuidePresenterTest >> testSelectingContentlessContainerMovesSelectionBackFromOtherAndSameTopic [
 
-	| welcomeTopic primaryTopic notationsTopic previousUiManager |
+	| welcomeTopic primaryTopic notationsTopic |
 	window := guide open.
 	self currentWorld doOneCycleNow.
 	welcomeTopic := catalog topicWithId: 'welcome'.
@@ -328,11 +328,8 @@ OPUserGuidePresenterTest >> testSelectingContentlessContainerMovesSelectionBackU
 	self assert: guide currentTopic equals: primaryTopic.
 	self assert: guide tocTree selectedItem equals: primaryTopic.
 
-	previousUiManager := UIManager default.
-	UIManager default: NonInteractiveUIManager new.
-	[
-		guide tocTree selectItem: notationsTopic.
-		self currentWorld doOneCycleNow ] ensure: [ UIManager default: previousUiManager ].
+	guide tocTree selectItem: notationsTopic.
+	self currentWorld doOneCycleNow.
 	self assert: guide currentTopic equals: primaryTopic.
 	self assert: guide tocTree selectedItem equals: primaryTopic
 ]

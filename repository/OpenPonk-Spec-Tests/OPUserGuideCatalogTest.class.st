@@ -236,6 +236,86 @@ OPUserGuideCatalogTest >> testDefaultPluginDocsRootsResolvesExistingRepoDirector
 ]
 
 { #category : 'tests' }
+OPUserGuideCatalogTest >> testDefaultPluginDocsRootsResolvesLocalMetacelloRegistrationsBeforeIceberg [
+
+	| tempRoot localRepoDir localSubdir localDocsDir icebergRepoDir icebergDocsDir emptyRepoDir emptySubdir remoteSpec remoteReg emptySpec emptyReg tonelSpec tonelReg filetreeSpec filetreeReg gitlocalSpec gitlocalReg icebergRepo resolved |
+	tempRoot := FileLocator temp asFileReference / ('openponk-guide-plugin-docs-test-{1}' format: { UUID new asString }).
+	localRepoDir := tempRoot / 'local-plugin'.
+	localSubdir := localRepoDir / 'repository'.
+	localDocsDir := localRepoDir / 'docs' / 'user-guide'.
+	icebergRepoDir := tempRoot / 'iceberg-plugin'.
+	icebergDocsDir := icebergRepoDir / 'docs' / 'user-guide'.
+	emptyRepoDir := tempRoot / 'no-notations'.
+	emptySubdir := emptyRepoDir / 'repository'.
+	[
+		localSubdir ensureCreateDirectory.
+		(localDocsDir / 'notations') ensureCreateDirectory.
+		(icebergDocsDir / 'notations') ensureCreateDirectory.
+		emptySubdir ensureCreateDirectory.
+		(emptyRepoDir / 'docs' / 'user-guide') ensureCreateDirectory.
+
+		remoteSpec := Mock new.
+		remoteSpec stub repositoryDescriptions willReturn: #( 'github://OpenPonk/class-editor' ).
+		remoteReg := Mock new.
+		remoteReg stub projectSpec willReturn: remoteSpec.
+
+		emptySpec := Mock new.
+		emptySpec stub repositoryDescriptions willReturn: { ('tonel://' , emptySubdir fullName) }.
+		emptyReg := Mock new.
+		emptyReg stub projectSpec willReturn: emptySpec.
+
+		tonelSpec := Mock new.
+		tonelSpec stub repositoryDescriptions willReturn: { ('tonel://' , localSubdir fullName) }.
+		tonelReg := Mock new.
+		tonelReg stub projectSpec willReturn: tonelSpec.
+
+		filetreeSpec := Mock new.
+		filetreeSpec stub repositoryDescriptions willReturn: { ('filetree://' , localSubdir fullName) }.
+		filetreeReg := Mock new.
+		filetreeReg stub projectSpec willReturn: filetreeSpec.
+
+		gitlocalSpec := Mock new.
+		gitlocalSpec stub repositoryDescriptions willReturn: { ('gitlocal://' , localRepoDir fullName) }.
+		gitlocalReg := Mock new.
+		gitlocalReg stub projectSpec willReturn: gitlocalSpec.
+
+		icebergRepo := Mock new.
+		(icebergRepo stub includesPackageNamed: Any) will: [ :pkgName | pkgName = OPTestPlugin package name ].
+		icebergRepo stub location willReturn: icebergRepoDir.
+
+		resolved := OPUserGuideCatalog
+			            defaultPluginDocsRootsFor: registry
+			            repositories: { icebergRepo }
+			            projectRegistrations: {
+					            remoteReg.
+					            emptyReg.
+					            tonelReg.
+					            filetreeReg.
+					            gitlocalReg }.
+		self assert: (resolved collect: #canonicalize) equals: {
+				localDocsDir canonicalize.
+				icebergDocsDir canonicalize }.
+
+		resolved := OPUserGuideCatalog
+			            defaultPluginDocsRootsFor: registry
+			            repositories: #(  )
+			            projectRegistrations: { filetreeReg }.
+		self assert: (resolved collect: #canonicalize) equals: { localDocsDir canonicalize }.
+
+		resolved := OPUserGuideCatalog
+			            defaultPluginDocsRootsFor: registry
+			            repositories: #(  )
+			            projectRegistrations: { gitlocalReg }.
+		self assert: (resolved collect: #canonicalize) equals: { localDocsDir canonicalize }.
+
+		resolved := OPUserGuideCatalog
+			            defaultPluginDocsRootsFor: OPPluginRegistry new
+			            repositories: { icebergRepo }
+			            projectRegistrations: { tonelReg }.
+		self assert: resolved equals: #(  ) ] ensure: [ tempRoot ensureDeleteAll ]
+]
+
+{ #category : 'tests' }
 OPUserGuideCatalogTest >> testEdgeCasesEmptyCatalogRelativeLinksAndMissingContent [
 
 	| emptyCatalog filteredOutCatalog noFileCatalog widgetOnlyTopic |

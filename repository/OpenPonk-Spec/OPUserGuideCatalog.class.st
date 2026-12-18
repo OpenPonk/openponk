@@ -16,6 +16,17 @@ Class {
 	#tag : 'Guide'
 }
 
+{ #category : 'private' }
+OPUserGuideCatalog class >> addPluginDocsRoot: aCandidate to: aRootCollection seenPaths: aSeenPathSet [
+
+	| key |
+	(aCandidate isNil or: [ aCandidate isDirectory not ]) ifTrue: [ ^ self ].
+	key := aCandidate canonicalize fullName.
+	(aSeenPathSet includes: key) ifTrue: [ ^ self ].
+	aSeenPathSet add: key.
+	aRootCollection add: aCandidate
+]
+
 { #category : 'instance creation' }
 OPUserGuideCatalog class >> default [
 
@@ -23,7 +34,10 @@ OPUserGuideCatalog class >> default [
 	registry := OPPluginRegistry default.
 	^ self
 		  forDocsRoot: self defaultDocsRoot
-		  pluginDocsRoots: (self defaultPluginDocsRootsFor: registry repositories: IceRepository registry)
+		  pluginDocsRoots: (self
+				   defaultPluginDocsRootsFor: registry
+				   repositories: IceRepository registry
+				   projectRegistrations: MetacelloProjectRegistration registry registrations)
 		  pluginRegistry: registry
 ]
 
@@ -39,36 +53,45 @@ OPUserGuideCatalog class >> defaultDocsRoot [
 { #category : 'accessing' }
 OPUserGuideCatalog class >> defaultPluginDocsRootsFor: aPluginRegistry repositories: aRepositoryCollection [
 
+	^ self
+		  defaultPluginDocsRootsFor: aPluginRegistry
+		  repositories: aRepositoryCollection
+		  projectRegistrations: #(  )
+]
+
+{ #category : 'accessing' }
+OPUserGuideCatalog class >> defaultPluginDocsRootsFor: aPluginRegistry repositories: aRepositoryCollection projectRegistrations: aRegistrationCollection [
+
 	| roots seenPaths |
+	aPluginRegistry plugins ifEmpty: [ ^ #(  ) ].
 	roots := OrderedCollection new.
 	seenPaths := Set new.
+	aRegistrationCollection do: [ :eachRegistration |
+			eachRegistration projectSpec ifNotNil: [ :projectSpec |
+					projectSpec repositoryDescriptions do: [ :eachDescription |
+							self
+								addPluginDocsRoot: (self pluginDocsRootFromLocalRepositoryDescription: eachDescription)
+								to: roots
+								seenPaths: seenPaths ] ] ].
 	aPluginRegistry plugins do: [ :eachPlugin |
 			| packageName |
 			packageName := eachPlugin class package name.
 			aRepositoryCollection
 				detect: [ :eachRepo | eachRepo location isNotNil and: [ eachRepo includesPackageNamed: packageName ] ]
 				ifFound: [ :repo |
-						| candidate key |
-						candidate := repo location / 'docs' / 'user-guide'.
-						key := candidate canonicalize fullName.
-						(candidate exists and: [ (seenPaths includes: key) not ]) ifTrue: [
-								seenPaths add: key.
-								roots add: candidate ] ] ].
+						self
+							addPluginDocsRoot: (repo location / 'docs' / 'user-guide')
+							to: roots
+							seenPaths: seenPaths ] ].
 	^ roots asArray
 ]
 
 { #category : 'private' }
 OPUserGuideCatalog class >> docsRootFromLocalRepositoryDescription: aDescription [
 
-	| localPath directory |
-	localPath := #( 'tonel://' 'filetree://' 'gitlocal://' )
-		             detect: [ :prefix | aDescription beginsWith: prefix ]
-		             ifFound: [ :prefix | aDescription allButFirst: prefix size ]
-		             ifNone: [ ^ nil ].
-	directory := localPath asFileReference.
-	^ {
-		  (directory parent / 'docs' / 'user-guide').
-		  (directory / 'docs' / 'user-guide') } detect: [ :candidate | (candidate / 'toc.json') exists ] ifNone: [ nil ]
+	^ (self localDocsRootCandidatesFromRepositoryDescription: aDescription)
+		  detect: [ :candidate | (candidate / 'toc.json') exists ]
+		  ifNone: [ nil ]
 ]
 
 { #category : 'instance creation' }
@@ -88,10 +111,32 @@ OPUserGuideCatalog class >> forDocsRoot: aFileReference pluginRegistry: aPluginR
 	^ self forDocsRoot: aFileReference pluginDocsRoots: #(  ) pluginRegistry: aPluginRegistry
 ]
 
+{ #category : 'private' }
+OPUserGuideCatalog class >> localDocsRootCandidatesFromRepositoryDescription: aDescription [
+
+	| localPath directory |
+	localPath := #( 'tonel://' 'filetree://' 'gitlocal://' )
+		             detect: [ :prefix | aDescription beginsWith: prefix ]
+		             ifFound: [ :prefix | aDescription allButFirst: prefix size ]
+		             ifNone: [ ^ #(  ) ].
+	directory := localPath asFileReference.
+	^ {
+		  (directory parent / 'docs' / 'user-guide').
+		  (directory / 'docs' / 'user-guide') }
+]
+
 { #category : 'accessing' }
 OPUserGuideCatalog class >> onlineDocsUrl [
 
 	^ 'https://openponk.org/docs/user/'
+]
+
+{ #category : 'private' }
+OPUserGuideCatalog class >> pluginDocsRootFromLocalRepositoryDescription: aDescription [
+
+	^ (self localDocsRootCandidatesFromRepositoryDescription: aDescription)
+		  detect: [ :candidate | (candidate / 'notations') isDirectory ]
+		  ifNone: [ nil ]
 ]
 
 { #category : 'accessing' }

@@ -450,8 +450,80 @@ OPUserGuideCatalogTest >> testLocalUserGuideDocumentsParseRenderAndHaveValidLink
 
 	| catalog |
 	catalog := OPUserGuideCatalog default.
+	self assert: catalog docsRoot isNotNil description: 'Default catalog must resolve local docs root before validating local topics'.
 	self denyEmpty: catalog flatTopics.
 	catalog flatTopics do: [ :eachTopic | self assertValidLocalTopic: eachTopic inCatalog: catalog ]
+]
+
+{ #category : 'tests' }
+OPUserGuideCatalogTest >> testResolveDocsRootFallsBackToLocalMetacelloRegistration [
+
+	| tempRoot fakeImageDir fakeRepoDir repoSubdir docsDir otherSpec otherReg remoteSpec remoteReg tonelSpec tonelReg filetreeSpec filetreeReg gitlocalSpec gitlocalReg resolved |
+	tempRoot := FileLocator temp asFileReference / ('openponk-guide-docs-test-{1}' format: { UUID new asString }).
+	fakeImageDir := tempRoot / 'image'.
+	fakeRepoDir := tempRoot / 'openponk-checkout'.
+	repoSubdir := fakeRepoDir / 'repository'.
+	docsDir := fakeRepoDir / 'docs' / 'user-guide'.
+	[
+		fakeImageDir ensureCreateDirectory.
+		repoSubdir ensureCreateDirectory.
+		docsDir ensureCreateDirectory.
+		docsDir / 'toc.json' writeStreamDo: [ :stream | stream nextPutAll: '{}' ].
+
+		otherSpec := Mock new.
+		otherSpec stub repositoryDescriptions willReturn: { ('tonel://' , repoSubdir fullName) }.
+		otherReg := Mock new.
+		otherReg stub projectName willReturn: 'OtherProject'.
+		otherReg stub projectSpec willReturn: otherSpec.
+
+		remoteSpec := Mock new.
+		remoteSpec stub repositoryDescriptions willReturn: #( 'github://OpenPonk/openponk' ).
+		remoteReg := Mock new.
+		remoteReg stub projectName willReturn: 'OpenPonk'.
+		remoteReg stub projectSpec willReturn: remoteSpec.
+
+		tonelSpec := Mock new.
+		tonelSpec stub repositoryDescriptions willReturn: { ('tonel://' , repoSubdir fullName) }.
+		tonelReg := Mock new.
+		tonelReg stub projectName willReturn: 'OpenPonk'.
+		tonelReg stub projectSpec willReturn: tonelSpec.
+
+		filetreeSpec := Mock new.
+		filetreeSpec stub repositoryDescriptions willReturn: { ('filetree://' , repoSubdir fullName) }.
+		filetreeReg := Mock new.
+		filetreeReg stub projectName willReturn: 'OpenPonk'.
+		filetreeReg stub projectSpec willReturn: filetreeSpec.
+
+		gitlocalSpec := Mock new.
+		gitlocalSpec stub repositoryDescriptions willReturn: { ('gitlocal://' , fakeRepoDir fullName) }.
+		gitlocalReg := Mock new.
+		gitlocalReg stub projectName willReturn: 'OpenPonk'.
+		gitlocalReg stub projectSpec willReturn: gitlocalSpec.
+
+		resolved := OPUserGuideCatalog resolveDocsRootFromImageDirectory: fakeImageDir repositories: #(  ) projectRegistrations: {
+				            otherReg.
+				            remoteReg.
+				            tonelReg }.
+		self assert: resolved canonicalize equals: docsDir canonicalize.
+
+		resolved := OPUserGuideCatalog
+			            resolveDocsRootFromImageDirectory: fakeImageDir
+			            repositories: #(  )
+			            projectRegistrations: { filetreeReg }.
+		self assert: resolved canonicalize equals: docsDir canonicalize.
+
+		resolved := OPUserGuideCatalog
+			            resolveDocsRootFromImageDirectory: fakeImageDir
+			            repositories: #(  )
+			            projectRegistrations: { gitlocalReg }.
+		self assert: resolved canonicalize equals: docsDir canonicalize.
+
+		(docsDir / 'toc.json') ensureDelete.
+		resolved := OPUserGuideCatalog
+			            resolveDocsRootFromImageDirectory: fakeImageDir
+			            repositories: #(  )
+			            projectRegistrations: { tonelReg }.
+		self assert: resolved equals: nil ] ensure: [ tempRoot ensureDeleteAll ]
 ]
 
 { #category : 'tests' }

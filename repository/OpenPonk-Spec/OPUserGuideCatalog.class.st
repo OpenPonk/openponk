@@ -30,7 +30,10 @@ OPUserGuideCatalog class >> default [
 { #category : 'accessing' }
 OPUserGuideCatalog class >> defaultDocsRoot [
 
-	^ self resolveDocsRootFromImageDirectory: FileLocator imageDirectory repositories: IceRepository registry
+	^ self
+		  resolveDocsRootFromImageDirectory: FileLocator imageDirectory
+		  repositories: IceRepository registry
+		  projectRegistrations: MetacelloProjectRegistration registry registrations
 ]
 
 { #category : 'accessing' }
@@ -52,6 +55,20 @@ OPUserGuideCatalog class >> defaultPluginDocsRootsFor: aPluginRegistry repositor
 								seenPaths add: key.
 								roots add: candidate ] ] ].
 	^ roots asArray
+]
+
+{ #category : 'private' }
+OPUserGuideCatalog class >> docsRootFromLocalRepositoryDescription: aDescription [
+
+	| localPath directory |
+	localPath := #( 'tonel://' 'filetree://' 'gitlocal://' )
+		             detect: [ :prefix | aDescription beginsWith: prefix ]
+		             ifFound: [ :prefix | aDescription allButFirst: prefix size ]
+		             ifNone: [ ^ nil ].
+	directory := localPath asFileReference.
+	^ {
+		  (directory parent / 'docs' / 'user-guide').
+		  (directory / 'docs' / 'user-guide') } detect: [ :candidate | (candidate / 'toc.json') exists ] ifNone: [ nil ]
 ]
 
 { #category : 'instance creation' }
@@ -80,16 +97,32 @@ OPUserGuideCatalog class >> onlineDocsUrl [
 { #category : 'accessing' }
 OPUserGuideCatalog class >> resolveDocsRootFromImageDirectory: anImageDirectory repositories: aRepositoryCollection [
 
+	^ self resolveDocsRootFromImageDirectory: anImageDirectory repositories: aRepositoryCollection projectRegistrations: #(  )
+]
+
+{ #category : 'accessing' }
+OPUserGuideCatalog class >> resolveDocsRootFromImageDirectory: anImageDirectory repositories: aRepositoryCollection projectRegistrations: aRegistrationCollection [
+
 	| imageDocs |
 	imageDocs := anImageDirectory / 'docs' / 'user-guide'.
 	(imageDocs / 'toc.json') exists ifTrue: [ ^ imageDocs ].
-	^ aRepositoryCollection
-		  detect: [ :eachRepository | eachRepository name = 'openponk' and: [ eachRepository location isNotNil ] ]
-		  ifFound: [ :repository |
-				  | candidate |
-				  candidate := repository location / 'docs' / 'user-guide'.
-				  (candidate / 'toc.json') exists ifTrue: [ candidate ] ]
-		  ifNone: [ nil ]
+	aRepositoryCollection
+		detect: [ :eachRepository | eachRepository name = 'openponk' and: [ eachRepository location isNotNil ] ]
+		ifFound: [ :repository |
+				| candidate |
+				candidate := repository location / 'docs' / 'user-guide'.
+				(candidate / 'toc.json') exists ifTrue: [ ^ candidate ] ].
+	^ self resolveDocsRootFromProjectRegistrations: aRegistrationCollection
+]
+
+{ #category : 'private' }
+OPUserGuideCatalog class >> resolveDocsRootFromProjectRegistrations: aRegistrationCollection [
+
+	aRegistrationCollection do: [ :eachRegistration |
+			(eachRegistration projectName = 'OpenPonk' and: [ eachRegistration projectSpec isNotNil ]) ifTrue: [
+					eachRegistration projectSpec repositoryDescriptions do: [ :eachDescription |
+						(self docsRootFromLocalRepositoryDescription: eachDescription) ifNotNil: [ :resolved | ^ resolved ] ] ] ].
+	^ nil
 ]
 
 { #category : 'querying' }

@@ -218,6 +218,12 @@ OPUserGuidePresenter >> defaultLayout [
 ]
 
 { #category : 'private' }
+OPUserGuidePresenter >> deferSyncTreeSelectionTo: aTopic [
+
+	self currentWorld defer: [ currentTopic = aTopic ifTrue: [ self syncTreeSelectionTo: aTopic ] ]
+]
+
+{ #category : 'private' }
 OPUserGuidePresenter >> displayTopic: aTopic [
 
 	currentTopic := aTopic.
@@ -361,12 +367,13 @@ OPUserGuidePresenter >> navigateToTopic: aTopic [
 		                 ifTrue: [ aTopic ]
 		                 ifFalse: [ aTopic allTopics detect: #hasContent ifNone: [ ^ self ] ].
 	currentTopic = resolvedTopic ifTrue: [
-			aTopic = resolvedTopic ifFalse: [ UIManager default defer: [ self syncTreeSelectionTo: resolvedTopic ] ].
+			aTopic = resolvedTopic ifFalse: [ self deferSyncTreeSelectionTo: resolvedTopic ].
 			^ self ].
 	historyIndex < history size ifTrue: [ history := history copyFrom: 1 to: historyIndex ].
 	history add: resolvedTopic.
 	historyIndex := history size.
-	self displayTopic: resolvedTopic
+	self displayTopic: resolvedTopic.
+	aTopic = resolvedTopic ifFalse: [ self deferSyncTreeSelectionTo: resolvedTopic ]
 ]
 
 { #category : 'accessing - spec' }

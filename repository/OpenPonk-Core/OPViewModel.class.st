@@ -169,11 +169,13 @@ OPViewModel >> creationPriority [
 
 { #category : 'accessing' }
 OPViewModel >> dependentElements [
-	"Returns model elements that are existentially dependent on own model element. For example associations from/to the model, items contained inside, etc.
+	"Returns model elements that are existentially dependent on own model element, deduplicated while preserving deterministic order. For example associations from/to the model, items contained inside, etc.
 	 Answers childrenModels as default. While childrenModels is often a subset of dependentElements, there might be childrenModels that may exist even without own model element.
 	 Used for example for removal of dependencies before removing own model element."
-	
-	^ self childrenModels
+
+	^ self childrenModels asOrderedCollection
+		  removeDuplicates;
+		  yourself
 ]
 
 { #category : 'accessing' }
@@ -438,8 +440,7 @@ OPViewModel >> registry: aViewModelRegistry [
 { #category : 'removing' }
 OPViewModel >> removeDependentModels [
 
-	self dependentElements asSet do: [ :each |
-		(self registry viewModelFor: each) removeModel ]
+	self dependentElements reverseDo: [ :eachDependent | (self registry viewModelFor: eachDependent) removeModel ]
 ]
 
 { #category : 'removing' }

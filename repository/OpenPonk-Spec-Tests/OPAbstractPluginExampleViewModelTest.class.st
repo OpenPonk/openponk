@@ -110,6 +110,9 @@ OPAbstractPluginExampleViewModelTest >> verifyViewModelHierarchy: aViewModel [
 	self assert: children asIdentitySet size equals: children size.
 
 	dependents := aViewModel dependentElements.
+	self
+		assert: dependents isSequenceable
+		description: aViewModel className , ' dependentElements must return an ordered sequenceable collection'.
 	self deny: (dependents anySatisfy: #isNil) description: aViewModel className , ' dependentElements must not contain nil'.
 	self assert: dependents asIdentitySet size equals: dependents size.
 

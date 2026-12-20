@@ -444,6 +444,56 @@ OPRemoveModelElementCommandTest >> testExecuteRunsAuxiliaryRemovalCommandsInTran
 ]
 
 { #category : 'tests' }
+OPRemoveModelElementCommandTest >> testRemoveDependentModelsDeduplicatesAndRemovesInReverseDeclaredOrder [
+
+	| extraEdges selfLoopEdge expectedOrder removedOrder node1ViewModel containerViewModel |
+	extraEdges := (1 to: 5) collect: [ :eachIndex |
+			              | relation |
+			              relation := OPTestRelationModel new
+				                          name: 'depEdge' , eachIndex asString;
+				                          source: nodeModel1;
+				                          target: nodeModel2;
+				                          yourself.
+			              relation instVarNamed: #uuid put: UUID new.
+			              containerModel add: relation.
+			              relation ].
+	selfLoopEdge := OPTestRelationModel new
+		                name: 'selfLoop';
+		                source: nodeModel1;
+		                target: nodeModel1;
+		                yourself.
+	selfLoopEdge instVarNamed: #uuid put: UUID new.
+	containerModel add: selfLoopEdge.
+	expectedOrder := { edgeModel } , extraEdges , { selfLoopEdge }.
+
+	node1ViewModel := diagramController viewModelRegistry viewModelFor: nodeModel1.
+	self assert: node1ViewModel dependentElements isSequenceable description: 'dependentElements must be sequenceable'.
+	self assert: node1ViewModel dependentElements asArray equals: expectedOrder.
+
+	removedOrder := OrderedCollection new.
+	expectedOrder do: [ :eachEdge |
+			| eachViewModel |
+			eachViewModel := diagramController viewModelRegistry viewModelFor: eachEdge.
+			eachViewModel announcer when: OPModelRemoved do: [ :event | removedOrder add: event model ] for: self ].
+
+	node1ViewModel removeDependentModels.
+
+	self assert: removedOrder asArray equals: expectedOrder reversed.
+
+	containerViewModel := diagramController viewModelRegistry viewModelFor: containerModel.
+	containerViewModel stub childrenModels willReturn: {
+			nodeModel1.
+			nodeModel2.
+			nodeModel1.
+			edgeModel }.
+	self assert: containerViewModel dependentElements isSequenceable description: 'dependentElements must be sequenceable'.
+	self assert: containerViewModel dependentElements asArray equals: {
+			nodeModel1.
+			nodeModel2.
+			edgeModel }
+]
+
+{ #category : 'tests' }
 OPRemoveModelElementCommandTest >> testRemoveElementCascadesToUncachedDependentAndUndoRestoresIt [
 
 	| uncachedRelation viewModelRegistry |
@@ -479,6 +529,41 @@ OPRemoveModelElementCommandTest >> testRemoveElementCascadesToUncachedDependentA
 	self denyCollection: containerModel entities includesAny: {
 			nodeModel1.
 			uncachedRelation }
+]
+
+{ #category : 'tests' }
+OPRemoveModelElementCommandTest >> testRemoveNodePreservesOrderedDependentEdgesOnUndo [
+
+	| extraEdges expectedEdgeOrder restoredEdges projectController |
+	projectController := diagramController projectController.
+	extraEdges := (1 to: 5) collect: [ :eachIndex |
+			              | relation |
+			              relation := OPTestRelationModel new
+				                          name: 'edge' , eachIndex asString;
+				                          source: nodeModel1;
+				                          target: nodeModel2;
+				                          yourself.
+			              relation instVarNamed: #uuid put: UUID new.
+			              containerModel add: relation.
+			              diagramController showInDiagramModel: relation.
+			              relation ].
+	expectedEdgeOrder := { edgeModel } , extraEdges.
+
+	undoManager inTransaction: [
+		undoManager execute: (OPRemoveModelElementCommand model: nodeModel1 projectController: projectController) ].
+
+	self assert: containerModel entities asArray equals: { nodeModel2 }.
+
+	undoManager undo.
+	restoredEdges := containerModel entities select: [ :eachElement | eachElement isKindOf: OPTestRelationModel ].
+	self assert: restoredEdges asArray equals: expectedEdgeOrder.
+
+	undoManager redo.
+	self assert: containerModel entities asArray equals: { nodeModel2 }.
+
+	undoManager undo.
+	restoredEdges := containerModel entities select: [ :eachElement | eachElement isKindOf: OPTestRelationModel ].
+	self assert: restoredEdges asArray equals: expectedEdgeOrder
 ]
 
 { #category : 'tests' }

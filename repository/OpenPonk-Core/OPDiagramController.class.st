@@ -589,8 +589,9 @@ OPDiagramController >> registerHighlighter: aHighlighter [
 { #category : 'destruction' }
 OPDiagramController >> removeAllControllers [
 
-	[ self controllers isNotEmpty ] whileTrue: [
-		self controllers anyOne removeController ]
+	self controllers copy do: [ :eachController | eachController ensureDeselected ].
+	self diagramElement ifExists: [ :activeDiagram | activeDiagram ownedElements do: #removeRender ].
+	[ self controllers isNotEmpty ] whileTrue: [ self controllers anyOne removeController ]
 ]
 
 { #category : 'controllers management' }

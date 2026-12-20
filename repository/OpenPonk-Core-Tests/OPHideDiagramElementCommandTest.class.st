@@ -273,6 +273,42 @@ OPHideDiagramElementCommandTest >> testHideNodeTraversesControllerlessWrapperToO
 ]
 
 { #category : 'tests' }
+OPHideDiagramElementCommandTest >> testHidePreservesDeclaredOrderOfDependentControllers [
+
+	| extraEdges expectedEdgeModels expectedControllers expectedElements node1Controller hideCommand capturedElements |
+	extraEdges := (1 to: 5) collect: [ :eachIndex |
+			              | relation |
+			              relation := OPTestRelationModel new
+				                          name: 'hideEdge' , eachIndex asString;
+				                          source: nodeModel1;
+				                          target: nodeModel2;
+				                          yourself.
+			              relation instVarNamed: #uuid put: UUID new.
+			              containerModel add: relation.
+			              diagramController showInDiagramModel: relation.
+			              relation ].
+	expectedEdgeModels := { edgeModel } , extraEdges.
+	node1Controller := diagramController controllerForModel: nodeModel1.
+	expectedControllers := expectedEdgeModels collect: [ :eachEdge | diagramController controllerForModel: eachEdge ].
+	self assert: node1Controller dependentControllers asArray equals: expectedControllers.
+
+	expectedElements := { node1Controller diagramElement } , (expectedControllers collect: #diagramElement).
+	hideCommand := OPHideDiagramElementCommand model: nodeModel1 diagramController: diagramController.
+	capturedElements := (hideCommand instVarNamed: #descriptors) collect: #diagramElement as: Array.
+	self assert: capturedElements equals: expectedElements.
+
+	undoManager inTransaction: [ undoManager execute: hideCommand ].
+	self assert: diagramController controllers size equals: 1.
+
+	undoManager undo.
+	self assert: diagramController controllers size equals: 8.
+	expectedEdgeModels do: [ :eachEdge |
+			self
+				assert: (diagramController hasControllerForModel: eachEdge)
+				description: 'Undoing hide must restore every dependent edge controller' ]
+]
+
+{ #category : 'tests' }
 OPHideDiagramElementCommandTest >> testOpenDiagramControllerReturnsNilWhenClosedOrDetached [
 
 	| projectController command |

@@ -126,6 +126,9 @@ OPAbstractViewModelTest >> testDependentElementsHaveNoNilOrDuplicates [
 
 	| dependents |
 	dependents := viewModel dependentElements.
+	self
+		assert: dependents isSequenceable
+		description: viewModel className , ' dependentElements must return an ordered sequenceable collection'.
 	self deny: (dependents anySatisfy: #isNil) description: viewModel className , ' dependentElements must not contain nil'.
 	self assert: dependents asIdentitySet size equals: dependents size
 ]

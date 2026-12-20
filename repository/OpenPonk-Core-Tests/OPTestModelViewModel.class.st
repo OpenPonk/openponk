@@ -31,12 +31,11 @@ OPTestModelViewModel >> childrenModels [
 { #category : 'accessing' }
 OPTestModelViewModel >> dependentElements [
 
-	^ super dependentElements
-	  ,
-		  (self modelRootViewModel allChildrenModels select: [ :eachElement |
-				   (eachElement respondsTo: #source) and: [
-					   eachElement source = self model or: [
-						   eachElement target = self model ] ] ])
+	^ super dependentElements asOrderedCollection
+		  addAll: (self modelRootViewModel allChildrenModels select: [ :eachElement |
+					   (eachElement respondsTo: #source) and: [ eachElement source = self model or: [ eachElement target = self model ] ] ]);
+		  removeDuplicates;
+		  yourself
 ]
 
 { #category : 'accessing' }

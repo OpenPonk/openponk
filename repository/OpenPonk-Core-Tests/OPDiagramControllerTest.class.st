@@ -615,6 +615,52 @@ OPDiagramControllerTest >> testReentrancyGuardsAndUpdateAfterDiagramFocusedAndIn
 ]
 
 { #category : 'tests' }
+OPDiagramControllerTest >> testRemoveAllControllersUnrendersDiagramTreeTopDown [
+
+	| parentEntity parentController parentElement childElements siblingElements removedOrder parentIndex |
+	parentEntity := OPTestEntityModel new
+		                name: 'Parent';
+		                yourself.
+	model add: parentEntity.
+	parentController := controller showInDiagramModel: parentEntity.
+	parentElement := parentController diagramElement.
+
+	childElements := (1 to: 5) collect: [ :eachIndex |
+			                 | childEntity childController childElement |
+			                 childEntity := OPTestEntityModel new
+				                                name: 'Child' , eachIndex asString;
+				                                yourself.
+			                 model add: childEntity.
+			                 childController := controller showInDiagramModel: childEntity.
+			                 childElement := childController diagramElement.
+			                 childElement owningElement: parentElement.
+			                 childElement ].
+
+	siblingElements := (1 to: 5) collect: [ :eachIndex |
+			                   | siblingEntity |
+			                   siblingEntity := OPTestEntityModel new
+				                                    name: 'Sibling' , eachIndex asString;
+				                                    yourself.
+			                   model add: siblingEntity.
+			                   (controller showInDiagramModel: siblingEntity) diagramElement ].
+
+	removedOrder := OrderedCollection new.
+	{ parentElement } , childElements , siblingElements do: [ :eachElement |
+			eachElement announcer
+				when: OPDiagramElementRenderRemovedAnnouncement
+				do: [ :announcement | removedOrder add: announcement diagramElement ]
+				for: self ].
+
+	controller removeAllControllers.
+
+	self assertEmpty: controller controllers.
+	self assert: removedOrder size equals: 11.
+	parentIndex := removedOrder indexOf: parentElement.
+	self assert: parentIndex >= 6 description: 'Parent diagram element must unrender after its owned children'.
+	self assert: (removedOrder copyFrom: parentIndex - 5 to: parentIndex - 1) asArray equals: childElements asArray
+]
+
+{ #category : 'tests' }
 OPDiagramControllerTest >> testRemoveControllerDeselectsController [
 
 	| mockEditor mockPalette mockTool targetController |

@@ -94,10 +94,9 @@ OPController >> commandForProperty: aSymbol accessor: anAccessor oldValue: anOld
 { #category : 'accessing' }
 OPController >> dependentControllers [
 
-	^ self viewModel ifNil: [ #(  ) ] ifNotNil: [ :vm |
-			  vm dependentElements asSet
-				  collect: [ :each |
-					  self diagramController controllerForModel: each ifNone: [ nil ] ]
+	^ self viewModel ifNil: [ #(  ) ] ifNotNil: [ :activeViewModel |
+			  activeViewModel dependentElements
+				  collect: [ :eachDependent | self diagramController controllerForModel: eachDependent ifNone: [ nil ] ]
 				  thenSelect: #isNotNil ]
 ]
 
@@ -252,11 +251,12 @@ OPController >> propertyNamed: aSymbol put: aValue [
 
 { #category : 'destruction' }
 OPController >> removeController [
-    self viewModel ifNotNil: [
-        self removeDependentControllers.
-        self unsubscribeFromViewModel ].
-    self removeRender.
-    self removeFromDiagramController
+
+	self removeRender.
+	self viewModel ifNotNil: [
+			self removeDependentControllers.
+			self unsubscribeFromViewModel ].
+	self removeFromDiagramController
 ]
 
 { #category : 'destruction' }

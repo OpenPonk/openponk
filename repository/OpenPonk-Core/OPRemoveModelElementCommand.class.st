@@ -96,8 +96,8 @@ OPRemoveModelElementCommand >> execute [
 	"1. Cascade auxiliary pre-removal commands within transaction."
 	(viewModel auxiliaryRemovalCommandsIn: projectController) do: [ :auxCommand | self undoManager execute: auxCommand ].
 
-	"2. Cascade remove dependent elements within transaction."
-	viewModel dependentElements asSet do: [ :dependentModel |
+	"2. Cascade remove dependent elements in reverse order so LIFO undo restores ordered dependents."
+	viewModel dependentElements reverseDo: [ :dependentModel |
 			(self viewModelRegistry includesModel: dependentModel) ifTrue: [
 					| dependentCommand |
 					dependentCommand := self class model: dependentModel projectController: projectController.

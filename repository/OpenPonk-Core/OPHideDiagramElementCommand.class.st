@@ -31,15 +31,17 @@ OPHideDiagramElementCommand >> captureStateWith: aDiagramController [
 { #category : 'private' }
 OPHideDiagramElementCommand >> collectAffectedControllersFrom: aTargetController in: aDiagramController [
 
-	| affectedControllers queue visitedDiagramElements |
-	affectedControllers := Set with: aTargetController.
+	| affectedControllers seenControllers queue visitedDiagramElements |
+	affectedControllers := OrderedCollection with: aTargetController.
+	seenControllers := IdentitySet with: aTargetController.
 	queue := OrderedCollection with: aTargetController.
 	visitedDiagramElements := IdentitySet new.
 	[ queue isNotEmpty ] whileTrue: [
 			| currentController |
 			currentController := queue removeFirst.
 			currentController dependentControllers do: [ :eachDependentController |
-					(affectedControllers includes: eachDependentController) ifFalse: [
+					(seenControllers includes: eachDependentController) ifFalse: [
+							seenControllers add: eachDependentController.
 							affectedControllers add: eachDependentController.
 							queue add: eachDependentController ] ].
 			currentController diagramElement ifExists: [ :currentDiagramElement |
@@ -48,7 +50,8 @@ OPHideDiagramElementCommand >> collectAffectedControllersFrom: aTargetController
 						in: aDiagramController
 						visited: visitedDiagramElements
 						do: [ :eachDependentController |
-								(affectedControllers includes: eachDependentController) ifFalse: [
+								(seenControllers includes: eachDependentController) ifFalse: [
+										seenControllers add: eachDependentController.
 										affectedControllers add: eachDependentController.
 										queue add: eachDependentController ] ] ] ].
 	^ affectedControllers

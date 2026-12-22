@@ -20,7 +20,7 @@ Class {
 		'roassalShapeToControllerCache',
 		'roassalShapesBeingAdded',
 		'projectController',
-		'highlighters'
+		'appearanceCoordinator'
 	],
 	#category : 'OpenPonk-Core-Controllers',
 	#package : 'OpenPonk-Core',
@@ -78,6 +78,12 @@ OPDiagramController >> allModelElementsWithPossibleDiagramElement [
 OPDiagramController >> announcer [
 
 	^ announcer ifNil: [ announcer := Announcer new ]
+]
+
+{ #category : 'highlighting' }
+OPDiagramController >> appearanceCoordinator [
+
+	^ appearanceCoordinator ifNil: [ appearanceCoordinator := OPDiagramAppearanceCoordinator on: self ]
 ]
 
 { #category : 'userinterface' }
@@ -576,14 +582,7 @@ OPDiagramController >> redo [
 { #category : 'highlighting' }
 OPDiagramController >> refreshHighlightersAfterThemeChange [
 
-	highlighters ifNil: [ ^ self ].
-	highlighters copy do: [ :eachHighlighter | eachHighlighter refreshAfterThemeChange ]
-]
-
-{ #category : 'highlighting' }
-OPDiagramController >> registerHighlighter: aHighlighter [
-
-	(highlighters ifNil: [ highlighters := WeakSet new ]) add: aHighlighter
+	appearanceCoordinator ifNotNil: [ :coordinator | coordinator refreshAfterThemeChange ]
 ]
 
 { #category : 'destruction' }
@@ -619,8 +618,10 @@ OPDiagramController >> removeModelOfRoassalShape: aRoassalShape [
 
 { #category : 'figures' }
 OPDiagramController >> rendered: aController [
+
 	roassalShapesBeingAdded remove: aController ifAbsent: [ ].
-	self addMouseEventsFor: aController roassalShape
+	self addMouseEventsFor: aController roassalShape.
+	appearanceCoordinator ifNotNil: [ :coordinator | coordinator applyToController: aController ]
 ]
 
 { #category : 'figures' }
@@ -877,6 +878,13 @@ OPDiagramController >> willRender: aController [
 	(roassalShapesBeingAdded includes: aController) ifTrue: [ 
 		self notify: 'Same controller is already being added' ].
 	roassalShapesBeingAdded add: aController
+]
+
+{ #category : 'highlighting' }
+OPDiagramController >> withoutHighlightsDo: aBlock [
+
+	appearanceCoordinator ifNil: [ ^ aBlock value ].
+	^ appearanceCoordinator suspendDuring: aBlock
 ]
 
 { #category : 'selection' }

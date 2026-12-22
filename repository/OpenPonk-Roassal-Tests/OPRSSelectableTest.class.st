@@ -238,3 +238,26 @@ OPRSSelectableTest >> testSelectableAndSelectableCanvasInteraction [
 			box1.
 			box2 }
 ]
+
+{ #category : 'tests' }
+OPRSSelectableTest >> testSelectionBorderHighlightPreservesExistingBorderIdentityAndRestoresWidth [
+
+	| selectable originalBorder |
+	originalBorder := RSBorder new
+		                  color: Color black;
+		                  width: 3;
+		                  yourself.
+	box1 border: originalBorder.
+	selectable := OPRSSelectable highlightBorderColorBlue.
+	box1 @ selectable.
+
+	selectable announceHighlight: box1 source: canvas.
+	self assert: box1 border identicalTo: originalBorder.
+	self assert: box1 border color equals: OPRSTheme current selectionColor.
+	self assert: box1 border width equals: 3.
+
+	selectable announceUnHightlight: box1 source: canvas.
+	self assert: box1 border identicalTo: originalBorder.
+	self assert: box1 border color equals: Color black.
+	self assert: box1 border width equals: 3
+]

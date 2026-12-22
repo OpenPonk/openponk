@@ -152,9 +152,11 @@ OPCanvasPresenter >> exportAsSvg [
 
 { #category : 'exporting' }
 OPCanvasPresenter >> exportWithCleanCanvasDo: aBlock [
+
 	^ self diagramController
-		ifNotNil: [ :activeDiagramController | activeDiagramController withoutSelectionDo: aBlock ]
-		ifNil: [ aBlock value ]
+		  ifNotNil: [ :activeDiagramController |
+		  activeDiagramController withoutSelectionDo: [ activeDiagramController withoutHighlightsDo: aBlock ] ]
+		  ifNil: [ aBlock value ]
 ]
 
 { #category : 'private' }

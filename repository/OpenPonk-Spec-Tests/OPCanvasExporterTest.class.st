@@ -103,6 +103,63 @@ OPCanvasExporterTest >> testExportFromDarkCanvasWithLightThemeExportsLightPixels
 ]
 
 { #category : 'tests' }
+OPCanvasExporterTest >> testExportSuspendsActiveHighlightsDuringExportAndRestoresThemInLiveTheme [
+
+	| boundaryController highlighter shape observedSameThemeFill observedSameThemeBorder observedLightExportFill observedLightExportBorder exporter fakeExporter |
+	boundaryController := diagramController showWithoutDependentInDiagramModel: OPBoundary new.
+	boundaryController diagramElement fillColor: Color paleBlue.
+	shape := boundaryController roassalShape.
+	highlighter := OPDiagramHighlighter on: diagramController.
+	observedSameThemeFill := nil.
+	observedSameThemeBorder := nil.
+	observedLightExportFill := nil.
+	observedLightExportBorder := nil.
+
+	OPDiagramTheme use: OPDiagramTheme dark during: [
+			diagramController canvasPresenter refreshTheme.
+			highlighter
+				highlightFillOfController: boundaryController color: Color yellow;
+				highlightStrokeOfController: boundaryController color: [ :theme | theme errorColor ] width: 3.
+			self assert: shape color equals: Color yellow.
+			self assert: shape borderColor equals: OPDiagramTheme dark errorColor.
+			self assert: shape border width equals: 3.
+
+			fakeExporter := Mock new.
+			fakeExporter stub export.
+			exporter := OPCanvasSVGExporter silent
+				            diagramController: diagramController to: memoryFs root / 'same.svg';
+				            exportTheme: OPDiagramTheme dark;
+				            yourself.
+			exporter stub setupExporter will: [
+					observedSameThemeFill := shape color.
+					observedSameThemeBorder := shape borderColor.
+					fakeExporter ].
+			exporter export.
+
+			self assert: observedSameThemeFill equals: (OPDiagramTheme dark adaptFillColor: Color paleBlue).
+			self assert: observedSameThemeBorder equals: OPDiagramTheme dark mutedInkColor.
+			self assert: shape color equals: Color yellow.
+			self assert: shape borderColor equals: OPDiagramTheme dark errorColor.
+			self assert: shape border width equals: 3.
+
+			exporter := OPCanvasSVGExporter silent
+				            diagramController: diagramController to: memoryFs root / 'light.svg';
+				            exportTheme: OPDiagramTheme light;
+				            yourself.
+			exporter stub setupExporter will: [
+					observedLightExportFill := shape color.
+					observedLightExportBorder := shape borderColor.
+					Error signal: 'simulated export failure' ].
+			self should: [ exporter export ] raise: Error.
+
+			self assert: observedLightExportFill equals: Color paleBlue.
+			self assert: observedLightExportBorder equals: OPDiagramTheme light mutedInkColor.
+			self assert: shape color equals: Color yellow.
+			self assert: shape borderColor equals: OPDiagramTheme dark errorColor.
+			self assert: shape border width equals: 3 ]
+]
+
+{ #category : 'tests' }
 OPCanvasExporterTest >> testExporterSetupAndCustomScaleCamSetter [
 
 	| pngFile svgFile pdfFile pngExporter svgExporter pdfExporter roassalPngExporter camSetter |

@@ -23,13 +23,7 @@ OPTColored >> renderedColor [
 { #category : 'initialization' }
 OPTColored >> updateColorFromStyles [
 
-	self roassalShape propertyAt: OPRSSelectable ifPresent: [ :selectable |
-			| key |
-			key := selectable copyKey , 'color'.
-			self roassalShape properties at: key ifPresent: [
-					self roassalShape properties at: key put: (OrderedCollection with: self renderedColor).
-					^ self ] ].
-	self updateRoassalShapeColorFromStyles
+	self withBaseAppearanceUpdateDo: [ self updateRoassalShapeColorFromStyles ]
 ]
 
 { #category : 'rendering' }

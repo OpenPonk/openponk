@@ -1041,6 +1041,12 @@ OPDiagramElement >> updateOwnRenderFromStyles [
 ]
 
 { #category : 'rendering' }
+OPDiagramElement >> updateOwnRenderFromTheme [
+
+	self updateOwnRenderFromStyles
+]
+
+{ #category : 'rendering' }
 OPDiagramElement >> updateRenderFromModel [
 
 	self ownedElements select: #isRendered thenDo: #updateRenderFromModel
@@ -1058,7 +1064,7 @@ OPDiagramElement >> updateRenderFromSelf [
 OPDiagramElement >> updateRenderFromStyles [
 
 	self isRendered ifFalse: [ ^ self ].
-	self updateOwnRenderFromStyles.
+	self withBaseAppearanceUpdateDo: [ self updateOwnRenderFromStyles ].
 	self ownedElements select: #isRendered thenDo: #updateRenderFromStyles
 ]
 
@@ -1066,8 +1072,11 @@ OPDiagramElement >> updateRenderFromStyles [
 OPDiagramElement >> updateRenderFromTheme [
 
 	self isRendered ifFalse: [ ^ self ].
-	self updateOwnRenderFromStyles.
-	roassalShape propertyAt: OPRSAnchorConstraint ifPresent: [ :constraint | constraint updateGuideLineColor ].
+	OPRSTheme use: self diagramTheme during: [
+			self withBaseAppearanceUpdateDo: [
+					self updateOwnRenderFromTheme.
+					roassalShape propertyAt: OPRSAnchorConstraint ifPresent: [ :constraint | constraint updateGuideLineColor ] ] ].
+	roassalShape signalUpdate.
 	self ownedElements select: #isRendered thenDo: #updateRenderFromTheme
 ]
 
@@ -1078,4 +1087,14 @@ OPDiagramElement >> when: anAnnouncementClass send: aSelector to: aReceiver [
 		  when: anAnnouncementClass
 		  send: aSelector
 		  to: aReceiver
+]
+
+{ #category : 'rendering' }
+OPDiagramElement >> withBaseAppearanceUpdateDo: aBlock [
+
+	roassalShape ifNil: [ ^ aBlock value ].
+	^ roassalShape
+		  propertyAt: OPRSAppearanceState
+		  ifPresent: [ :state | OPRSTheme use: self diagramTheme during: [ state withBaseAppearanceUpdateDo: aBlock ] ]
+		  ifAbsent: aBlock
 ]

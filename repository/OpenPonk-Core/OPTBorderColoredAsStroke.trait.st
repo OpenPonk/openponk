@@ -50,13 +50,7 @@ OPTBorderColoredAsStroke >> strokeColor: aColor [
 { #category : 'initialization' }
 OPTBorderColoredAsStroke >> updateBorderColorFromStyles [
 
-	self roassalShape propertyAt: OPRSSelectable ifPresent: [ :selectable |
-			| key |
-			key := selectable copyKey , 'border'.
-			self roassalShape properties at: key ifPresent: [ :previousBorder |
-					previousBorder do: [ :each | each color: self renderedBorderColor ].
-					^ self ] ].
-	self updateRoassalShapeBorderColorFromStyles
+	self withBaseAppearanceUpdateDo: [ self updateRoassalShapeBorderColorFromStyles ]
 ]
 
 { #category : 'rendering' }

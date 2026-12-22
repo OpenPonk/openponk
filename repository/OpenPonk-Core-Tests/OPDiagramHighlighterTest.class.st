@@ -83,6 +83,53 @@ OPDiagramHighlighterTest >> tearDown [
 ]
 
 { #category : 'tests' }
+OPDiagramHighlighterTest >> testDualHighlightersComposeAndRevealRemainingLayerInEitherCloseOrder [
+
+	| firstController firstShape validationHighlighter simulationHighlighter searchHighlighter originalBorderColor |
+	firstController := diagramController showInDiagramModel: firstElement.
+	firstShape := firstController roassalShape.
+	firstShape borderColor: Color black.
+	firstShape borderWidth: 1.
+	originalBorderColor := firstShape borderColor.
+
+	validationHighlighter := OPDiagramHighlighter
+		                         on: diagramController
+		                         layer: #validation
+		                         priority: OPDiagramHighlighter validationSeverityPriority.
+	searchHighlighter := OPDiagramHighlighter on: diagramController priority: OPDiagramHighlighter defaultPriority.
+	simulationHighlighter := OPDiagramHighlighter
+		                         on: diagramController
+		                         layer: #simulation
+		                         priority: OPDiagramHighlighter simulationStatePriority.
+
+	validationHighlighter highlightStrokeOfModel: firstElement color: Color red.
+	self assert: firstShape borderColor equals: Color red.
+
+	searchHighlighter highlightStrokeOfModel: firstElement color: Color orange width: 2.
+	self assert: firstShape borderColor equals: Color orange.
+	self assert: firstShape border width equals: 2.
+
+	simulationHighlighter highlightStrokeOfModel: firstElement color: Color green width: 3.
+	self assert: firstShape borderColor equals: Color green.
+	self assert: firstShape border width equals: 3.
+
+	"Closing validation must not wipe active simulation highlight"
+	validationHighlighter clearAll.
+	self assert: firstShape borderColor equals: Color green.
+	self assert: firstShape border width equals: 3.
+
+	"Closing simulation reveals search highlight underneath"
+	simulationHighlighter clearAll.
+	self assert: firstShape borderColor equals: Color orange.
+	self assert: firstShape border width equals: 2.
+
+	"Closing search restores original base border"
+	searchHighlighter clearAll.
+	self assert: firstShape borderColor equals: originalBorderColor.
+	self assert: firstShape border width equals: 1
+]
+
+{ #category : 'tests' }
 OPDiagramHighlighterTest >> testFillStrokeAndLineHighlightsPreserveCustomColorsAndRestoreOnClearAll [
 
 	| firstController secondController relationController firstShape secondShape relationShape customFill |
@@ -127,16 +174,16 @@ OPDiagramHighlighterTest >> testFlashFillCancelsPreviousTimerIgnoresStaleRestore
 	originalColor := firstShape color.
 
 	highlighter flashFillOfModel: firstElement color: Color lightOrange lighter duration: 5 seconds.
-	firstProcess := (highlighter instVarNamed: #flashProcesses) at: firstController.
+	firstProcess := (highlighter instVarNamed: #flashProcesses) at: firstElement.
 	self assert: firstShape color equals: Color lightOrange lighter.
 	self deny: firstProcess isTerminated description: 'Flash timer process must be active'.
 
 	highlighter flashFillOfModel: firstElement color: Color lightOrange lighter duration: 5 seconds.
-	secondProcess := (highlighter instVarNamed: #flashProcesses) at: firstController.
+	secondProcess := (highlighter instVarNamed: #flashProcesses) at: firstElement.
 	self assert: firstProcess isTerminated description: 'Re-flashing the same element must terminate prior timer'.
 	self deny: secondProcess identicalTo: firstProcess.
 
-	highlighter finishFlashRestoreFor: firstController process: firstProcess.
+	highlighter finishFlashRestoreFor: firstElement process: firstProcess.
 	self assert: firstShape color equals: Color lightOrange lighter.
 
 	highlighter clearAll.
@@ -152,11 +199,15 @@ OPDiagramHighlighterTest >> testGuardPathsForNilUnrenderedUnknownAndBorderlessSh
 	detachedHighlighter := OPDiagramHighlighter new.
 	detachedHighlighter
 		highlightFillOfModel: firstElement color: Color green;
+		flashFillOfModel: firstElement color: Color yellow duration: 1 second;
+		replaceHighlightsDuring: [ detachedHighlighter highlightFillOfModel: firstElement color: Color red ];
 		restoreModel: firstElement;
 		restoreFillOfModel: firstElement;
-		restoreStrokeOfModel: firstElement.
-	self assertEmpty: (detachedHighlighter instVarNamed: #originalFillColors).
-	self assertEmpty: (detachedHighlighter instVarNamed: #originalBorderStates).
+		restoreStrokeOfModel: firstElement;
+		refreshAfterThemeChange;
+		clearAll.
+	self assert: detachedHighlighter coordinator identicalTo: nil.
+	self assert: detachedHighlighter diagramTheme class identicalTo: OPDiagramTheme current class.
 
 	highlighter
 		restoreModel: secondElement;
@@ -167,9 +218,11 @@ OPDiagramHighlighterTest >> testGuardPathsForNilUnrenderedUnknownAndBorderlessSh
 		flashFillOfController: nil color: Color yellow duration: 1 second;
 		restoreController: nil;
 		restoreFillOfController: nil;
-		restoreStrokeOfController: nil.
-	self assertEmpty: (highlighter instVarNamed: #originalFillColors).
-	self assertEmpty: (highlighter instVarNamed: #originalBorderStates).
+		restoreStrokeOfController: nil;
+		finishFlashRestoreFor: nil process: Processor activeProcess.
+	self
+		deny: (diagramController appearanceCoordinator hasEntriesForLayerKey: highlighter layerKey)
+		description: 'Invalid nil targets must not record highlight entries'.
 
 	unattachedController := OPTestEntityController new
 		                        diagramController: diagramController;
@@ -181,17 +234,19 @@ OPDiagramHighlighterTest >> testGuardPathsForNilUnrenderedUnknownAndBorderlessSh
 		flashFillOfController: unattachedController color: Color yellow duration: 1 second.
 	diagramController controllers add: unattachedController.
 	[
-		highlighter highlightFillOfModel: secondElement color: Color green.
-		self assertEmpty: (highlighter instVarNamed: #originalFillColors).
-		self assertEmpty: (highlighter instVarNamed: #originalBorderStates) ] ensure: [
+		highlighter highlightFillOfController: unattachedController color: Color green.
+		self
+			deny: (diagramController appearanceCoordinator hasEntriesForLayerKey: highlighter layerKey)
+			description: 'Unrendered controller must not record highlight entries' ] ensure: [
 		diagramController controllers remove: unattachedController ifAbsent: [ ] ].
 
 	firstController := diagramController showInDiagramModel: firstElement.
 	highlighter highlightFillOfController: firstController color: Color yellow.
 	firstController removeRender.
 	highlighter restoreController: firstController.
-	self assertEmpty: (highlighter instVarNamed: #originalFillColors).
-	self assertEmpty: (highlighter instVarNamed: #originalBorderStates).
+	self
+		deny: (diagramController appearanceCoordinator hasEntriesForLayerKey: highlighter layerKey)
+		description: 'Restoring an unrendered controller must clear its highlight entry'.
 
 	firstController := diagramController showInDiagramModel: firstElement.
 	highlighter highlightStrokeOfController: firstController color: Color red width: 2.
@@ -200,7 +255,9 @@ OPDiagramHighlighterTest >> testGuardPathsForNilUnrenderedUnknownAndBorderlessSh
 		restoreFillOfController: firstController;
 		restoreStrokeOfController: firstController.
 	highlighter restoreStrokeOfController: firstController.
-	self assertEmpty: (highlighter instVarNamed: #originalBorderStates).
+	self
+		deny: (diagramController appearanceCoordinator hasEntriesForLayerKey: highlighter layerKey)
+		description: 'Restoring stroke on an unrendered controller must clear its highlight entry'.
 
 	secondController := diagramController showInDiagramModel: secondElement.
 	secondController roassalShape noBorder.
@@ -210,6 +267,48 @@ OPDiagramHighlighterTest >> testGuardPathsForNilUnrenderedUnknownAndBorderlessSh
 	self
 		deny: secondController roassalShape hasBorder
 		description: 'Restoring externally cleared borderless shape must leave it borderless'
+]
+
+{ #category : 'tests' }
+OPDiagramHighlighterTest >> testHighlightAndCanvasSelectionInterleaveCleanlyInBothOrders [
+
+	| borderNode borderController shape selectable baseBorderColor |
+	borderNode := OPTestBorderColoredShape in: diagramController diagramElement.
+	borderNode modelElement: firstElement.
+	borderNode renderIn: diagramController canvas.
+	borderController := OPTestEntityController new
+		                    diagramController: diagramController;
+		                    model: firstElement;
+		                    diagramElement: borderNode;
+		                    yourself.
+	diagramController addController: borderController.
+	shape := borderNode roassalShape.
+	selectable := shape propertyAt: OPRSSelectable.
+	baseBorderColor := borderNode renderedBorderColor.
+
+	"Order 1: Highlight -> Select -> Restore highlight -> Deselect"
+	highlighter highlightStrokeOfModel: firstElement color: Color green width: 2.
+	selectable announceHighlight: shape source: diagramController canvas.
+	self assert: shape borderColor equals: OPRSTheme current selectionColor.
+
+	highlighter restoreModel: firstElement.
+	self assert: shape borderColor equals: OPRSTheme current selectionColor.
+
+	selectable announceUnHightlight: shape source: diagramController canvas.
+	self assert: shape borderColor equals: baseBorderColor.
+
+	"Order 2: Select -> Highlight -> Deselect -> Restore highlight"
+	selectable announceHighlight: shape source: diagramController canvas.
+	highlighter highlightStrokeOfModel: firstElement color: Color green width: 2.
+	self assert: shape borderColor equals: OPRSTheme current selectionColor.
+
+	selectable announceUnHightlight: shape source: diagramController canvas.
+	self assert: shape borderColor equals: Color green.
+	self assert: shape border width equals: 2.
+
+	highlighter restoreModel: firstElement.
+	self assert: shape borderColor equals: baseBorderColor.
+	self assert: shape border width equals: 1
 ]
 
 { #category : 'tests' }
@@ -267,8 +366,9 @@ OPDiagramHighlighterTest >> testHighlightingRootModelWithCanvasRoassalShapeIsIgn
 		restoreModel: rootModel.
 
 	self assert: firstShape borderColor equals: Color red.
-	self assert: (highlighter instVarNamed: #originalBorderStates) keys asArray equals: { firstController }.
-	self assertEmpty: (highlighter instVarNamed: #originalFillColors)
+	self
+		assertCollection: (diagramController appearanceCoordinator targetsForLayerKey: highlighter layerKey)
+		equals: { firstElement }
 ]
 
 { #category : 'tests' }
@@ -279,45 +379,129 @@ OPDiagramHighlighterTest >> testIgnoresHiddenAndUnrenderedElements [
 		highlightFillOfModel: firstElement color: Color green;
 		highlightStrokeOfModel: firstElement color: Color red;
 		flashFillOfModel: firstElement color: Color yellow duration: 1 second.
-	self assertEmpty: (highlighter instVarNamed: #originalFillColors).
-	self assertEmpty: (highlighter instVarNamed: #originalBorderStates).
+	self assertEmpty: (highlighter instVarNamed: #flashProcesses).
+
+	"When a highlighted model is later rendered, its active highlights apply automatically"
+	firstController := diagramController showInDiagramModel: firstElement.
+	self assert: firstController roassalShape color equals: Color green.
+	self assert: firstController roassalShape borderColor equals: Color red.
+
+	firstController removeRender.
+	highlighter highlightFillOfModel: firstElement color: Color blue.
+	self assert: firstController roassalShape identicalTo: nil.
+	highlighter clearAll.
+	self
+		deny: (diagramController appearanceCoordinator hasEntriesForLayerKey: highlighter layerKey)
+		description: 'clearAll must remove pending entries for unrendered models'
+]
+
+{ #category : 'tests' }
+OPDiagramHighlighterTest >> testPriorityBandsAndMultiLayerRerenderAndSuspendedMutations [
+
+	| validationHighlighter simulationHighlighter firstController secondController secondShape unrenderedBoundary |
+	self
+		assert: OPDiagramHighlighter validationSeverityPriority < OPDiagramHighlighter validationSelectionPriority
+		description: 'Validation selection must outrank severity'.
+	self
+		assert: OPDiagramHighlighter validationSelectionPriority < OPDiagramHighlighter defaultPriority
+		description: 'Default/search priority must outrank validation selection'.
+	self
+		assert: OPDiagramHighlighter defaultPriority < OPDiagramHighlighter simulationStatePriority
+		description: 'Simulation state must outrank default/search priority'.
+	self
+		assert: OPDiagramHighlighter simulationStatePriority < OPDiagramHighlighter simulationAnimationPriority
+		description: 'Simulation animation must outrank simulation state'.
+	self
+		assert: OPDiagramHighlighter simulationAnimationPriority < OPRSAppearanceState selectionPriority
+		description: 'Canvas selection must outrank simulation animation'.
+	self assert: diagramController appearanceCoordinator diagramController identicalTo: diagramController.
+
+	"Unrendered OPDiagramElement safely executes style and base update helpers"
+	unrenderedBoundary := OPBoundary new.
+	unrenderedBoundary updateRenderFromStyles.
+	self assert: (unrenderedBoundary withBaseAppearanceUpdateDo: [ #ok ]) equals: #ok.
+
+	"Multiple active layers re-apply in deterministic priority order when re-rendered"
+	validationHighlighter := OPDiagramHighlighter
+		                         on: diagramController
+		                         layer: #validationSeverity
+		                         priority: OPDiagramHighlighter validationSeverityPriority.
+	simulationHighlighter := OPDiagramHighlighter
+		                         on: diagramController
+		                         layer: #simulationState
+		                         priority: OPDiagramHighlighter simulationStatePriority.
 
 	firstController := diagramController showInDiagramModel: firstElement.
-	firstController removeRender.
-	highlighter highlightFillOfModel: firstElement color: Color green.
-	self assert: firstController roassalShape identicalTo: nil.
-	self assertEmpty: (highlighter instVarNamed: #originalFillColors)
+	validationHighlighter highlightStrokeOfModel: firstElement color: Color red.
+	simulationHighlighter highlightStrokeOfModel: firstElement color: Color green width: 3.
+	firstController removeController.
+
+	firstController := diagramController showInDiagramModel: firstElement.
+	self assert: firstController roassalShape borderColor equals: Color green.
+	self assert: firstController roassalShape border width equals: 3.
+
+	"Mutations and new renders during withoutHighlightsDo: stay hidden until resume"
+	secondShape := nil.
+	diagramController withoutHighlightsDo: [
+			self deny: firstController roassalShape hasBorder description: 'Suspended coordinator must hide highlight borders'.
+			validationHighlighter highlightFillOfModel: secondElement color: Color yellow.
+			validationHighlighter highlightStrokeOfModel: secondElement color: Color orange width: 2.
+			secondController := diagramController showInDiagramModel: secondElement.
+			secondShape := secondController roassalShape.
+			self deny: secondShape hasBorder description: 'Newly rendered elements must stay clean while suspended'.
+			diagramController refreshHighlightersAfterThemeChange.
+			validationHighlighter restoreFillOfModel: secondElement.
+			simulationHighlighter restoreStrokeOfModel: firstElement.
+			simulationHighlighter restoreModel: secondElement ].
+
+	"After resume, updated layers appear cleanly"
+	self assert: firstController roassalShape borderColor equals: Color red.
+	self assert: secondShape borderColor equals: Color orange.
+	self assert: secondShape border width equals: 2.
+
+	validationHighlighter clearAll.
+	simulationHighlighter clearAll
 ]
 
 { #category : 'tests' }
 OPDiagramHighlighterTest >> testRefreshAfterThemeChangeCleansUnrenderedAndHandlesEmptyHighlighter [
 
-	| firstController secondController |
+	| unregisteredBoundary unregisteredController |
 	OPTestDiagramController new refreshHighlightersAfterThemeChange.
 	highlighter refreshAfterThemeChange.
-	self assertEmpty: (highlighter instVarNamed: #originalFillColors).
-	self assertEmpty: (highlighter instVarNamed: #originalBorderStates).
+	self
+		deny: (diagramController appearanceCoordinator hasEntriesForLayerKey: highlighter layerKey)
+		description: 'Empty highlighter should stay empty after theme refresh'.
 
-	firstController := diagramController showInDiagramModel: firstElement.
-	secondController := diagramController showInDiagramModel: secondElement.
+	unregisteredBoundary := OPBoundary in: diagramController diagramElement.
+	unregisteredBoundary renderIn: diagramController canvas.
+	unregisteredController := OPBoundaryController new
+		                          diagramController: diagramController;
+		                          model: unregisteredBoundary;
+		                          diagramElement: unregisteredBoundary;
+		                          yourself.
 	highlighter
-		highlightFillOfController: firstController color: Color yellow;
-		highlightStrokeOfController: secondController color: Color red width: 2.
-	firstController removeRender.
-	secondController removeRender.
+		highlightFillOfController: unregisteredController color: Color yellow;
+		highlightStrokeOfController: unregisteredController color: Color red width: 2.
+	unregisteredController removeRender.
 	highlighter refreshAfterThemeChange.
-	self assertEmpty: (highlighter instVarNamed: #originalFillColors).
-	self assertEmpty: (highlighter instVarNamed: #originalBorderStates).
-	self assertEmpty: (highlighter instVarNamed: #activeFillColors).
-	self assertEmpty: (highlighter instVarNamed: #activeStrokeHighlights)
+	self
+		deny: (diagramController appearanceCoordinator hasEntriesForLayerKey: highlighter layerKey)
+		description: 'Theme refresh must prune unrendered unregistered fallback controllers'
 ]
 
 { #category : 'tests' }
 OPDiagramHighlighterTest >> testRefreshAfterThemeChangeRestoresNewThemeColorsWidthBorderlessAndFlash [
 
-	| lightTheme darkTheme boundary boundaryController boundaryShape borderlessController borderlessShape sourceNode targetNode edge edgeController edgeShape flashProcess |
+	| lightTheme darkTheme boundary boundaryController boundaryShape borderlessController borderlessShape sourceNode targetNode edge edgeModel edgeController edgeShape flashProcess |
 	lightTheme := OPDiagramTheme light.
 	darkTheme := OPDiagramTheme dark.
+	boundary := nil.
+	boundaryController := nil.
+	boundaryShape := nil.
+	borderlessShape := nil.
+	edgeShape := nil.
+	flashProcess := nil.
 
 	OPDiagramTheme use: lightTheme during: [
 			boundary := OPBoundary in: diagramController diagramElement.
@@ -341,7 +525,9 @@ OPDiagramHighlighterTest >> testRefreshAfterThemeChangeRestoresNewThemeColorsWid
 			targetNode := (OPTestBoundNode in: diagramController diagramElement)
 				              renderIn: diagramController canvas;
 				              yourself.
+			edgeModel := OPTestRelationModel new.
 			edge := (OPTestColoredStrokeEdge in: diagramController diagramElement)
+				        modelElement: edgeModel;
 				        source: sourceNode;
 				        target: targetNode;
 				        renderIn: diagramController canvas;
@@ -350,7 +536,7 @@ OPDiagramHighlighterTest >> testRefreshAfterThemeChangeRestoresNewThemeColorsWid
 			edgeShape width: 1.
 			edgeController := OPTestRelationController new
 				                  diagramController: diagramController;
-				                  model: relationElement;
+				                  model: edgeModel;
 				                  diagramElement: edge;
 				                  yourself.
 
@@ -389,16 +575,35 @@ OPDiagramHighlighterTest >> testRefreshAfterThemeChangeRestoresNewThemeColorsWid
 	OPDiagramTheme use: lightTheme during: [
 			diagramController diagramElement updateRenderFromTheme.
 			highlighter flashFillOfController: boundaryController color: Color yellow duration: 5 seconds.
-			flashProcess := (highlighter instVarNamed: #flashProcesses) at: boundaryController ].
+			flashProcess := (highlighter instVarNamed: #flashProcesses) at: boundary ].
 
 	OPDiagramTheme use: darkTheme during: [
 			diagramController diagramElement updateRenderFromTheme.
 			highlighter refreshAfterThemeChange.
 			self deny: flashProcess isTerminated description: 'Theme refresh must not terminate active flash timer'.
 			self assert: boundaryShape color equals: Color yellow.
-			highlighter finishFlashRestoreFor: boundaryController process: flashProcess.
+			highlighter finishFlashRestoreFor: boundary process: flashProcess.
 			self assert: boundaryShape color equals: darkTheme surfaceColor.
 			self assertEmpty: (highlighter instVarNamed: #flashProcesses) ]
+]
+
+{ #category : 'tests' }
+OPDiagramHighlighterTest >> testRemovedElementReappliesHighlightWhenRerendered [
+
+	| firstController reShownController |
+	firstController := diagramController showInDiagramModel: firstElement.
+	highlighter highlightStrokeOfModel: firstElement color: Color red width: 2.
+	self assert: firstController roassalShape borderColor equals: Color red.
+
+	firstController removeController.
+	reShownController := diagramController showInDiagramModel: firstElement.
+	self assert: reShownController roassalShape borderColor equals: Color red.
+	self assert: reShownController roassalShape border width equals: 2.
+
+	highlighter clearAll.
+	self
+		deny: reShownController roassalShape hasBorder
+		description: 'Clearing highlight on re-shown borderless test node must restore noBorder'
 ]
 
 { #category : 'tests' }
@@ -455,8 +660,9 @@ OPDiagramHighlighterTest >> testRestoreFillAndStrokeIndependentlyPreservesOtherH
 	highlighter
 		restoreFillOfModel: firstElement;
 		restoreStrokeOfModel: firstElement.
-	self assertEmpty: (highlighter instVarNamed: #originalFillColors).
-	self assertEmpty: (highlighter instVarNamed: #originalBorderStates)
+	self
+		deny: (diagramController appearanceCoordinator hasEntriesForLayerKey: highlighter layerKey)
+		description: 'Restoring both fill and stroke must clear all layer entries'
 ]
 
 { #category : 'tests' }
@@ -478,8 +684,8 @@ OPDiagramHighlighterTest >> testRestoreModelValidFlashCompletionAndUnchangedShap
 	self assert: firstShape color equals: originalColor.
 
 	highlighter flashFillOfModel: firstElement color: Color yellow duration: 5 seconds.
-	flashProcess := (highlighter instVarNamed: #flashProcesses) at: firstController.
-	highlighter finishFlashRestoreFor: firstController process: flashProcess.
+	flashProcess := (highlighter instVarNamed: #flashProcesses) at: firstElement.
+	highlighter finishFlashRestoreFor: firstElement process: flashProcess.
 	self assert: firstShape color equals: originalColor.
 	self assertEmpty: (highlighter instVarNamed: #flashProcesses).
 
@@ -490,7 +696,9 @@ OPDiagramHighlighterTest >> testRestoreModelValidFlashCompletionAndUnchangedShap
 	highlighter highlightStrokeOfModel: firstElement color: Color red.
 	firstController removeRender.
 	highlighter restoreController: firstController.
-	self assertEmpty: (highlighter instVarNamed: #originalBorderStates)
+	self
+		deny: (diagramController appearanceCoordinator hasEntriesForLayerKey: highlighter layerKey)
+		description: 'Restoring removed controller must clear layer entry'
 ]
 
 { #category : 'tests' }
@@ -509,7 +717,9 @@ OPDiagramHighlighterTest >> testScheduleFlashRestoreCompletesViaUiDispatcher [
 	signaled := (completed waitTimeoutSeconds: 2) not.
 	self assert: signaled description: 'Flash timer should invoke uiDispatcher and complete restore'.
 	self assert: firstShape color equals: originalColor.
-	self assertEmpty: (highlighter instVarNamed: #originalFillColors).
+	self
+		deny: (diagramController appearanceCoordinator hasEntriesForLayerKey: highlighter layerKey)
+		description: 'Completed flash must remove its layer entry'.
 	self assertEmpty: (highlighter instVarNamed: #flashProcesses)
 ]
 
@@ -522,7 +732,7 @@ OPDiagramHighlighterTest >> testSteadyHighlightAndRestoreFillCancelActiveFlashTi
 	originalColor := firstShape color.
 
 	highlighter flashFillOfController: firstController color: Color yellow duration: 5 seconds.
-	firstFlashProcess := (highlighter instVarNamed: #flashProcesses) at: firstController.
+	firstFlashProcess := (highlighter instVarNamed: #flashProcesses) at: firstElement.
 	self deny: firstFlashProcess isTerminated description: 'Flash timer process must be active'.
 
 	highlighter highlightFillOfController: firstController color: Color green.
@@ -531,7 +741,7 @@ OPDiagramHighlighterTest >> testSteadyHighlightAndRestoreFillCancelActiveFlashTi
 	self assertEmpty: (highlighter instVarNamed: #flashProcesses).
 
 	highlighter flashFillOfController: firstController color: Color orange duration: 5 seconds.
-	secondFlashProcess := (highlighter instVarNamed: #flashProcesses) at: firstController.
+	secondFlashProcess := (highlighter instVarNamed: #flashProcesses) at: firstElement.
 	self deny: secondFlashProcess isTerminated description: 'Second flash timer process must be active'.
 
 	highlighter restoreFillOfController: firstController.
@@ -539,6 +749,120 @@ OPDiagramHighlighterTest >> testSteadyHighlightAndRestoreFillCancelActiveFlashTi
 	self assert: firstShape color equals: originalColor.
 	self assertEmpty: (highlighter instVarNamed: #flashProcesses).
 
-	highlighter finishFlashRestoreFor: firstController process: secondFlashProcess.
+	highlighter finishFlashRestoreFor: firstElement process: secondFlashProcess.
 	self assert: firstShape color equals: originalColor
+]
+
+{ #category : 'tests' }
+OPDiagramHighlighterTest >> testStyleEditAndUndoWhileHighlightedPreserveOverlayAndRestoreUpdatedBase [
+
+	| boundary boundaryController shape command defaultStroke |
+	boundary := OPBoundary in: diagramController diagramElement.
+	boundary renderIn: diagramController canvas.
+	boundaryController := OPBoundaryController new
+		                      diagramController: diagramController;
+		                      model: boundary;
+		                      diagramElement: boundary;
+		                      yourself.
+	diagramController addController: boundaryController.
+	shape := boundary roassalShape.
+	defaultStroke := boundary renderedBorderColor.
+
+	highlighter highlightStrokeOfModel: boundary color: Color red width: 2.
+	self assert: shape borderColor equals: Color red.
+
+	command := OPChangeDiagramElementStylePropertyCommand element: boundary property: #strokeColor value: Color purple.
+	command execute.
+	self assert: shape borderColor equals: Color red.
+
+	highlighter clearAll.
+	self assert: shape borderColor equals: (boundary diagramTheme adaptStrokeColor: Color purple).
+
+	highlighter highlightStrokeOfModel: boundary color: Color red width: 2.
+	command undo.
+	self assert: shape borderColor equals: Color red.
+
+	highlighter clearAll.
+	self assert: shape borderColor equals: defaultStroke
+]
+
+{ #category : 'tests' }
+OPDiagramHighlighterTest >> testThemeSwitchWhileBothSelectedAndHighlightedAndDynamicThemeColorBlock [
+
+	| lightTheme darkTheme borderNode borderController shape selectable |
+	lightTheme := OPDiagramTheme light.
+	darkTheme := OPDiagramTheme dark.
+	borderNode := OPTestBorderColoredShape in: diagramController diagramElement.
+	borderNode modelElement: firstElement.
+	borderController := OPTestEntityController new
+		                    diagramController: diagramController;
+		                    model: firstElement;
+		                    diagramElement: borderNode;
+		                    yourself.
+	diagramController addController: borderController.
+	selectable := nil.
+	shape := nil.
+
+	OPDiagramTheme use: lightTheme during: [
+			borderNode renderIn: diagramController canvas.
+			shape := borderNode roassalShape.
+			selectable := shape propertyAt: OPRSSelectable.
+			highlighter highlightStrokeOfModel: firstElement color: [ :theme | theme successColor ] width: 2.
+			self assert: shape borderColor equals: lightTheme successColor.
+			selectable announceHighlight: shape source: diagramController canvas.
+			self assert: shape borderColor equals: lightTheme selectionColor ].
+
+	OPDiagramTheme use: darkTheme during: [
+			diagramController diagramElement updateRenderFromTheme.
+			diagramController refreshHighlightersAfterThemeChange.
+			self assert: shape borderColor equals: darkTheme selectionColor.
+
+			selectable announceUnHightlight: shape source: diagramController canvas.
+			self assert: shape borderColor equals: darkTheme successColor.
+			self assert: shape border width equals: 2.
+
+			highlighter clearAll.
+			self assert: shape borderColor equals: darkTheme inkColor.
+			self assert: shape border width equals: 1 ]
+]
+
+{ #category : 'tests' }
+OPDiagramHighlighterTest >> testWithoutHighlightsDoSuspendsAndRestoresAcrossThemeOverride [
+
+	| lightTheme darkTheme boundary boundaryController shape |
+	lightTheme := OPDiagramTheme light.
+	darkTheme := OPDiagramTheme dark.
+	boundary := OPBoundary in: diagramController diagramElement.
+	boundary fillColor: Color white.
+	boundaryController := OPBoundaryController new
+		                      diagramController: diagramController;
+		                      model: boundary;
+		                      diagramElement: boundary;
+		                      yourself.
+	diagramController addController: boundaryController.
+
+	OPDiagramTheme use: darkTheme during: [
+			boundary renderIn: diagramController canvas.
+			shape := boundary roassalShape.
+			highlighter
+				highlightFillOfModel: boundary color: Color yellow;
+				highlightStrokeOfModel: boundary color: [ :theme | theme errorColor ] width: 3.
+			self assert: shape color equals: Color yellow.
+			self assert: shape borderColor equals: darkTheme errorColor.
+
+			diagramController withoutHighlightsDo: [
+					self assert: shape color equals: darkTheme surfaceColor.
+					self assert: shape borderColor equals: darkTheme mutedInkColor.
+					self assert: shape border width equals: 1.
+					diagramController withoutHighlightsDo: [
+							diagramController diagramElement useDiagramTheme: lightTheme during: [
+									diagramController diagramElement updateRenderFromTheme.
+									self assert: shape color equals: lightTheme surfaceColor.
+									self assert: shape borderColor equals: lightTheme mutedInkColor ] ].
+					diagramController diagramElement updateRenderFromTheme.
+					self assert: shape color equals: darkTheme surfaceColor ].
+
+			self assert: shape color equals: Color yellow.
+			self assert: shape borderColor equals: darkTheme errorColor.
+			self assert: shape border width equals: 3 ]
 ]

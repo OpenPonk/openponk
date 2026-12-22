@@ -210,6 +210,46 @@ OPCanvasPresenterTest >> testExportAsPdfPngAndSvgCleansUpGrowlMorphs [
 ]
 
 { #category : 'tests' }
+OPCanvasPresenterTest >> testExportWithCleanCanvasSuspendsAndRestoresActiveHighlights [
+
+	| canvasPresenter project container diagram projectController diagramController boundaryController shape highlighter observedFill observedBorder |
+	canvasPresenter := OPCanvasPresenter new.
+	project := OPProject new.
+	container := OPTestContainerModel new.
+	project addModel: container.
+	diagram := OPOpenPonkDiagram forModelElement: container.
+	project addDiagram: diagram.
+	projectController := OPProjectController forProject: project.
+	diagramController := OPTestDiagramController new.
+	projectController addDiagramController: diagramController.
+	diagramController
+		model: container;
+		diagramElement: diagram.
+	canvasPresenter attachController: diagramController.
+	observedFill := nil.
+	observedBorder := nil.
+
+	OPDiagramTheme use: OPDiagramTheme light during: [
+			boundaryController := diagramController showWithoutDependentInDiagramModel: OPBoundary new.
+			boundaryController diagramElement fillColor: Color paleBlue.
+			shape := boundaryController roassalShape.
+			highlighter := OPDiagramHighlighter on: diagramController.
+			highlighter
+				highlightFillOfController: boundaryController color: Color yellow;
+				highlightStrokeOfController: boundaryController color: Color red width: 3.
+
+			canvasPresenter exportWithCleanCanvasDo: [
+					observedFill := shape color.
+					observedBorder := shape borderColor ].
+
+			self assert: observedFill equals: Color paleBlue.
+			self assert: observedBorder equals: OPDiagramTheme light mutedInkColor.
+			self assert: shape color equals: Color yellow.
+			self assert: shape borderColor equals: Color red.
+			self assert: shape border width equals: 3 ]
+]
+
+{ #category : 'tests' }
 OPCanvasPresenterTest >> testExportWithCleanCanvasUnhighlightsAndRestoresSelectionAndHandles [
 
 	| canvasPresenter canvas shape resizable selectable mockController originalBorder highlightedBorder initialHandles wasExported |
@@ -258,6 +298,7 @@ OPCanvasPresenterTest >> testExportWithCleanCanvasUnhighlightsAndRestoresSelecti
 	self assertCollection: canvas shapes includesAll: initialHandles.
 
 	mockController stub selectedElements willReturn: (RSGroup with: shape).
+	(mockController stub withoutHighlightsDo: Any) will: [ :exportBlock | exportBlock value ].
 	(mockController stub withoutSelectionDo: Any) will: [ :exportBlock |
 			| previousElements |
 			previousElements := RSGroup with: shape.
@@ -284,7 +325,8 @@ OPCanvasPresenterTest >> testExportWithCleanCanvasUnhighlightsAndRestoresSelecti
 	self assert: shape border color equals: highlightedBorder color.
 	self assert: resizable handles size equals: initialHandles size.
 	self assertCollection: canvas shapes includesAll: resizable handles.
-	mockController should receive withoutSelectionDo: Any
+	mockController should receive withoutSelectionDo: Any.
+	mockController should receive withoutHighlightsDo: Any
 ]
 
 { #category : 'tests' }

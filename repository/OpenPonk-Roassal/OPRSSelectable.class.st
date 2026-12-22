@@ -136,11 +136,40 @@ OPRSSelectable >> highlightBorderColor: aColor [
 	"Set the border color"
 
 	self
-		when: RSHighlightEvent
-		do: [ :evt | self setBorderColorOf: evt shape to: aColor ]
+		when: RSHighlightEvent do: [ :event |
+				(OPRSAppearanceState forShape: event shape)
+					setStrokeOfLayerKey: OPRSAppearanceState selectionLayerKey
+					priority: OPRSAppearanceState selectionPriority
+					color: aColor
+					width: nil ]
 		for: self;
-		when: RSUnHighlightEvent
-		do: [ :evt | self restore: evt shape selector: #border ]
+		when: RSUnHighlightEvent do: [ :event |
+			OPRSAppearanceState forShape: event shape ifPresent: [ :state | state removeLayerKey: OPRSAppearanceState selectionLayerKey ] ]
+		for: self
+]
+
+{ #category : 'public' }
+OPRSSelectable >> highlightColor: aColor [
+
+	self
+		when: RSHighlightEvent do: [ :event |
+				| targetShape |
+				targetShape := event shape.
+				targetShape isLine
+					ifTrue: [
+							(OPRSAppearanceState forShape: targetShape)
+								setStrokeOfLayerKey: OPRSAppearanceState selectionLayerKey
+								priority: OPRSAppearanceState selectionPriority
+								color: aColor
+								width: nil ]
+					ifFalse: [
+							(OPRSAppearanceState forShape: targetShape)
+								setFillOfLayerKey: OPRSAppearanceState selectionLayerKey
+								priority: OPRSAppearanceState selectionPriority
+								color: aColor ] ]
+		for: self;
+		when: RSUnHighlightEvent do: [ :event |
+			OPRSAppearanceState forShape: event shape ifPresent: [ :state | state removeLayerKey: OPRSAppearanceState selectionLayerKey ] ]
 		for: self
 ]
 
@@ -158,12 +187,4 @@ OPRSSelectable >> onShape: aShape [
 OPRSSelectable >> propertyKey [
 
 	^ propertyKey ifNil: [ propertyKey := #selectedShapes ]
-]
-
-{ #category : 'initialization' }
-OPRSSelectable >> setBorderColorOf: aShape to: aColor [
-
-	self record: aShape selector: #border value: ((aShape border ifNil: [ RSBorder new ] ifNotNil: [ :val | val copy ])
-			 color: (aColor rsValue: aShape);
-			 yourself)
 ]

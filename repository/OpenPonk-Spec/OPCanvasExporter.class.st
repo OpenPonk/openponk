@@ -84,10 +84,10 @@ OPCanvasExporter >> export [
 	self diagramController deselectAll.
 
 	jobBlock := [ :job |
-	            job title: 'Exporting diagram'.
-	            [ self exportInJob: job ] ensure: [
-		            job progress: 0.8.
-		            self canvas signalUpdate ] ].
+		            job title: 'Exporting diagram'.
+		            [ self diagramController withoutHighlightsDo: [ self exportInJob: job ] ] ensure: [
+				            job progress: 0.8.
+				            self canvas signalUpdate ] ].
 
 	silently ifTrue: [ ^ jobBlock value: Job new ].
 	jobBlock asJob run.

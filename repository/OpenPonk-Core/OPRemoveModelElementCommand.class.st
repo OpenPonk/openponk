@@ -37,11 +37,22 @@ OPRemoveModelElementCommand class >> model: aModel projectController: aProjectCo
 ]
 
 { #category : 'testing' }
+OPRemoveModelElementCommand >> affectsModel [
+	"Answer whether removing this element modifies the domain model (false for diagram-only elements)."
+
+	viewModel ifNotNil: [ :activeViewModel | ^ activeViewModel isDiagramOnly not ].
+	(self projectController isNotNil and: [ model isNotNil ]) ifTrue: [
+		^ (self viewModelRegistry viewModelFor: model) isDiagramOnly not ].
+	^ super affectsModel
+]
+
+{ #category : 'testing' }
 OPRemoveModelElementCommand >> affectsRootModel: aRootModel [
 	"Answer whether this element removal modifies aRootModel."
 
+	self affectsModel ifFalse: [ ^ false ].
 	rootModel ifNotNil: [ ^ rootModel == aRootModel ].
-	^ self affectsModel
+	^ true
 ]
 
 { #category : 'executing' }

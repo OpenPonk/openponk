@@ -79,7 +79,7 @@ OPRSAppearanceState >> applyCurrentAppearance [
 OPRSAppearanceState >> applyLineColor: aColor width: aWidth [
 
 	aColor ifNotNil: [ shape color = aColor ifFalse: [ shape color: aColor ] ].
-	aWidth ifNotNil: [ (shape hasBorder not or: [ shape border width ~= aWidth ]) ifTrue: [ shape width: aWidth ] ]
+	aWidth ifNotNil: [ shape border width ~= aWidth ifTrue: [ shape width: aWidth ] ]
 ]
 
 { #category : 'private' }
@@ -150,9 +150,7 @@ OPRSAppearanceState >> captureBaseAppearance [
 	shape isLine
 		ifTrue: [
 				baseLineColor := shape color.
-				baseLineWidth := shape hasBorder
-					                 ifTrue: [ shape border width ]
-					                 ifFalse: [ 1 ] ]
+				baseLineWidth := shape border width ]
 		ifFalse: [
 				baseFillColor := shape color.
 				baseHasBorder := shape hasBorder.

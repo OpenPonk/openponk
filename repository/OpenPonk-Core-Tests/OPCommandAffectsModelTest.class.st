@@ -166,6 +166,91 @@ OPCommandAffectsModelTest >> testDiagramCommandsDoNotAffectModel [
 ]
 
 { #category : 'tests' }
+OPCommandAffectsModelTest >> testDiagramOnlyNoteAndBoundaryCommandsDoNotAffectModel [
+
+	| rootModel project diagram projectController diagramController undoManager createNoteCommand createBoundaryCommand note boundary noteViewModel boundaryViewModel editNoteCommand editBoundaryCommand removeNoteCommand removeBoundaryCommand |
+	OPPluginRegistry setDefault: (OPPluginRegistry new
+			 add: OPTestPlugin new;
+			 yourself).
+	[
+		rootModel := OPTestContainerModel new.
+		rootModel instVarNamed: #uuid put: UUID new.
+		project := OPProject named: 'Diagram Only Command Scope Test'.
+		project addModel: rootModel.
+		diagram := OPOpenPonkDiagram forModelElement: rootModel.
+		project addDiagram: diagram.
+		projectController := OPProjectController forProject: project.
+		diagramController := OPTestDiagramController new.
+		projectController addDiagramController: diagramController.
+		diagramController
+			canvasPresenter: OPHeadlessCanvasPresenter new;
+			diagramElement: diagram;
+			model: rootModel.
+		undoManager := projectController undoManager.
+
+		createNoteCommand := OPCreateNodeCommand
+			                     controllerClass: OPNoteController
+			                     parentModel: rootModel
+			                     diagramController: diagramController
+			                     position: 20 @ 20.
+		self deny: createNoteCommand affectsModel description: 'Creating an OPNote must not affect domain model before execute'.
+		self
+			deny: (createNoteCommand affectsRootModel: rootModel)
+			description: 'Creating an OPNote must not affect root model before execute'.
+		undoManager execute: createNoteCommand.
+		self deny: createNoteCommand affectsModel description: 'Creating an OPNote must not affect domain model after execute'.
+		self
+			deny: (createNoteCommand affectsRootModel: rootModel)
+			description: 'Creating an OPNote must not affect root model after execute'.
+
+		createBoundaryCommand := OPCreateNodeCommand
+			                         controllerClass: OPBoundaryController
+			                         parentModel: rootModel
+			                         diagramController: diagramController
+			                         position: 80 @ 80.
+		self deny: createBoundaryCommand affectsModel description: 'Creating an OPBoundary must not affect domain model before execute'.
+		undoManager execute: createBoundaryCommand.
+		self
+			deny: (createBoundaryCommand affectsRootModel: rootModel)
+			description: 'Creating an OPBoundary must not affect root model after execute'.
+
+		note := createNoteCommand model.
+		boundary := createBoundaryCommand model.
+		noteViewModel := projectController viewModelRegistry viewModelFor: note.
+		boundaryViewModel := projectController viewModelRegistry viewModelFor: boundary.
+
+		editNoteCommand := OPPropertyChangeCommand
+			                   viewModel: noteViewModel
+			                   selector: #text
+			                   oldValue: ''
+			                   newValue: 'Annotation'.
+		self deny: editNoteCommand affectsModel description: 'Editing OPNote text must not affect domain model'.
+		self deny: (editNoteCommand affectsRootModel: rootModel) description: 'Editing OPNote text must not affect root model'.
+
+		editBoundaryCommand := OPPropertyChangeCommand
+			                       viewModel: boundaryViewModel
+			                       selector: #name
+			                       oldValue: ''
+			                       newValue: 'Region'.
+		self deny: editBoundaryCommand affectsModel description: 'Editing OPBoundary name must not affect domain model'.
+		self deny: (editBoundaryCommand affectsRootModel: rootModel) description: 'Editing OPBoundary name must not affect root model'.
+
+		removeNoteCommand := OPRemoveModelElementCommand model: note projectController: projectController.
+		self deny: removeNoteCommand affectsModel description: 'Removing an OPNote must not affect domain model before execute'.
+		undoManager execute: removeNoteCommand.
+		self
+			deny: (removeNoteCommand affectsRootModel: rootModel)
+			description: 'Removing an OPNote must not affect root model after execute'.
+
+		removeBoundaryCommand := OPRemoveModelElementCommand model: boundary projectController: projectController.
+		self deny: removeBoundaryCommand affectsModel description: 'Removing an OPBoundary must not affect domain model before execute'.
+		undoManager execute: removeBoundaryCommand.
+		self
+			deny: (removeBoundaryCommand affectsRootModel: rootModel)
+			description: 'Removing an OPBoundary must not affect root model after execute' ] ensure: [ OPPluginRegistry resetDefault ]
+]
+
+{ #category : 'tests' }
 OPCommandAffectsModelTest >> testRenameProjectCommandDoesNotAffectModel [
 
 	| project command |

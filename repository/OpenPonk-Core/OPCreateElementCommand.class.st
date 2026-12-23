@@ -20,12 +20,22 @@ Class {
 }
 
 { #category : 'testing' }
+OPCreateElementCommand >> affectsModel [
+	"Answer whether creating this element modifies the domain model (false for diagram-only elements)."
+
+	diagramElement ifNotNil: [ :element | ^ element isDiagramOnly not ].
+	controller ifNotNil: [ :activeController | ^ activeController isDiagramOnly not ].
+	^ super affectsModel
+]
+
+{ #category : 'testing' }
 OPCreateElementCommand >> affectsRootModel: aRootModel [
 	"Answer whether this element creation modifies aRootModel."
 
+	self affectsModel ifFalse: [ ^ false ].
 	diagram ifNotNil: [ :targetDiagram |
 		targetDiagram modelElement ifNotNil: [ :diagramRootModel | ^ diagramRootModel == aRootModel ] ].
-	^ self affectsModel
+	^ true
 ]
 
 { #category : 'executing' }

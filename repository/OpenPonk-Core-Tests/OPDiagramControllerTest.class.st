@@ -734,6 +734,23 @@ OPDiagramControllerTest >> testRemoveShapeShowDiagramElementAndDiagramFocusedEdg
 ]
 
 { #category : 'tests' }
+OPDiagramControllerTest >> testRenderedAnnouncesOPDiagramElementRenderedWithController [
+
+	| renderedControllers entity elementController |
+	renderedControllers := OrderedCollection new.
+	controller announcer
+		when: OPDiagramElementRendered
+		do: [ :announcement | renderedControllers add: announcement controller ]
+		for: self.
+	[
+		entity := OPTestEntityModel new.
+		model add: entity.
+		elementController := controller showInDiagramModel: entity.
+		self assert: renderedControllers equals: (OrderedCollection with: elementController) ] ensure: [
+		controller announcer unsubscribe: self ]
+]
+
+{ #category : 'tests' }
 OPDiagramControllerTest >> testRoassalShapeDoubleClickedIgnoresUnregisteredShape [
 
 	| event |

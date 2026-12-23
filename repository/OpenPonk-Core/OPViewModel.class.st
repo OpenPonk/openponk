@@ -250,6 +250,12 @@ OPViewModel >> includesModelInHierarchy: aModelObject visitedModels: visitedMode
 ]
 
 { #category : 'testing' }
+OPViewModel >> isDiagramOnly [
+
+	^ false
+]
+
+{ #category : 'testing' }
 OPViewModel >> isForRootModel [
 
 	^ self = self modelRootViewModel

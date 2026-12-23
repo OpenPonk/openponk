@@ -11,7 +11,8 @@ Class {
 		'newValue',
 		'timestamp',
 		'accessor',
-		'rootModel'
+		'rootModel',
+		'isDiagramOnly'
 	],
 	#category : 'OpenPonk-Core-UndoRedo',
 	#package : 'OpenPonk-Core',
@@ -52,11 +53,19 @@ OPPropertyChangeCommand >> accessor: anAccessor [
 ]
 
 { #category : 'testing' }
+OPPropertyChangeCommand >> affectsModel [
+	"Answer whether this property change modifies the domain model (false for diagram-only elements)."
+
+	^ isDiagramOnly not
+]
+
+{ #category : 'testing' }
 OPPropertyChangeCommand >> affectsRootModel: aRootModel [
 	"Answer whether this property change modifies aRootModel."
 
+	self affectsModel ifFalse: [ ^ false ].
 	rootModel ifNotNil: [ ^ rootModel == aRootModel ].
-	^ self affectsModel
+	^ true
 ]
 
 { #category : 'executing' }
@@ -109,8 +118,10 @@ OPPropertyChangeCommand >> execute [
 
 { #category : 'initialization' }
 OPPropertyChangeCommand >> initialize [
+
 	super initialize.
-	timestamp := DateAndTime now
+	timestamp := DateAndTime now.
+	isDiagramOnly := false
 ]
 
 { #category : 'accessing' }
@@ -150,7 +161,9 @@ OPPropertyChangeCommand >> redo [
 { #category : 'private' }
 OPPropertyChangeCommand >> resolveRootModelFrom: aViewModel [
 
-	((aViewModel isKindOf: OPViewModel) and: [ aViewModel registry isNotNil ]) ifFalse: [ ^ nil ].
+	(aViewModel isKindOf: OPViewModel) ifFalse: [ ^ nil ].
+	isDiagramOnly := aViewModel isDiagramOnly.
+	aViewModel registry ifNil: [ ^ nil ].
 	^ aViewModel modelRootViewModel model
 ]
 
@@ -188,5 +201,6 @@ OPPropertyChangeCommand >> viewModel [
 OPPropertyChangeCommand >> viewModel: aViewModel [
 
 	viewModel := aViewModel.
+	isDiagramOnly := false.
 	rootModel := self resolveRootModelFrom: aViewModel
 ]

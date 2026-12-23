@@ -55,6 +55,12 @@ OPDiagramOnlyViewModel >> icon [
 	^ Smalltalk ui icons iconNamed: #empty
 ]
 
+{ #category : 'testing' }
+OPDiagramOnlyViewModel >> isDiagramOnly [
+
+	^ true
+]
+
 { #category : 'construction' }
 OPDiagramOnlyViewModel >> registerModelIn: aParentModel [
 	"Diagram-only elements are purely visual annotations and not part of the persistent domain metamodel."

@@ -621,7 +621,8 @@ OPDiagramController >> rendered: aController [
 
 	roassalShapesBeingAdded remove: aController ifAbsent: [ ].
 	self addMouseEventsFor: aController roassalShape.
-	appearanceCoordinator ifNotNil: [ :coordinator | coordinator applyToController: aController ]
+	appearanceCoordinator ifNotNil: [ :coordinator | coordinator applyToController: aController ].
+	announcer ifNotNil: [ :activeAnnouncer | activeAnnouncer announce: (OPDiagramElementRendered controller: aController) ]
 ]
 
 { #category : 'figures' }

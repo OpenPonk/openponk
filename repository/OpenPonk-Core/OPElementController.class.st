@@ -153,12 +153,6 @@ OPElementController >> isCommon [
 ]
 
 { #category : 'testing' }
-OPElementController >> isDiagramOnly [
-
-	^ false
-]
-
-{ #category : 'testing' }
 OPElementController >> isHideable [
 
 	^ true

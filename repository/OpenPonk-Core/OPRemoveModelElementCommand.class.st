@@ -12,7 +12,8 @@ Class {
 		'diagramElementDescriptors',
 		'associatedDiagrams',
 		'sourceModel',
-		'targetModel'
+		'targetModel',
+		'rootModel'
 	],
 	#category : 'OpenPonk-Core-UndoRedo',
 	#package : 'OpenPonk-Core',
@@ -33,6 +34,14 @@ OPRemoveModelElementCommand class >> model: aModel projectController: aProjectCo
 		setModel: aModel
 		projectController: aProjectController;
 		yourself
+]
+
+{ #category : 'testing' }
+OPRemoveModelElementCommand >> affectsRootModel: aRootModel [
+	"Answer whether this element removal modifies aRootModel."
+
+	rootModel ifNotNil: [ ^ rootModel == aRootModel ].
+	^ self affectsModel
 ]
 
 { #category : 'executing' }
@@ -77,6 +86,7 @@ OPRemoveModelElementCommand >> captureRelationEndpoints [
 OPRemoveModelElementCommand >> captureState [
 
 	viewModel := self viewModelRegistry viewModelFor: model.
+	rootModel := viewModel modelRootViewModel model.
 	parentModel := viewModel parentContainerModel.
 	self captureRelationEndpoints.
 	self captureDiagramElements.

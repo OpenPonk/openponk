@@ -56,6 +56,64 @@ OPUndoManagerTest >> testInTransactionLabeledSetsDescriptionOnCompositeCommand [
 ]
 
 { #category : 'tests' }
+OPUndoManagerTest >> testIsBusyTracksExecutionTransactionUndoRedoRollbackAndProcessAffinity [
+
+	| busyDuringExecute busyDuringTransaction busyDuringUndo busyDuringRedo busyDuringRollback rollbackErrorCaught busyOnOtherProcess otherProcessDone targetCommand |
+	self deny: undoManager isBusy description: 'Idle undo manager must not report busy'.
+
+	busyDuringExecute := false.
+	busyDuringUndo := false.
+	busyDuringRedo := false.
+	targetCommand := Mock new.
+	targetCommand stub execute will: [ busyDuringExecute := undoManager isBusy ].
+	targetCommand stub undo will: [ busyDuringUndo := undoManager isBusy ].
+	targetCommand stub redo will: [ busyDuringRedo := undoManager isBusy ].
+	(targetCommand stub canCoalesceWith: Any) willReturn: false.
+
+	undoManager execute: targetCommand.
+	self assert: busyDuringExecute description: 'Undo manager must report busy during command execute'.
+	self deny: undoManager isBusy description: 'Undo manager must clear busy after execute completes'.
+
+	undoManager undo.
+	self assert: busyDuringUndo description: 'Undo manager must report busy during undo'.
+	self deny: undoManager isBusy description: 'Undo manager must clear busy after undo completes'.
+
+	undoManager redo.
+	self assert: busyDuringRedo description: 'Undo manager must report busy during redo'.
+	self deny: undoManager isBusy description: 'Undo manager must clear busy after redo completes'.
+
+	busyDuringTransaction := false.
+	busyOnOtherProcess := true.
+	otherProcessDone := Semaphore new.
+	undoManager inTransaction: [
+			busyDuringTransaction := undoManager isBusy.
+			[
+				busyOnOtherProcess := undoManager isBusy.
+				otherProcessDone signal ] fork.
+			otherProcessDone waitTimeoutSeconds: 2 ].
+	self assert: busyDuringTransaction description: 'Undo manager must report busy inside transaction on active process'.
+	self deny: busyOnOtherProcess description: 'Undo manager must not report busy for a different Pharo process'.
+	self deny: undoManager isBusy description: 'Undo manager must clear busy after transaction completes'.
+
+	busyDuringRollback := false.
+	rollbackErrorCaught := false.
+	[
+		undoManager inTransaction: [
+				| rollbackCommand |
+				rollbackCommand := Mock new.
+				rollbackCommand stub undoModel will: [ busyDuringRollback := undoManager isBusy ].
+				rollbackCommand stub undoDiagram willReturn: nil.
+				(rollbackCommand stub canCoalesceWith: Any) willReturn: false.
+				undoManager record: rollbackCommand.
+				self error: 'Rollback trigger' ] ]
+		on: Error
+		do: [ :error | rollbackErrorCaught := true ].
+	self assert: rollbackErrorCaught description: 'Rollback test error must be signaled and caught'.
+	self assert: busyDuringRollback description: 'Undo manager must report busy during transaction rollback'.
+	self deny: undoManager isBusy description: 'Undo manager must clear busy after transaction rollback'
+]
+
+{ #category : 'tests' }
 OPUndoManagerTest >> testMaxUndoSteps [
 	undoManager maxUndoSteps: 3.
 	1 to: 5 do: [ :i | undoManager record: (OPUndoTestLoggingCommand log: OrderedCollection new value: i) ].

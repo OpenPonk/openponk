@@ -22,6 +22,13 @@ OPRenameProjectCommand class >> project: aProject newName: aString [
 		yourself
 ]
 
+{ #category : 'testing' }
+OPRenameProjectCommand >> affectsModel [
+	"Renaming a project alters project metadata, not a domain model."
+
+	^ false
+]
+
 { #category : 'announcing' }
 OPRenameProjectCommand >> announceRenameFrom: fromName to: toName [
 	project announcer announce: (OPProjectRenamed project: project oldName: fromName newName: toName)

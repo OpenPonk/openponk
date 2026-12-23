@@ -37,6 +37,99 @@ OPCommandAffectsModelTest >> testCommandAffectsModelByDefault [
 ]
 
 { #category : 'tests' }
+OPCommandAffectsModelTest >> testCommandsScopeAffectsRootModelAcrossMultipleModelsInProject [
+
+	| firstRoot secondRoot firstChild secondChild project firstDiagram projectController diagramController firstChildViewModel secondChildViewModel propertyCommand createCommand removeCommand compositeCommand fallbackPropertyCommand uninitializedCreateCommand uninitializedRemoveCommand |
+	OPPluginRegistry setDefault: (OPPluginRegistry new
+			 add: OPTestPlugin new;
+			 yourself).
+	[
+		firstRoot := OPTestContainerModel new.
+		firstRoot instVarNamed: #uuid put: UUID new.
+		secondRoot := OPTestContainerModel new.
+		secondRoot instVarNamed: #uuid put: UUID new.
+		firstChild := OPTestEntityModel new.
+		firstChild instVarNamed: #uuid put: UUID new.
+		secondChild := OPTestEntityModel new.
+		secondChild instVarNamed: #uuid put: UUID new.
+		firstRoot add: firstChild.
+		secondRoot add: secondChild.
+
+		project := OPProject named: 'Multi-Model Scope Test'.
+		project
+			addModel: firstRoot;
+			addModel: secondRoot.
+		firstDiagram := OPOpenPonkDiagram forModelElement: firstRoot.
+		project addDiagram: firstDiagram.
+		projectController := OPProjectController forProject: project.
+		diagramController := OPTestDiagramController new.
+		projectController addDiagramController: diagramController.
+		diagramController
+			canvasPresenter: OPHeadlessCanvasPresenter new;
+			diagramElement: firstDiagram;
+			model: firstRoot.
+
+		firstChildViewModel := projectController viewModelRegistry viewModelFor: firstChild.
+		secondChildViewModel := projectController viewModelRegistry viewModelFor: secondChild.
+
+		propertyCommand := OPPropertyChangeCommand
+			                   viewModel: firstChildViewModel
+			                   selector: #name
+			                   oldValue: ''
+			                   newValue: 'A'.
+		self assert: (propertyCommand affectsRootModel: firstRoot) description: 'Property command must affect its owning root model'.
+		self
+			deny: (propertyCommand affectsRootModel: secondRoot)
+			description: 'Property command must not affect an unrelated root model'.
+
+		fallbackPropertyCommand := OPPropertyChangeCommand
+			                           viewModel: OPUndoTestViewModel new
+			                           selector: #name
+			                           oldValue: ''
+			                           newValue: 'Fallback'.
+		self
+			assert: (fallbackPropertyCommand affectsRootModel: firstRoot)
+			description: 'Property command without registered OPViewModel must conservatively affect root models'.
+
+		createCommand := OPCreateNodeCommand new
+			                 diagramController: diagramController;
+			                 yourself.
+		self assert: (createCommand affectsRootModel: firstRoot) description: 'Create command must affect its diagram root model'.
+		self deny: (createCommand affectsRootModel: secondRoot) description: 'Create command must not affect an unrelated root model'.
+
+		uninitializedCreateCommand := OPCreateNodeCommand new.
+		self
+			assert: (uninitializedCreateCommand affectsRootModel: firstRoot)
+			description: 'Uninitialized create command must fall back to affectsModel'.
+
+		removeCommand := OPRemoveModelElementCommand model: firstChild projectController: projectController.
+		projectController undoManager execute: removeCommand.
+		self
+			assert: (removeCommand affectsRootModel: firstRoot)
+			description: 'Remove command must still identify its captured root model after execute detaches the element'.
+		self deny: (removeCommand affectsRootModel: secondRoot) description: 'Remove command must not affect an unrelated root model'.
+
+		uninitializedRemoveCommand := OPRemoveModelElementCommand new.
+		self
+			assert: (uninitializedRemoveCommand affectsRootModel: firstRoot)
+			description: 'Uninitialized remove command must fall back to affectsModel'.
+
+		compositeCommand := OPCompositeCommand withAll: {
+				                    OPChangeBoundsCommand new.
+				                    (OPPropertyChangeCommand
+					                     viewModel: secondChildViewModel
+					                     selector: #name
+					                     oldValue: ''
+					                     newValue: 'B') }.
+		self
+			deny: (compositeCommand affectsRootModel: firstRoot)
+			description: 'Composite affecting only second root must not affect first root'.
+		self
+			assert: (compositeCommand affectsRootModel: secondRoot)
+			description: 'Composite must affect root model of its model-affecting subcommand' ] ensure: [ OPPluginRegistry resetDefault ]
+]
+
+{ #category : 'tests' }
 OPCommandAffectsModelTest >> testCompositeCommandAffectsModelOnlyIfAnySubcommandDoes [
 	| compositeCommand |
 	compositeCommand := OPCompositeCommand new.
@@ -70,6 +163,16 @@ OPCommandAffectsModelTest >> testDiagramCommandsDoNotAffectModel [
 	self deny: OPHideDiagramElementCommand new affectsModel description: 'OPHideDiagramElementCommand must not affect domain model'.
 	self deny: OPShowDiagramElementCommand new affectsModel description: 'OPShowDiagramElementCommand must not affect domain model'.
 	self deny: OPRenameDiagramCommand new affectsModel description: 'OPRenameDiagramCommand must not affect domain model'
+]
+
+{ #category : 'tests' }
+OPCommandAffectsModelTest >> testRenameProjectCommandDoesNotAffectModel [
+
+	| project command |
+	project := OPProject named: 'Original'.
+	command := OPRenameProjectCommand project: project newName: 'Renamed'.
+	self deny: command affectsModel description: 'Renaming a project must not count as modifying a domain model'.
+	self deny: (command affectsRootModel: Object new) description: 'Non-model commands must not affect any root model'
 ]
 
 { #category : 'tests' }

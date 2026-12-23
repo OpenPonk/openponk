@@ -10,7 +10,9 @@ Class {
 		'maxUndoSteps',
 		'isExecutingUndoRedo',
 		'transactionStack',
-		'announcer'
+		'announcer',
+		'busyDepth',
+		'busyProcess'
 	],
 	#category : 'OpenPonk-Core-UndoRedo',
 	#package : 'OpenPonk-Core',
@@ -73,7 +75,8 @@ OPUndoManager >> enforceMaxUndoSteps [
 { #category : 'public' }
 OPUndoManager >> execute: aCommand [
 	"Execute aCommand and record it into history in a single atomic step."
-	aCommand execute.
+
+	self whileBusyDo: [ aCommand execute ].
 	self record: aCommand
 ]
 
@@ -86,39 +89,48 @@ OPUndoManager >> inTransaction: aBlockClosure [
 { #category : 'undo/redo' }
 OPUndoManager >> inTransactionLabeled: aString do: aBlockClosure [
 	"Group all recorded actions within aBlockClosure into a single composite command with an optional explicit label."
+
 	| transaction isSuccess |
 	transaction := OPCompositeCommand new.
 	aString ifNotNil: [ transaction description: aString ].
 	transactionStack addLast: transaction.
 	isSuccess := false.
 	^ [
-		| result |
-		result := aBlockClosure cull: transaction.
-		isSuccess := true.
-		result
-	] ensure: [
-		| current |
-		current := transactionStack removeLast.
-		isSuccess
-			ifTrue: [
-				current isNotEmpty ifTrue: [
-					transactionStack isNotEmpty
-						ifTrue: [ transactionStack last add: current ]
-						ifFalse: [ self pushToUndo: current ] ] ]
-			ifFalse: [
-				isExecutingUndoRedo := true.
-				[ current undo ] ensure: [ isExecutingUndoRedo := false ] ] ]
+		  | result |
+		  result := self whileBusyDo: [ aBlockClosure cull: transaction ].
+		  isSuccess := true.
+		  result ] ensure: [
+			  | current |
+			  current := transactionStack removeLast.
+			  isSuccess
+				  ifTrue: [
+						  current isNotEmpty ifTrue: [
+								  transactionStack isNotEmpty
+									  ifTrue: [ transactionStack last add: current ]
+									  ifFalse: [ self pushToUndo: current ] ] ]
+				  ifFalse: [
+						  isExecutingUndoRedo := true.
+						  self whileBusyDo: [ [ current undo ] ensure: [ isExecutingUndoRedo := false ] ] ] ]
 ]
 
 { #category : 'initialization' }
 OPUndoManager >> initialize [
+
 	super initialize.
 	undoStack := OrderedCollection new.
 	redoStack := OrderedCollection new.
 	transactionStack := OrderedCollection new.
 	maxUndoSteps := self class defaultMaxUndoSteps.
 	isExecutingUndoRedo := false.
+	busyDepth := 0.
 	announcer := Announcer new
+]
+
+{ #category : 'testing' }
+OPUndoManager >> isBusy [
+	"Answer whether a command, transaction, undo, or redo is currently in progress on the active process."
+
+	^ busyDepth > 0 and: [ busyProcess == Processor activeProcess ]
 ]
 
 { #category : 'accessing' }
@@ -185,21 +197,23 @@ OPUndoManager >> recordInTransaction: aCommand [
 { #category : 'executing' }
 OPUndoManager >> redo [
 	"Execute redo of the last undone command with exception isolation."
+
 	| command |
 	self canRedo ifFalse: [ ^ self ].
 	command := redoStack removeLast.
 	isExecutingUndoRedo := true.
 	[
-		[
-			command redo.
-			undoStack addLast: command.
-			self enforceMaxUndoSteps
-		] on: Exception do: [ :exception |
-			undoStack removeAll.
-			exception pass ]
-	] ensure: [
-		isExecutingUndoRedo := false.
-		self announceChangedFor: command ]
+		self whileBusyDo: [
+				[
+					command redo.
+					undoStack addLast: command.
+					self enforceMaxUndoSteps ]
+					on: Exception
+					do: [ :exception |
+							undoStack removeAll.
+							exception pass ] ] ] ensure: [
+			isExecutingUndoRedo := false.
+			self announceChangedFor: command ]
 ]
 
 { #category : 'accessing' }
@@ -215,23 +229,37 @@ OPUndoManager >> transactionStack [
 { #category : 'executing' }
 OPUndoManager >> undo [
 	"Execute undo of the last recorded command with exception isolation."
+
 	| command |
 	self canUndo ifFalse: [ ^ self ].
 	command := undoStack removeLast.
 	isExecutingUndoRedo := true.
 	[
-		[
-			command undo.
-			redoStack addLast: command
-		] on: Exception do: [ :exception |
-			redoStack removeAll.
-			exception pass ]
-	] ensure: [
-		isExecutingUndoRedo := false.
-		self announceChangedFor: command ]
+		self whileBusyDo: [
+				[
+					command undo.
+					redoStack addLast: command ]
+					on: Exception
+					do: [ :exception |
+							redoStack removeAll.
+							exception pass ] ] ] ensure: [
+			isExecutingUndoRedo := false.
+			self announceChangedFor: command ]
 ]
 
 { #category : 'accessing' }
 OPUndoManager >> undoStack [
 	^ undoStack
+]
+
+{ #category : 'private' }
+OPUndoManager >> whileBusyDo: aBlock [
+
+	| previousProcess |
+	previousProcess := busyProcess.
+	busyProcess := Processor activeProcess.
+	busyDepth := busyDepth + 1.
+	^ aBlock ensure: [
+			  busyDepth := busyDepth - 1.
+			  busyDepth = 0 ifTrue: [ busyProcess := previousProcess ] ]
 ]

@@ -19,6 +19,15 @@ Class {
 	#tag : 'UndoRedo'
 }
 
+{ #category : 'testing' }
+OPCreateElementCommand >> affectsRootModel: aRootModel [
+	"Answer whether this element creation modifies aRootModel."
+
+	diagram ifNotNil: [ :targetDiagram |
+		targetDiagram modelElement ifNotNil: [ :diagramRootModel | ^ diagramRootModel == aRootModel ] ].
+	^ self affectsModel
+]
+
 { #category : 'executing' }
 OPCreateElementCommand >> basicFirstExecution [
 	"Execute initial creation and release both ephemeral controller references to prevent history memory leaks."

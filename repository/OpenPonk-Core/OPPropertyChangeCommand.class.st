@@ -10,7 +10,8 @@ Class {
 		'oldValue',
 		'newValue',
 		'timestamp',
-		'accessor'
+		'accessor',
+		'rootModel'
 	],
 	#category : 'OpenPonk-Core-UndoRedo',
 	#package : 'OpenPonk-Core',
@@ -48,6 +49,14 @@ OPPropertyChangeCommand >> accessor [
 { #category : 'accessing' }
 OPPropertyChangeCommand >> accessor: anAccessor [
 	accessor := anAccessor
+]
+
+{ #category : 'testing' }
+OPPropertyChangeCommand >> affectsRootModel: aRootModel [
+	"Answer whether this property change modifies aRootModel."
+
+	rootModel ifNotNil: [ ^ rootModel == aRootModel ].
+	^ self affectsModel
 ]
 
 { #category : 'executing' }
@@ -138,6 +147,13 @@ OPPropertyChangeCommand >> redo [
 	self applyValue: newValue
 ]
 
+{ #category : 'private' }
+OPPropertyChangeCommand >> resolveRootModelFrom: aViewModel [
+
+	((aViewModel isKindOf: OPViewModel) and: [ aViewModel registry isNotNil ]) ifFalse: [ ^ nil ].
+	^ aViewModel modelRootViewModel model
+]
+
 { #category : 'accessing' }
 OPPropertyChangeCommand >> selector [
 	^ selector
@@ -171,5 +187,6 @@ OPPropertyChangeCommand >> viewModel [
 { #category : 'accessing' }
 OPPropertyChangeCommand >> viewModel: aViewModel [
 
-	viewModel := aViewModel
+	viewModel := aViewModel.
+	rootModel := self resolveRootModelFrom: aViewModel
 ]

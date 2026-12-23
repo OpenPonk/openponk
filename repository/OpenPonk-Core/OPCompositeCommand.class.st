@@ -48,6 +48,13 @@ OPCompositeCommand >> affectsModel [
 	^ commands anySatisfy: [ :eachCommand | eachCommand affectsModel ]
 ]
 
+{ #category : 'testing' }
+OPCompositeCommand >> affectsRootModel: aRootModel [
+	"Answer whether any subcommand contained within this composite modifies aRootModel."
+
+	^ commands anySatisfy: [ :eachCommand | eachCommand affectsRootModel: aRootModel ]
+]
+
 { #category : 'enumerating' }
 OPCompositeCommand >> allLeafDescriptionsDo: aBlockClosure [
 	"Evaluate aBlockClosure recursively on all enclosed leaf command descriptions."

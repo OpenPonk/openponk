@@ -18,6 +18,13 @@ OPCommand >> affectsModel [
 	^ true
 ]
 
+{ #category : 'testing' }
+OPCommand >> affectsRootModel: aRootModel [
+	"Answer whether execution, undo, or redo of this command modifies aRootModel or any element contained within it."
+
+	^ self affectsModel
+]
+
 { #category : 'enumerating' }
 OPCommand >> allLeafDescriptionsDo: aBlockClosure [
 	"Evaluate aBlockClosure with the description of this leaf command."

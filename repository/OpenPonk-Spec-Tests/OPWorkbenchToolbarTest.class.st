@@ -3,7 +3,7 @@ Verifies the toolbar presenter lifecycle, dynamic menu updates, and Commander 1 
 "
 Class {
 	#name : 'OPWorkbenchToolbarTest',
-	#superclass : 'TestCase',
+	#superclass : 'OPAbstractUITest',
 	#instVars : [
 		'toolbarPresenter',
 		'mockWorkbench',

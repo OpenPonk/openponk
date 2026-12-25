@@ -49,7 +49,7 @@ OPAbstractUITest >> withMorphicUIProcessPausedDo: aBlock [
 			isCancelled ifFalse: [
 					enteredSemaphore signal.
 					releaseSemaphore wait ] ].
-	(enteredSemaphore waitTimeoutSeconds: 2) ifTrue: [
+	(enteredSemaphore waitTimeoutSeconds: 10) ifTrue: [
 			isCancelled := true.
 			releaseSemaphore signal.
 			^ aBlock value ].

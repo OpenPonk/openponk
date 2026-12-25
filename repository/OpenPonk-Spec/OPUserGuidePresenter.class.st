@@ -93,16 +93,18 @@ OPUserGuidePresenter >> applyQuickSetupVisibility [
 
 	widgetContainerLayout adapter ifNil: [ ^ self ].
 	widgetContainerLayout adapter widget ifNotNil: [ :containerMorph |
-			containerMorph
-				visible: isQuickSetupMounted;
-				disableTableLayout: isQuickSetupMounted not.
 			containerMorph submorphs do: [ :eachPanel | eachPanel vResizing: #shrinkWrap ].
 			isQuickSetupMounted
 				ifTrue: [
-						containerMorph vResizing: #shrinkWrap.
+						containerMorph
+							disableTableLayout: false;
+							visible: true;
+							vResizing: #shrinkWrap.
 						quickSetupPresenter relayoutContainerHierarchy ]
 				ifFalse: [
 						containerMorph
+							visible: false;
+							disableTableLayout: true;
 							vResizing: #rigid;
 							height: 0 ].
 			containerMorph owner ifNotNil: [ :parentMorph | parentMorph layoutChanged ] ]

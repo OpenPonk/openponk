@@ -3,7 +3,7 @@ Tests tool palette entry creation, icon bindings, and active tool switching in t
 "
 Class {
 	#name : 'OPPaletteEntryTest',
-	#superclass : 'TestCase',
+	#superclass : 'OPAbstractUITest',
 	#category : 'OpenPonk-Spec-Tests-Palettes',
 	#package : 'OpenPonk-Spec-Tests',
 	#tag : 'Palettes'
@@ -120,7 +120,7 @@ OPPaletteEntryTest >> testRegisterShortcutRespectsFormKeyboardFocus [
 		project := OPProject named: 'ShortcutTest'.
 		workbench := OPWorkbench new.
 		workbench openProject: project.
-		window := workbench open.
+		window := workbench window.
 		editor := OPEditor new.
 		editor owner: workbench.
 		editor instVarNamed: #workbench put: workbench.

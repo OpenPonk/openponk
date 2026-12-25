@@ -28,11 +28,7 @@ OPGuideQuickSetupPresenter >> applyThemeChoice: aThemeChoice [
 { #category : 'private' }
 OPGuideQuickSetupPresenter >> applyVisibility: aBoolean toPresenter: aPresenter [
 
-	aPresenter withAdapterDo: [ :anAdapter |
-			anAdapter widget ifNotNil: [ :aMorph |
-					aMorph
-						visible: aBoolean;
-						disableTableLayout: aBoolean not ] ]
+	aPresenter withAdapterDo: [ :anAdapter | anAdapter widget ifNotNil: [ :aMorph | self setMorph: aMorph visible: aBoolean ] ]
 ]
 
 { #category : 'private' }
@@ -151,6 +147,20 @@ OPGuideQuickSetupPresenter >> relayoutContainerHierarchy [
 							containerPanel owner ifNotNil: [ :outerContainer | outerContainer layoutChanged ] ] ] ]
 ]
 
+{ #category : 'private' }
+OPGuideQuickSetupPresenter >> setMorph: aMorph visible: aBoolean [
+
+	aBoolean
+		ifTrue: [
+				aMorph
+					disableTableLayout: false;
+					visible: true ]
+		ifFalse: [
+				aMorph
+					visible: false;
+					disableTableLayout: true ]
+]
+
 { #category : 'accessing - spec' }
 OPGuideQuickSetupPresenter >> settingsButton [
 
@@ -168,9 +178,7 @@ OPGuideQuickSetupPresenter >> updateCheckBoxesRowVisibility: aBoolean [
 
 	(checkboxesRowLayout isNotNil and: [ checkboxesRowLayout adapter isNotNil ]) ifFalse: [ ^ self ].
 	checkboxesRowLayout adapter widget ifNotNil: [ :rowMorph |
-			rowMorph
-				visible: aBoolean;
-				disableTableLayout: aBoolean not.
+			self setMorph: rowMorph visible: aBoolean.
 			aBoolean
 				ifTrue: [ rowMorph vResizing: #shrinkWrap ]
 				ifFalse: [

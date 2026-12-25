@@ -3,7 +3,7 @@ Unit tests for the interactive quick-setup presenter embedded in user guide topi
 "
 Class {
 	#name : 'OPGuideQuickSetupPresenterTest',
-	#superclass : 'TestCase',
+	#superclass : 'OPAbstractUITest',
 	#instVars : [
 		'presenter',
 		'originalLightCanvas',
@@ -14,6 +14,23 @@ Class {
 	#package : 'OpenPonk-Spec-Tests',
 	#tag : 'Guide'
 }
+
+{ #category : 'helpers' }
+OPGuideQuickSetupPresenterTest >> recordLayoutStatesFor: aMorphCollection onParent: aParentMorph into: aCollection during: aBlock [
+
+	| isProbing |
+	isProbing := false.
+	aParentMorph stub layoutChanged will: [
+			isProbing ifFalse: [
+					isProbing := true.
+					[
+						aCollection addAll: (aMorphCollection collect: [ :eachMorph |
+									 {
+										 eachMorph visible.
+										 eachMorph disableTableLayout } ]).
+						aParentMorph doLayoutIn: aParentMorph bounds ] ensure: [ isProbing := false ] ] ].
+	^ aBlock ensure: [ aParentMorph recoverFromGHMutation ]
+]
 
 { #category : 'running' }
 OPGuideQuickSetupPresenterTest >> setUp [
@@ -114,4 +131,48 @@ OPGuideQuickSetupPresenterTest >> testThemeDropListAndActionButtonsDispatchCorre
 			PolymorphSystemSettings recoverFromGHMutation.
 			OPZoomer recoverFromGHMutation.
 			StSettingsBrowser recoverFromGHMutation ]
+]
+
+{ #category : 'tests' }
+OPGuideQuickSetupPresenterTest >> testThemeVisibilityTransitionsNeverExposeVisibleWithDisabledTableLayout [
+
+	| rowMorph lightCanvasMorph lightExportMorph observedRowStates observedCheckboxStates |
+	observedRowStates := OrderedCollection new.
+	observedCheckboxStates := OrderedCollection new.
+	[
+		(OPDiagramTheme stub isDarkUITheme: Any) willReturn: false.
+		OPDiagramTheme stub current willReturn: OPDiagramTheme light.
+		window := presenter open.
+		self currentWorld doOneCycleNow.
+
+		rowMorph := (presenter instVarNamed: #checkboxesRowLayout) adapter widget.
+		lightCanvasMorph := presenter lightCanvasCheckBox adapter widget.
+		lightExportMorph := presenter lightExportCheckBox adapter widget.
+
+		self
+			recordLayoutStatesFor: { rowMorph }
+			onParent: rowMorph owner
+			into: observedRowStates
+			during: [
+					self
+						recordLayoutStatesFor: {
+								lightCanvasMorph.
+								lightExportMorph }
+						onParent: lightCanvasMorph owner
+						into: observedCheckboxStates
+						during: [
+								(OPDiagramTheme stub isDarkUITheme: Any) willReturn: true.
+								OPDiagramTheme stub current willReturn: OPDiagramTheme dark.
+								presenter refreshFromSettings.
+
+								OPDiagramTheme stub current willReturn: OPDiagramTheme light.
+								presenter refreshFromSettings.
+
+								(OPDiagramTheme stub isDarkUITheme: Any) willReturn: false.
+								presenter refreshFromSettings ] ] ] ensure: [ OPDiagramTheme recoverFromGHMutation ].
+
+	self denyEmpty: observedRowStates.
+	self denyEmpty: observedCheckboxStates.
+	self denyCollection: observedRowStates includesAny: { #( true true ) }.
+	self denyCollection: observedCheckboxStates includesAny: { #( true true ) }
 ]

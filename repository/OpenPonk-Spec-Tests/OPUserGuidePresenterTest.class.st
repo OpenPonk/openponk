@@ -3,7 +3,7 @@ Unit and UI integration tests for the in-Pharo OpenPonk user guide window, navig
 "
 Class {
 	#name : 'OPUserGuidePresenterTest',
-	#superclass : 'TestCase',
+	#superclass : 'OPAbstractUITest',
 	#instVars : [
 		'registry',
 		'catalog',
@@ -245,6 +245,39 @@ OPUserGuidePresenterTest >> testQuickSetupSitsAtBottomCollapsesCleanlyWithoutGro
 	guide navigateToTopic: (catalog topicWithId: 'welcome').
 	self currentWorld doOneCycleNow.
 	self assert: containerMorph height equals: initialHeight
+]
+
+{ #category : 'tests' }
+OPUserGuidePresenterTest >> testQuickSetupVisibilityTransitionsNeverExposeVisibleWithDisabledTableLayout [
+
+	| containerMorph parentMorph observedStates isProbing |
+	window := guide open.
+	self currentWorld doOneCycleNow.
+
+	containerMorph := (guide instVarNamed: #widgetContainerLayout) adapter widget.
+	parentMorph := containerMorph owner.
+	observedStates := OrderedCollection new.
+	isProbing := false.
+
+	parentMorph stub layoutChanged will: [
+			isProbing ifFalse: [
+					isProbing := true.
+					[
+						observedStates add: {
+								containerMorph visible.
+								containerMorph disableTableLayout }.
+						parentMorph doLayoutIn: parentMorph bounds ] ensure: [ isProbing := false ] ] ].
+	[
+		guide navigateToTopic: (catalog topicWithId: 'shortcuts').
+		self assert: containerMorph height equals: 0.
+		guide navigateToTopic: (catalog topicWithId: 'welcome') ] ensure: [ parentMorph recoverFromGHMutation ].
+
+	self denyEmpty: observedStates.
+	self denyCollection: observedStates includesAny: { #( true true ) }.
+	self assert: containerMorph visible description: 'Quick Setup container should be visible after returning to welcome'.
+	self
+		deny: containerMorph disableTableLayout
+		description: 'Quick Setup container must re-enable table layout after returning to welcome'
 ]
 
 { #category : 'tests' }

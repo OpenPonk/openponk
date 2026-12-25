@@ -3,7 +3,7 @@ Validates modal dialog configuration, lazy content generation, and file writing 
 "
 Class {
 	#name : 'OPExportFileDialogTest',
-	#superclass : 'TestCase',
+	#superclass : 'OPAbstractUITest',
 	#category : 'OpenPonk-Spec-Tests-Dialogs',
 	#package : 'OpenPonk-Spec-Tests',
 	#tag : 'Dialogs'

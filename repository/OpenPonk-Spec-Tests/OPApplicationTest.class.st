@@ -3,7 +3,7 @@ Verifies OpenPonk Spec application backend validation, startup entry point, icon
 "
 Class {
 	#name : 'OPApplicationTest',
-	#superclass : 'TestCase',
+	#superclass : 'OPAbstractUITest',
 	#category : 'OpenPonk-Spec-Tests-Application',
 	#package : 'OpenPonk-Spec-Tests',
 	#tag : 'Application'

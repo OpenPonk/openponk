@@ -14,3 +14,11 @@ OPCanvasSVGExporter >> roassalExporter [
 
 	^ self canvas svgCairoExporter
 ]
+
+{ #category : 'hooks' }
+OPCanvasSVGExporter >> setupExporter [
+
+	^ super setupExporter
+		  cameraSetter: OPRSZoomToShapesSetter new;
+		  yourself
+]

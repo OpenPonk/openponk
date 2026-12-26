@@ -193,3 +193,12 @@ OPExportFileDialogTest >> testExportImageDialogZoomInputAndConfirmation [
 	dialog confirmed.
 	self assert: capturedZoom equals: RSCamera new scale
 ]
+
+{ #category : 'tests' }
+OPExportFileDialogTest >> testExportImageDialogZoomInputWidthAccommodatesFourDigits [
+
+	| dialog zoomConstraint |
+	dialog := OPExportDiagramRasterDialog new.
+	zoomConstraint := dialog optionsLayout constraintsFor: dialog zoomText.
+	self assert: zoomConstraint width >= 48 description: 'Zoom input width must fit four-digit percentages'
+]

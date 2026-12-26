@@ -42,6 +42,62 @@ OPCanvasExporterTest >> testBaseCanvasExporterRoassalExporterIsSubclassResponsib
 ]
 
 { #category : 'tests' }
+OPCanvasExporterTest >> testEmptyCanvasSilentSvgPdfFallbackAndSurfaceRestoreOnError [
+
+	| emptyProject emptyContainer emptyDiagram emptyCanvas emptyProjectController emptyController svgFile pdfFile svgContent morph originalSurface fakeSurface failingExporter |
+	emptyProject := OPProject new.
+	emptyContainer := OPTestContainerModel new.
+	emptyProject addModel: emptyContainer.
+	emptyCanvas := RSCanvas new.
+	emptyCanvas createMorph.
+	emptyDiagram := OPOpenPonkDiagram forModelElement: emptyContainer.
+	emptyDiagram canvas: emptyCanvas.
+	emptyProject addDiagram: emptyDiagram.
+	emptyProjectController := OPProjectController forProject: emptyProject.
+	emptyController := OPTestDiagramController new.
+	emptyProjectController addDiagramController: emptyController.
+	emptyController
+		model: emptyContainer;
+		diagramElement: emptyDiagram;
+		canvasPresenter: (OPCanvasPresenter new
+				 canvas: emptyCanvas;
+				 yourself).
+
+	svgFile := FileLocator temp / ('op-empty-export-{1}.svg' format: { UUID new asString }).
+	pdfFile := FileLocator temp / ('op-empty-export-{1}.pdf' format: { UUID new asString }).
+	[
+		OPCanvasSVGExporter exportSilentlyDiagramController: emptyController to: svgFile.
+		OPCanvasPDFExporter exportSilentlyDiagramController: emptyController to: pdfFile.
+		self assert: svgFile exists description: 'Silent SVG export on empty canvas must write a valid file'.
+		self assert: pdfFile exists description: 'Silent PDF export on empty canvas must write a valid file'.
+		svgContent := svgFile contents.
+		self assert: (svgContent includesSubstring: 'width="25"') description: 'Empty SVG must use non-degenerate 25pt width'.
+		self assert: (svgContent includesSubstring: 'height="25"') description: 'Empty SVG must use non-degenerate 25pt height'.
+
+		morph := emptyCanvas morph.
+		originalSurface := morph surface.
+		fakeSurface := Object new.
+		failingExporter := OPCanvasSVGExporter silent
+			                   diagramController: emptyController to: svgFile;
+			                   exportTheme: emptyController canvasPresenter diagramTheme;
+			                   yourself.
+		failingExporter stub setupExporter will: [
+				| failingRoassal |
+				failingRoassal := Mock new.
+				failingRoassal stub export will: [
+						morph surface: fakeSurface.
+						Error signal: 'simulated cairo failure' ].
+				failingRoassal ].
+		self
+			should: [ failingExporter export ]
+			raise: Error
+			withExceptionDo: [ :error | self assert: error messageText equals: 'simulated cairo failure' ].
+		self assert: morph surface identicalTo: originalSurface ] ensure: [
+			svgFile ensureDelete.
+			pdfFile ensureDelete ]
+]
+
+{ #category : 'tests' }
 OPCanvasExporterTest >> testExportFromDarkCanvasWithLightThemeExportsLightPixelsAndRestoresDarkCanvasEvenOnError [
 
 	| boundaryController tempPngFile tempSvgFile exportedForm cornerColor failingExporter observedExportShapeColor originalAlwaysExportLight |
@@ -100,6 +156,58 @@ OPCanvasExporterTest >> testExportFromDarkCanvasWithLightThemeExportsLightPixels
 			OPDiagramTheme alwaysExportLightTheme: originalAlwaysExportLight.
 			tempPngFile ensureDelete.
 			tempSvgFile ensureDelete ]
+]
+
+{ #category : 'tests' }
+OPCanvasExporterTest >> testExportRestoresRealSelectionAndHandlesWithoutSwitchingActiveTool [
+
+	| project model diagram workbench editor activeController entity entityController shape resizable tempFile creationTool |
+	OPPluginRegistry setDefaultForTesting.
+	[
+		project := OPProject named: 'Export Selection Restore Test'.
+		model := OPTestContainerModel new
+			         name: 'Root';
+			         yourself.
+		diagram := (OPOpenPonkDiagram forModelElement: model)
+			           name: 'Main';
+			           isOpen: true;
+			           isSelected: true;
+			           yourself.
+		project addModel: model.
+		project addDiagram: diagram.
+		workbench := OPWorkbench new.
+		workbench openProject: project.
+		[
+			editor := workbench focusedEditor.
+			activeController := editor diagramController.
+			entity := OPTestEntityModel new.
+			model add: entity.
+			entityController := activeController showInDiagramModel: entity.
+			shape := entityController roassalShape.
+			shape @ OPRSResizable.
+			resizable := shape propertyAt: OPRSResizable.
+			activeController selectControllers: { entityController }.
+			self assert: activeController selectedControllers asArray equals: { entityController }.
+			self deny: resizable handles identicalTo: nil.
+			self assertCollection: activeController canvas shapes includesAll: resizable handles.
+
+			tempFile := FileLocator temp / ('op-export-restore-{1}.png' format: { UUID new asString }).
+			[
+				editor canvasPresenter exportAsPng: tempFile.
+				self assert: tempFile exists description: 'Direct exportAsPng: must write PNG file'.
+				self assert: activeController selectedControllers asArray equals: { entityController }.
+				self deny: resizable handles identicalTo: nil.
+				self assertCollection: activeController canvas shapes includesAll: resizable handles.
+
+				activeController deselectAll.
+				creationTool := OPNodeCreationTool new
+					                palette: editor palette;
+					                factory: [ OPTestEntityController new ];
+					                yourself.
+				editor palette selectTool: creationTool.
+				editor canvasPresenter exportAsPng: tempFile.
+				self assert: editor palette selectedTool identicalTo: creationTool ] ensure: [ tempFile ensureDelete ] ] ensure: [
+			workbench close ] ] ensure: [ OPPluginRegistry resetDefault ]
 ]
 
 { #category : 'tests' }

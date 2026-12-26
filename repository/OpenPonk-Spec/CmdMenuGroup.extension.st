@@ -21,7 +21,8 @@ CmdMenuGroup >> buildSpecMenuOn: aMenu [
 						group addItem: [ :item |
 								item
 									name: self name;
-									icon: groupIcon.
+									icon: groupIcon;
+									enabled: [ self isMenuItemEnabled ].
 								self buildSpecSubMenuOn: item ] ] ]
 ]
 
@@ -32,4 +33,10 @@ CmdMenuGroup >> buildSpecSubMenuOn: aMenuItem [
 	menu := SpMenuPresenter newApplication: aMenuItem application.
 	aMenuItem subMenu: menu.
 	menu addGroup: [ :group | self buildSpecMenuInlineOn: group ]
+]
+
+{ #category : '*OpenPonk-Spec' }
+CmdMenuGroup >> isMenuItemEnabled [
+
+	^ self contents anySatisfy: [ :each | each isMenuItemEnabled ]
 ]

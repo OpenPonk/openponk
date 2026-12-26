@@ -981,27 +981,39 @@ OPDiagramControllerTest >> testWeakSubscriptionAllowsGarbageCollection [
 
 { #category : 'tests' }
 OPDiagramControllerTest >> testWithoutSelectionDoDeselectsAndRestoresSelection [
-	| mockEditor mockPalette mockTool targetController wasExecuted |
+
+	| mockEditor mockPalette selectionTool entity targetController wasExecuted headlessController |
 	mockEditor := Mock new.
 	mockPalette := Mock new.
-	mockTool := Mock new.
-	targetController := Mock new.
+	selectionTool := OPTestSelectionTool new.
+	entity := OPTestEntityModel new.
+	model add: entity.
+	targetController := controller showInDiagramModel: entity.
 	wasExecuted := false.
 
 	mockEditor stub palette willReturn: mockPalette.
 	mockPalette stub selectSelectionTool willReturn: mockPalette.
-	mockPalette stub selectedTool willReturn: mockTool.
-	mockTool stub deselect.
-	mockTool stub selectedControllers willReturn: { targetController }.
-	mockTool stub selectedControllers: Any.
+	mockPalette stub selectedTool willReturn: selectionTool.
 
 	controller editor: mockEditor.
 	controller selectController: targetController.
+	self assert: selectionTool selectedControllers equals: { targetController }.
 
 	controller withoutSelectionDo: [
-		wasExecuted := true.
-		mockTool should receive deselect ].
+			wasExecuted := true.
+			self assert: selectionTool deselectCount equals: 1.
+			self assertEmpty: selectionTool selectedControllers ].
 
 	self assert: wasExecuted description: 'Execution block must be evaluated'.
-	mockTool should receive selectedControllers: { targetController }
+	self assert: selectionTool selectedControllers equals: { targetController }.
+
+	headlessController := OPTestDiagramController new.
+	self deny: headlessController hasSelectedCanvasShapes description: 'Controller without canvas must have no selected shapes'.
+	headlessController canvasPresenter: (OPHeadlessCanvasPresenter new
+			 canvas: RSCanvas new;
+			 yourself).
+	headlessController canvas removePropertyAt: OPRSSelectableCanvas ifAbsent: [ ].
+	self
+		deny: headlessController hasSelectedCanvasShapes
+		description: 'Canvas without OPRSSelectableCanvas must report no selected shapes'
 ]

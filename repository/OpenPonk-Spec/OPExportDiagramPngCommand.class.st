@@ -3,7 +3,7 @@ A canvas presenter command that rasterizes and saves the active diagram as a PNG
 "
 Class {
 	#name : 'OPExportDiagramPngCommand',
-	#superclass : 'OPDiagramCanvasCommand',
+	#superclass : 'OPExportDiagramCommand',
 	#category : 'OpenPonk-Spec-Commands-CanvasPresenter',
 	#package : 'OpenPonk-Spec',
 	#tag : 'Commands-CanvasPresenter'

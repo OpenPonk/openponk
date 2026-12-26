@@ -4,3 +4,9 @@ Extension { #name : 'CmdCommandMenuItem' }
 CmdCommandMenuItem >> buildSpecMenuOn: aGroup [
 	activator buildSpecMenuOn: aGroup
 ]
+
+{ #category : '*OpenPonk-Spec' }
+CmdCommandMenuItem >> isMenuItemEnabled [
+
+	^ activator isCommandEnabled
+]

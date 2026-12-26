@@ -66,6 +66,7 @@ OPCanvasPresenterTest >> testCanvasInitializesAndRefreshesThemeOnOPThemeChangedA
 
 { #category : 'tests' }
 OPCanvasPresenterTest >> testCommandContextAndDefaultExportFolderAndZoom [
+
 	| project container testCanvas diagram projectController diagramController workbench presenter diagramFile zoomed extentChanged |
 	project := OPProject new.
 	container := OPTestContainerModel new.
@@ -80,7 +81,9 @@ OPCanvasPresenterTest >> testCommandContextAndDefaultExportFolderAndZoom [
 	projectController workbench: workbench.
 	diagramController := OPTestDiagramController new.
 	projectController addDiagramController: diagramController.
-	presenter := OPCanvasPresenter new canvas: testCanvas; yourself.
+	presenter := OPCanvasPresenter new
+		             canvas: testCanvas;
+		             yourself.
 	diagramController
 		model: container;
 		diagramElement: diagram;
@@ -89,7 +92,9 @@ OPCanvasPresenterTest >> testCommandContextAndDefaultExportFolderAndZoom [
 	diagramController showInDiagramModel: (container add: OPTestEntityModel new).
 	diagramFile := FileSystem workingDirectory / 'dummy.opp'.
 	project storageFile: diagramFile.
-	presenter owner: (OPEditor new instVarNamed: #workbench put: workbench; yourself).
+	presenter owner: (OPEditor new
+			 instVarNamed: #workbench put: workbench;
+			 yourself).
 	self assert: presenter defaultExportFolder equals: FileSystem workingDirectory.
 	self assert: presenter createCommandContext class equals: OPRoassalShapeContext.
 	zoomed := false.
@@ -98,11 +103,9 @@ OPCanvasPresenterTest >> testCommandContextAndDefaultExportFolderAndZoom [
 	presenter whenExtentChangedDo: [ :evt | extentChanged := true ].
 	presenter zoom: 1.5.
 	self assert: presenter zoom closeTo: 1.5.
-	self
-		assert: zoomed
-		description: 'Changing zoom scale should invoke whenZoomChanged callback'.
+	self assert: zoomed description: 'Changing zoom scale should invoke whenZoomChanged callback'.
 	presenter zoom: 100.
-	self assert: presenter zoom closeTo: 1.5.
+	self assert: presenter zoom closeTo: 7.0.
 	presenter zoomToFit.
 	presenter signalUpdate
 ]
@@ -413,4 +416,74 @@ OPCanvasPresenterTest >> testThemeSubscriptionIsWeakMessageSend [
 		self assert: subscription action class identicalTo: WeakMessageSend.
 		self assert: subscription action receiver identicalTo: canvasPresenter.
 		self assert: subscription action selector equals: #refreshTheme ] ensure: [ canvasPresenter unsubscribeFromThemeChanges ]
+]
+
+{ #category : 'tests' }
+OPCanvasPresenterTest >> testWheelAndKeyZoomSynchronizeScrollbarsAfterTranslation [
+
+	| presenter canvas scrollbars afterWheelPos expectedWheelPos afterKeyPos expectedKeyPos |
+	presenter := OPCanvasPresenter new.
+	canvas := presenter canvas.
+	canvas add: (RSBox new
+			 size: 100;
+			 position: 0 @ 0;
+			 yourself).
+	canvas createMorph.
+	canvas morph extent: 400 @ 400.
+	canvas extent: 400 @ 400.
+	(canvas morph instVarNamed: #eventProcessor) lastMousePosition: 50 @ 50.
+	scrollbars := canvas controllerInteraction interactions detect: [ :each | each isKindOf: OPRSScrollBarsCanvasInteraction ].
+
+	canvas announce: (RSMouseWheelEvent new
+			 canvas: canvas;
+			 direction: #up;
+			 yourself).
+	afterWheelPos := {
+		                 (scrollbars instVarNamed: #horizontal) position.
+		                 (scrollbars instVarNamed: #vertical) position }.
+	scrollbars updateBasicScrollbars.
+	expectedWheelPos := {
+		                    (scrollbars instVarNamed: #horizontal) position.
+		                    (scrollbars instVarNamed: #vertical) position }.
+	self assert: afterWheelPos first closeTo: expectedWheelPos first precision: 0.01.
+	self assert: afterWheelPos second closeTo: expectedWheelPos second precision: 0.01.
+
+	canvas announce: (RSKeyDown new
+			 canvas: canvas;
+			 keyName: #+;
+			 yourself).
+	afterKeyPos := {
+		               (scrollbars instVarNamed: #horizontal) position.
+		               (scrollbars instVarNamed: #vertical) position }.
+	scrollbars updateBasicScrollbars.
+	expectedKeyPos := {
+		                  (scrollbars instVarNamed: #horizontal) position.
+		                  (scrollbars instVarNamed: #vertical) position }.
+	self assert: afterKeyPos first closeTo: expectedKeyPos first precision: 0.01.
+	self assert: afterKeyPos second closeTo: expectedKeyPos second precision: 0.01
+]
+
+{ #category : 'tests' }
+OPCanvasPresenterTest >> testZoomClampsToConfigurationLimitsAndEmptyZoomToFitRecenters [
+
+	| presenter toolbar |
+	presenter := OPCanvasPresenter newApplication: SpApplication defaultApplication.
+	toolbar := OPZoomToolbarPresenter newApplication: SpApplication defaultApplication model: presenter.
+	presenter zoom: 100.
+	self assert: presenter zoom closeTo: 7.0 precision: 0.001.
+	presenter zoom: 0.001.
+	self assert: presenter zoom closeTo: 0.04 precision: 0.001.
+
+	presenter zoom: 3.81.
+	toolbar zoomIn.
+	self assert: presenter zoom closeTo: 3.81 * 1.25 precision: 0.001.
+
+	presenter zoom: 5.5.
+	toolbar zoomOut.
+	self assert: presenter zoom closeTo: 5.5 * 0.8 precision: 0.001.
+
+	presenter canvas camera translateTo: 120 @ -80.
+	presenter zoomToFit.
+	self assert: presenter zoom closeTo: 1.0 precision: 0.001.
+	self assert: presenter canvas camera position closeTo: 0 @ 0 precision: 0.001
 ]

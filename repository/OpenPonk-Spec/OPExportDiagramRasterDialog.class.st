@@ -62,7 +62,7 @@ OPExportDiagramRasterDialog >> optionsLayout [
 		  add: exportLightThemeCheckBox expand: false;
 		  add: SpNullPresenter new;
 		  add: zoomLabel expand: false;
-		  add: zoomText width: 30;
+		  add: zoomText width: 48;
 		  add: zoomPercentageLabel expand: false;
 		  yourself
 ]

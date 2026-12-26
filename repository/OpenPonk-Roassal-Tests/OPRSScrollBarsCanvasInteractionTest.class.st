@@ -58,3 +58,56 @@ OPRSScrollBarsCanvasInteractionTest >> testRepeatedScrollUpdatesDoNotDuplicateAn
 
 	self assert: canvas animations size equals: 1
 ]
+
+{ #category : 'tests' }
+OPRSScrollBarsCanvasInteractionTest >> testZoomableInteractionHandlesInstantNoOpAndAnimatedZoom [
+
+	| canvas scrollbars spacePoint scaleEvents |
+	canvas := RSCanvas new.
+	canvas add: (RSBox new
+			 size: 100;
+			 position: 0 @ 0;
+			 yourself).
+	canvas createMorph.
+	canvas morph extent: 400 @ 400.
+	scrollbars := OPRSScrollBarsCanvasInteraction new.
+	canvas @ (RSCanvasController new
+		 interactionsFromArray: {
+				 OPRSZoomableCanvasInteraction new.
+				 scrollbars };
+		 configuration: (OPRSControlConfiguration new
+				  noLegend;
+				  shouldAnimateZoom: false;
+				  yourself)).
+	canvas extent: 400 @ 400.
+
+	scaleEvents := OrderedCollection new.
+	canvas when: RSScaleChangedEvent do: [ :event | scaleEvents add: event ] for: self.
+	spacePoint := canvas camera fromPixelToSpace: 50 @ 50.
+
+	OPRSZoomableCanvasInteraction
+		zoomMove: canvas
+		pixelPosition: 50 @ 50
+		spacePosition: spacePoint
+		newScale: 1.0
+		useAnimation: false.
+	self assertEmpty: scaleEvents.
+
+	OPRSZoomableCanvasInteraction
+		zoomMove: canvas
+		pixelPosition: 50 @ 50
+		spacePosition: spacePoint
+		newScale: 2.0
+		useAnimation: false.
+	self assert: scaleEvents size equals: 1.
+	self assert: scaleEvents first oldScale closeTo: 1.0 precision: 0.001.
+	self assert: scaleEvents first newScale closeTo: 2.0 precision: 0.001.
+
+	OPRSZoomableCanvasInteraction
+		zoomMove: canvas
+		pixelPosition: 50 @ 50
+		spacePosition: spacePoint
+		newScale: 1.5
+		useAnimation: true.
+	self denyEmpty: canvas animations
+]

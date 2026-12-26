@@ -66,6 +66,69 @@ OPDiagramCanvasCommandTest >> testExportAndInspectDiagramCommandsExecute [
 ]
 
 { #category : 'tests' }
+OPDiagramCanvasCommandTest >> testExportCommandsAndGroupDisableDynamicallyAndInformWhenCanvasIsEmpty [
+
+	| project container diagram projectController mockWorkbench editor presenter commanderMenu specMenu topItems exportGroupItem exportSubItems showHideItem uiManager informedMessages |
+	OPPluginRegistry setDefaultForTesting.
+	[
+		project := OPProject named: 'Empty Export Menu Test'.
+		container := OPTestContainerModel new
+			             name: 'Root';
+			             yourself.
+		project addModel: container.
+		diagram := (OPOpenPonkDiagram forModelElement: container)
+			           name: 'Main';
+			           yourself.
+		project addDiagram: diagram.
+		projectController := OPProjectController forProject: project.
+		mockWorkbench := Mock new.
+		mockWorkbench stub projectController willReturn: projectController.
+		mockWorkbench stub workbench willReturn: mockWorkbench.
+		mockWorkbench stub announcer willReturn: Announcer new.
+		editor := (OPEditor on: OPTestPlugin new)
+			          workbench: mockWorkbench;
+			          yourself.
+		editor openEmptyModel: container.
+		editor diagramController diagramElement: diagram.
+		presenter := editor canvasPresenter.
+
+		commanderMenu := OPDiagramMenuActivation buildMenuInContext: (CmdSimpleToolContext for: presenter).
+		specMenu := SpMenuPresenter newApplication: SpApplication defaultApplication.
+		commanderMenu buildSpecMenuOn: specMenu.
+
+		topItems := specMenu menuGroups flatCollect: #menuItems.
+		showHideItem := topItems detect: [ :each | each name includesSubstring: 'Show' ].
+		self assert: showHideItem isEnabled value description: 'Standard non-export diagram command must remain enabled on empty canvas'.
+
+		exportGroupItem := topItems detect: [ :each | each name = 'Export diagram as...' ].
+		exportSubItems := exportGroupItem subMenu menuGroups flatCollect: #menuItems.
+		self assert: exportSubItems size equals: 3.
+		self deny: exportGroupItem isEnabled value description: 'Export submenu must be disabled when canvas has no shapes'.
+		exportSubItems do: [ :eachItem |
+			self deny: eachItem isEnabled value description: 'Export command menu item must be disabled when canvas is empty' ].
+
+		informedMessages := OrderedCollection new.
+		uiManager := UIManager default.
+		(uiManager stub inform: Any) will: [ :message | informedMessages add: message ].
+		[
+			presenter exportAsPng.
+			presenter exportAsSvg.
+			presenter exportAsPdf.
+			self assert: informedMessages size equals: 3.
+			self
+				assert: (informedMessages allSatisfy: [ :each | each = 'Cannot export an empty diagram.' ])
+				description: 'Interactive export on empty canvas must inform the user' ] ensure: [ uiManager recoverFromGHMutation ].
+
+		presenter canvas add: (RSBox new
+				 size: 20;
+				 yourself).
+		self assert: exportGroupItem isEnabled value description: 'Export submenu must re-enable once a shape exists'.
+		exportSubItems do: [ :eachItem |
+			self assert: eachItem isEnabled value description: 'Export command menu item must re-enable once a shape exists' ] ] ensure: [
+		OPPluginRegistry resetDefault ]
+]
+
+{ #category : 'tests' }
 OPDiagramCanvasCommandTest >> testShowHideElementsInDiagramCommandExecuteOpensWindow [
 
 	| existingWindows project container diagram projectController mockWorkbench testEditor command openedWindows |

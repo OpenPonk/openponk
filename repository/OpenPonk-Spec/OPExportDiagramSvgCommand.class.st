@@ -3,7 +3,7 @@ A canvas presenter command that serializes the current diagram view into a scala
 "
 Class {
 	#name : 'OPExportDiagramSvgCommand',
-	#superclass : 'OPDiagramCanvasCommand',
+	#superclass : 'OPExportDiagramCommand',
 	#category : 'OpenPonk-Spec-Commands-CanvasPresenter',
 	#package : 'OpenPonk-Spec',
 	#tag : 'Commands-CanvasPresenter'

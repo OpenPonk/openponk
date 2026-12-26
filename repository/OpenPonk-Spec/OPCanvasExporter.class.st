@@ -81,13 +81,13 @@ OPCanvasExporter >> diagramController: aDiagramController to: aFileReference [
 OPCanvasExporter >> export [
 
 	| jobBlock |
-	self diagramController deselectAll.
-
 	jobBlock := [ :job |
 		            job title: 'Exporting diagram'.
-		            [ self diagramController withoutHighlightsDo: [ self exportInJob: job ] ] ensure: [
-				            job progress: 0.8.
-				            self canvas signalUpdate ] ].
+		            [
+		            self diagramController withoutSelectionDo: [ self diagramController withoutHighlightsDo: [ self exportInJob: job ] ] ]
+			            ensure: [
+					            job progress: 0.8.
+					            self canvas signalUpdate ] ].
 
 	silently ifTrue: [ ^ jobBlock value: Job new ].
 	jobBlock asJob run.
@@ -98,7 +98,12 @@ OPCanvasExporter >> export [
 { #category : 'private - actions' }
 OPCanvasExporter >> exportInJob: job [
 
-	self withExportThemeDo: [ self setupExporter export ]
+	self withExportThemeDo: [
+			| morph previousSurface |
+			morph := self canvas morph.
+			previousSurface := morph ifNotNil: [ morph surface ].
+			[ self setupExporter export ] ensure: [
+				(morph isNotNil and: [ morph surface ~~ previousSurface ]) ifTrue: [ morph surface: previousSurface ] ] ]
 ]
 
 { #category : 'accessing' }

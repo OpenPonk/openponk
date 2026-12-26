@@ -12,5 +12,12 @@ CmdCommandActivator >> buildSpecMenuOn: aGroup [
 			item
 				name: self menuItemName;
 				icon: menuIcon;
+				enabled: [ self isCommandEnabled ];
 				action: [ self executeCommand ] ]
+]
+
+{ #category : '*OpenPonk-Spec' }
+CmdCommandActivator >> isCommandEnabled [
+
+	^ command class isEnabledInContext: context
 ]

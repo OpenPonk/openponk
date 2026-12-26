@@ -4,3 +4,9 @@ Extension { #name : 'CmdMenuItem' }
 CmdMenuItem >> buildSpecMenuOn: aMenu [
 	self subclassResponsibility
 ]
+
+{ #category : '*OpenPonk-Spec' }
+CmdMenuItem >> isMenuItemEnabled [
+
+	^ self subclassResponsibility
+]

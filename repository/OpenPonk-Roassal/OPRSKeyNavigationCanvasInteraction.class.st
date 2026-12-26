@@ -22,3 +22,12 @@ OPRSKeyNavigationCanvasInteraction >> processKeyDown: evt [
 		^ self zoomOut: evt canvas ].
 	^ super processKeyDown: evt
 ]
+
+{ #category : 'events' }
+OPRSKeyNavigationCanvasInteraction >> zoomMove: aCanvas delta: delta [
+
+	OPRSZoomableCanvasInteraction
+		zoomMove: aCanvas
+		newScale: (self scaleFor: aCanvas camera scale * delta)
+		useAnimation: self configuration shouldAnimateZoom
+]

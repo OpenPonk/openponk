@@ -14,3 +14,11 @@ OPCanvasPDFExporter >> roassalExporter [
 
 	^ self canvas pdfExporter
 ]
+
+{ #category : 'hooks' }
+OPCanvasPDFExporter >> setupExporter [
+
+	^ super setupExporter
+		  cameraSetter: OPRSZoomToShapesSetter new;
+		  yourself
+]

@@ -102,9 +102,18 @@ OPCanvasPresenter >> editor [
 	^ self owner
 ]
 
+{ #category : 'private' }
+OPCanvasPresenter >> ensureExportableShapesIfEmpty: aBlock [
+
+	self hasExportableShapes ifTrue: [ ^ self ].
+	UIManager default inform: 'Cannot export an empty diagram.'.
+	^ aBlock value
+]
+
 { #category : 'toolbar' }
 OPCanvasPresenter >> exportAsPdf [
 
+	self ensureExportableShapesIfEmpty: [ ^ self ].
 	self
 		exportWithSaveDialogTitle: 'Choose a PDF file to export the diagram'
 		extension: 'pdf'
@@ -116,17 +125,17 @@ OPCanvasPresenter >> exportAsPdf [
 OPCanvasPresenter >> exportAsPng [
 
 	| dialog |
+	self ensureExportableShapesIfEmpty: [ ^ self ].
 	dialog := (OPExportDiagramRasterDialog newApplication: self application)
 		          title: 'Choose a PNG file to export the diagram';
 		          nameText: (self defaultExportFileNameWithExtension: 'png');
 		          defaultFolder: self defaultExportFolder;
 		          okAction: [ :file :zoom :exportTheme |
-				          self exportWithCleanCanvasDo: [
-							          OPCanvasPNGExporter
-								          exportDiagramController: diagramController
-								          to: file
-								          zoom: zoom
-								          theme: exportTheme ] ];
+				          OPCanvasPNGExporter
+					          exportDiagramController: diagramController
+					          to: file
+					          zoom: zoom
+					          theme: exportTheme ];
 		          extensions: #( png ) named: 'PNG images';
 		          yourself.
 	dialog openModal
@@ -143,6 +152,7 @@ OPCanvasPresenter >> exportAsPng: aFile [
 { #category : 'toolbar' }
 OPCanvasPresenter >> exportAsSvg [
 
+	self ensureExportableShapesIfEmpty: [ ^ self ].
 	self
 		exportWithSaveDialogTitle: 'Choose a SVG file to export the diagram'
 		extension: 'svg'
@@ -168,11 +178,16 @@ OPCanvasPresenter >> exportWithSaveDialogTitle: aTitleString extension: anExtens
 		          nameText: (self defaultExportFileNameWithExtension: anExtensionString);
 		          defaultFolder: self defaultExportFolder;
 		          okAction: [ :file :exportTheme |
-			          self exportWithCleanCanvasDo: [
-					          anExporterClass exportDiagramController: diagramController to: file theme: exportTheme ] ];
+			          anExporterClass exportDiagramController: diagramController to: file theme: exportTheme ];
 		          extensions: { anExtensionString asSymbol } named: aFileTypeName;
 		          yourself.
 	dialog openModal
+]
+
+{ #category : 'testing' }
+OPCanvasPresenter >> hasExportableShapes [
+
+	^ self canvas shapes isNotEmpty
 ]
 
 { #category : 'initialization' }
@@ -196,7 +211,7 @@ OPCanvasPresenter >> initializeCanvas: aCanvas [
 							  hasDraggableAnimation: false;
 							  yourself).
 						 OPRSKeyNavigationCanvasInteraction new.
-						 RSZoomableCanvasInteraction new.
+						 OPRSZoomableCanvasInteraction new.
 						 OPRSScrollBarsCanvasInteraction new };
 				 configuration: (OPRSControlConfiguration new
 						  noLegend;
@@ -281,9 +296,10 @@ OPCanvasPresenter >> zoom: aScale [
 	"1: default zoom
 	 2: zoomed in to 200%"
 
-	(aScale between: 0.05 and: 4)
-		ifFalse: [ ^ self ].
-	self canvas camera scale: aScale.
+	| configuration clampedScale |
+	configuration := self canvas controllerInteraction configuration.
+	clampedScale := (aScale min: configuration maxScale) max: configuration minScale.
+	self canvas camera scale: clampedScale.
 	self canvas signalUpdate
 ]
 
@@ -291,6 +307,10 @@ OPCanvasPresenter >> zoom: aScale [
 OPCanvasPresenter >> zoomToFit [
 
 	self canvas shapes
-		ifEmpty: [ self canvas camera scale: 1 ]
+		ifEmpty: [
+				self canvas camera
+					scale: 1;
+					translateTo: 0 @ 0.
+				self canvas signalUpdate ]
 		ifNotEmpty: [ self canvas zoomToFit ]
 ]

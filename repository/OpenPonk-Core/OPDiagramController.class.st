@@ -454,6 +454,16 @@ OPDiagramController >> hasControllerForRoassalShape: aRoassalShape [
 		  true ]
 ]
 
+{ #category : 'selection' }
+OPDiagramController >> hasSelectedCanvasShapes [
+
+	canvasPresenter ifNil: [ ^ false ].
+	^ canvasPresenter canvas
+		  propertyAt: OPRSSelectableCanvas
+		  ifPresent: [ :interaction | interaction selectedShapes isNotEmpty ]
+		  ifAbsent: [ false ]
+]
+
 { #category : 'testing' }
 OPDiagramController >> hasSupportForModel: aModel [
 	^ controllerFactory hasControllerFor: aModel
@@ -664,9 +674,19 @@ OPDiagramController >> selectController: aController [
 
 { #category : 'selection' }
 OPDiagramController >> selectControllers: aCollectionOfControllers [
+
+	| controllersArray |
+	controllersArray := aCollectionOfControllers asArray.
 	self editor ifNotNil: [ :activeEditor |
-		activeEditor palette selectSelectionTool selectedTool
-			selectedControllers: aCollectionOfControllers asArray ]
+		activeEditor palette selectSelectionTool selectedTool selectedControllers: controllersArray ].
+	self canvas ifNotNil: [ :activeCanvas |
+			activeCanvas propertyAt: OPRSSelectableCanvas ifPresent: [ :selectableCanvas |
+					| renderedShapes |
+					renderedShapes := (controllersArray select: #isRendered thenCollect: #roassalShape) asGroup.
+					selectableCanvas selectShapes: renderedShapes byEvent: (RSMouseClick new
+							 canvas: activeCanvas;
+							 position: 0 @ 0;
+							 yourself) ] ]
 ]
 
 { #category : 'selection' }
@@ -897,11 +917,12 @@ OPDiagramController >> withoutHighlightsDo: aBlock [
 
 { #category : 'selection' }
 OPDiagramController >> withoutSelectionDo: aBlock [
+
 	| previousControllers |
 	previousControllers := self selectedControllers copy.
+	(previousControllers isEmpty and: [ self hasSelectedCanvasShapes not ]) ifTrue: [ ^ aBlock value ].
 	self deselectAll.
-	^ [ aBlock value ] ensure: [ 
-		self selectControllers: previousControllers ]
+	^ [ aBlock value ] ensure: [ previousControllers ifNotEmpty: [ self selectControllers: previousControllers ] ]
 ]
 
 { #category : 'accessing' }

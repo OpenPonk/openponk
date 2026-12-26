@@ -3,7 +3,7 @@ A canvas presenter command that renders and exports the active diagram layout in
 "
 Class {
 	#name : 'OPExportDiagramPdfCommand',
-	#superclass : 'OPDiagramCanvasCommand',
+	#superclass : 'OPExportDiagramCommand',
 	#category : 'OpenPonk-Spec-Commands-CanvasPresenter',
 	#package : 'OpenPonk-Spec',
 	#tag : 'Commands-CanvasPresenter'

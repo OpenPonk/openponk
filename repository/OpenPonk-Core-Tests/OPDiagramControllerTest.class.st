@@ -782,6 +782,7 @@ OPDiagramControllerTest >> testSelectController [
 
 { #category : 'tests' }
 OPDiagramControllerTest >> testSelfQueriesAndMouseInteractionsAndSelectionBranches [
+
 	| entityA controllerA mockEditor mockPalette nonSelectionTool dummySelectionTool mockTool mockForm selectableCanvas |
 	entityA := OPTestEntityModel new.
 	model add: entityA.
@@ -789,9 +790,7 @@ OPDiagramControllerTest >> testSelfQueriesAndMouseInteractionsAndSelectionBranch
 
 	self assert: (controller controllerForModel: model) identicalTo: controller.
 	self assert: (controller controllerForModel: model ifNone: [ nil ]) identicalTo: controller.
-	self
-		assert: (controller controllerForModel: model ifFound: [ :found | found ] ifNone: [ nil ])
-		identicalTo: controller.
+	self assert: (controller controllerForModel: model ifFound: [ :found | found ] ifNone: [ nil ]) identicalTo: controller.
 	self assert: (controller controllerForRoassalShape: controller canvas) identicalTo: controller.
 	self assert: (controller controllerForRoassalShape: controller canvas ifNone: [ nil ]) identicalTo: controller.
 
@@ -799,7 +798,7 @@ OPDiagramControllerTest >> testSelfQueriesAndMouseInteractionsAndSelectionBranch
 
 	mockEditor := Mock new.
 	mockPalette := Mock new.
-	nonSelectionTool := OPCreationTool new.
+	nonSelectionTool := Object new.
 	dummySelectionTool := OPDiagramController new.
 	mockTool := Mock new.
 	mockForm := Mock new.
@@ -831,11 +830,17 @@ OPDiagramControllerTest >> testSelfQueriesAndMouseInteractionsAndSelectionBranch
 	controller openInForm: controllerA viewModel.
 	mockForm should receive viewModel: controllerA viewModel.
 
-	controllerA roassalShape announce: (RSMouseEnter new shape: controllerA roassalShape; yourself).
+	controllerA roassalShape announce: (RSMouseEnter new
+			 shape: controllerA roassalShape;
+			 yourself).
 	mockTool should receive hoveredController: controllerA.
 
-	controllerA roassalShape announce: (RSMouseDoubleClick new shape: RSBox new; yourself).
-	controllerA roassalShape announce: (RSMouseDoubleClick new shape: controllerA roassalShape; yourself).
+	controllerA roassalShape announce: (RSMouseDoubleClick new
+			 shape: RSBox new;
+			 yourself).
+	controllerA roassalShape announce: (RSMouseDoubleClick new
+			 shape: controllerA roassalShape;
+			 yourself).
 	mockTool should receive selectedControllers: { controllerA }.
 	mockForm should receive focusFirstInput.
 
@@ -844,9 +849,10 @@ OPDiagramControllerTest >> testSelfQueriesAndMouseInteractionsAndSelectionBranch
 
 	controllerA roassalShape @ OPRSSelectable.
 	selectableCanvas := controller canvas propertyAt: OPRSSelectableCanvas.
-	selectableCanvas
-		selectShapes: (RSGroup with: controllerA roassalShape)
-		byEvent: (RSMouseClick new canvas: controller canvas; position: 0 @ 0; yourself).
+	selectableCanvas selectShapes: (RSGroup with: controllerA roassalShape) byEvent: (RSMouseClick new
+			 canvas: controller canvas;
+			 position: 0 @ 0;
+			 yourself).
 	mockTool stub deselect.
 	controller deselectAll.
 	self assertEmpty: selectableCanvas selectedShapes

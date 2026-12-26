@@ -329,9 +329,10 @@ OPProjectController >> redo [
 OPProjectController >> removeDiagram: aDiagram [
 
 	project removeDiagram: aDiagram.
-	self removeDiagramController: (controllers
-			 detect: [ :any | any diagramElement = aDiagram ]
-			 ifNone: [ ^ self ])
+	controllers
+		detect: [ :any | any diagramElement = aDiagram ]
+		ifFound: [ :matchingController | self removeDiagramController: matchingController ].
+	project announcer announce: (OPDiagramRemoved diagram: aDiagram)
 ]
 
 { #category : 'managing' }

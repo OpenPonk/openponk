@@ -366,6 +366,42 @@ OPProjectControllerTest >> testRemoveController [
 ]
 
 { #category : 'tests' }
+OPProjectControllerTest >> testRemoveDiagramAnnouncesDiagramRemoved [
+
+	| model firstDiagram secondDiagram thirdDiagram openController removedDiagrams |
+	model := OPTestContainerModel new.
+	project addModel: model.
+	firstDiagram := (OPOpenPonkDiagram forModelElement: model)
+		                name: 'First';
+		                yourself.
+	secondDiagram := (OPOpenPonkDiagram forModelElement: model)
+		                 name: 'Second';
+		                 yourself.
+	thirdDiagram := (OPOpenPonkDiagram forModelElement: model)
+		                name: 'Third';
+		                yourself.
+	project addDiagram: firstDiagram.
+	project addDiagram: secondDiagram.
+	project addDiagram: thirdDiagram.
+
+	openController := OPTestDiagramController new.
+	controller addDiagramController: openController.
+	openController
+		model: model;
+		diagramElement: secondDiagram.
+
+	removedDiagrams := OrderedCollection new.
+	project announcer when: OPDiagramRemoved do: [ :announcement | removedDiagrams add: announcement diagram ] for: self.
+	[
+		controller removeDiagram: secondDiagram.
+		self assert: openController projectController identicalTo: nil.
+		controller removeDiagram: thirdDiagram.
+		self assert: removedDiagrams asArray equals: {
+				secondDiagram.
+				thirdDiagram } ] ensure: [ project announcer unsubscribe: self ]
+]
+
+{ #category : 'tests' }
 OPProjectControllerTest >> testRemoveUnregisteredDiagramControllerDetachesProjectController [
 
 	| unregisteredController |

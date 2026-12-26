@@ -146,6 +146,27 @@ OPProjectBrowserTest >> testFixedWidthAndFixedHeightButtonsCenterContentSymmetri
 ]
 
 { #category : 'tests' }
+OPProjectBrowserTest >> testIconExtentForPluginsUsesLogicalPixelsAtHiDpiScale [
+
+	| icon16 plugin customRegistry hiDpiBrowser extent |
+	icon16 := (Form extent: 16 @ 16 depth: 32)
+		          fillColor: Color blue;
+		          yourself.
+	plugin := OPTestPlugin new.
+	plugin stub icon willReturn: icon16.
+	customRegistry := OPPluginRegistry new
+		                  add: plugin;
+		                  yourself.
+	self currentWorld stub displayScaleFactor willReturn: 2.
+	[
+		hiDpiBrowser := OPProjectBrowser newApplication: SpApplication defaultApplication model: customRegistry.
+		extent := hiDpiBrowser iconExtentForPlugins: { plugin }.
+		self assert: extent equals: 16 @ 16.
+		self assert: (hiDpiBrowser centeredIcon: icon16 inExtent: extent) identicalTo: icon16 ] ensure: [
+		self currentWorld recoverFromGHMutation ]
+]
+
+{ #category : 'tests' }
 OPProjectBrowserTest >> testInitialExtentClampsForStandardAndLargeScreens [
 
 	self assert: (OPProjectBrowser initialExtentForWorldExtent: 2560 @ 1369) equals: 900 @ 520.

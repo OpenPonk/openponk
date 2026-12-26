@@ -58,6 +58,67 @@ OPWorkbenchTest >> testClassQueriesDevelopmentModeAndSettings [
 ]
 
 { #category : 'tests' }
+OPWorkbenchTest >> testClosingUnfocusedTabPreservesTopToolbarMenusAndHandlesNoShape [
+
+	| project model diag1 diag2 diag3 editor1 menuNames unboundEditor |
+	project := OPProject named: 'Unfocused Close Test'.
+	model := OPTestContainerModel new
+		         name: 'RootPkg';
+		         yourself.
+	diag1 := (OPOpenPonkDiagram forModelElement: model)
+		         name: 'Main';
+		         isOpen: true;
+		         isSelected: true;
+		         yourself.
+	diag2 := (OPOpenPonkDiagram forModelElement: model)
+		         name: 'Secondary';
+		         isOpen: false;
+		         isSelected: false;
+		         yourself.
+	diag3 := (OPOpenPonkDiagram forModelElement: model)
+		         name: 'LazyUnfocused';
+		         isOpen: true;
+		         isSelected: false;
+		         yourself.
+	project addModel: model.
+	project addDiagram: diag1.
+	project addDiagram: diag2.
+	project addDiagram: diag3.
+
+	workbench openProject: project.
+	editor1 := workbench focusedEditor.
+	self assert: editor1 diagramController diagram identicalTo: diag1.
+
+	workbench openEditorOnDiagram: diag2.
+	workbench focusEditorOf: diag1.
+	self assert: workbench focusedEditor identicalTo: editor1.
+
+	workbench closeEditorOfDiagram: diag2.
+
+	self assert: workbench focusedEditor identicalTo: editor1.
+	menuNames := workbench topToolbar menu menuGroups first menuItems collect: #name.
+	self assertCollection: menuNames includesAll: #( 'Model' 'Diagram' ).
+
+	workbench closeEditorOfDiagram: diag3.
+	self assert: workbench focusedEditor identicalTo: editor1.
+	menuNames := workbench topToolbar menu menuGroups first menuItems collect: #name.
+	self assertCollection: menuNames includesAll: #( 'Model' 'Diagram' ).
+
+	workbench pageRemoved: workbench newNotebookPage.
+	self assert: workbench focusedEditor identicalTo: editor1.
+
+	unboundEditor := OPEditor on: OPTestPlugin new.
+	unboundEditor workbench: workbench.
+	unboundEditor openEmptyModel: model.
+	self assert: unboundEditor diagramController diagramElement isNoShape description: 'Unbound controller must hold OPNoShape'.
+	workbench instVarNamed: #focusedEditor put: unboundEditor.
+	workbench focusEditorOf: diag1.
+	self assert: workbench focusedEditor identicalTo: editor1.
+	workbench closedTabOfEditor: unboundEditor whileClosingWorkbench: false.
+	self assert: workbench focusedEditor identicalTo: editor1
+]
+
+{ #category : 'tests' }
 OPWorkbenchTest >> testF1ShortcutIsRegisteredAndOpensUserGuideForFocusedPlugin [
 
 	| windowPresenter helpAction testPlugin testEditor |
@@ -285,6 +346,43 @@ OPWorkbenchTest >> testRenameProjectDialogAndOpenModelAndOpenFromFile [
 	openedFromFileWb := capturedOpenBlock value: archiveFile.
 	[ self assert: openedFromFileWb project name equals: 'FromFile Project' ] ensure: [
 		openedFromFileWb ifNotNil: [ openedFromFileWb close ] ]
+]
+
+{ #category : 'tests' }
+OPWorkbenchTest >> testReopeningTabDeduplicatesSubscriptionsHandlesNilModelNameAndCloseUnsubscribesUndoManager [
+
+	| project model diagram modelViewModel closedDiagramController tabTitleSubscriptions undoSubscriptions |
+	project := OPProject named: 'Subscription Hygiene Test'.
+	model := OPTestContainerModel new.
+	diagram := (OPOpenPonkDiagram forModelElement: model)
+		           name: 'Main';
+		           isOpen: true;
+		           isSelected: true;
+		           yourself.
+	project addModel: model.
+	project addDiagram: diagram.
+
+	model stub name willReturn: nil.
+	[
+		workbench openProject: project.
+		self assert: (workbench pageFor: diagram) title equals: '[Main] '.
+		modelViewModel := workbench projectController viewModelRegistry viewModelFor: model.
+
+		3 timesRepeat: [
+				workbench closeEditorOfDiagram: diagram.
+				workbench openEditorOnDiagram: diagram ].
+
+		tabTitleSubscriptions := modelViewModel announcer subscriptions subscriptions select: [ :each | each subscriber == workbench ].
+		self assert: tabTitleSubscriptions size equals: 1.
+
+		closedDiagramController := workbench focusedEditor diagramController.
+		workbench close.
+
+		undoSubscriptions := workbench projectController undoManager announcer subscriptions subscriptions select: [ :each |
+			                     each subscriber == closedDiagramController ].
+		self assertEmpty: undoSubscriptions.
+		tabTitleSubscriptions := modelViewModel announcer subscriptions subscriptions select: [ :each | each subscriber == workbench ].
+		self assertEmpty: tabTitleSubscriptions ] ensure: [ model recoverFromGHMutation ]
 ]
 
 { #category : 'tests' }

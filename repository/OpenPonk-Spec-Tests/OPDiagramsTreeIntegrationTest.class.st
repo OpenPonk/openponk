@@ -71,6 +71,12 @@ OPDiagramsTreeIntegrationTest >> testActivateModelNodeDoesNotOpenSecondEditor [
 ]
 
 { #category : 'tests' }
+OPDiagramsTreeIntegrationTest >> testOpenProjectSelectsActiveDiagramInDiagramsTree [
+
+	self assert: workbench diagramsTree tree selectedItem identicalTo: diagram
+]
+
+{ #category : 'tests' }
 OPDiagramsTreeIntegrationTest >> testRenameDiagramReflectsInListAndSupportsUndoRedo [
 	| listPresenter modelViewModel |
 	listPresenter := workbench diagramsTree.

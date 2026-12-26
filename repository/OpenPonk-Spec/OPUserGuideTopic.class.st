@@ -128,11 +128,19 @@ OPUserGuideTopic >> filePath: aStringOrNil [
 { #category : 'filtering' }
 OPUserGuideTopic >> filteredForPluginNames: aPluginNameSet [
 
-	| filteredChildren |
+	^ self filteredForPluginNames: aPluginNameSet inheritedDocsRoot: nil
+]
+
+{ #category : 'filtering' }
+OPUserGuideTopic >> filteredForPluginNames: aPluginNameSet inheritedDocsRoot: aDocsRoot [
+
+	| effectiveDocsRoot filteredChildren |
 	(pluginClassName isNotNil and: [ (aPluginNameSet includes: pluginClassName) not ]) ifTrue: [ ^ nil ].
+	effectiveDocsRoot := docsRoot ifNil: [ aDocsRoot ].
 	filteredChildren := OrderedCollection new.
 	children do: [ :eachChild |
-		(eachChild filteredForPluginNames: aPluginNameSet) ifNotNil: [ :keptChild | filteredChildren add: keptChild ] ].
+			(eachChild filteredForPluginNames: aPluginNameSet inheritedDocsRoot: effectiveDocsRoot) ifNotNil: [ :keptChild |
+				filteredChildren add: keptChild ] ].
 	(self hasContent not and: [ filteredChildren isEmpty ]) ifTrue: [ ^ nil ].
 	^ self class new
 		  id: id;
@@ -143,7 +151,7 @@ OPUserGuideTopic >> filteredForPluginNames: aPluginNameSet [
 		  isIndex: isIndex;
 		  description: description;
 		  emptyMessage: emptyMessage;
-		  docsRoot: docsRoot;
+		  docsRoot: effectiveDocsRoot;
 		  order: order;
 		  children: filteredChildren;
 		  yourself

@@ -93,6 +93,30 @@ OPDiagramExplorerTest >> testHideAllElementsExecutesInUndoTransaction [
 ]
 
 { #category : 'tests' }
+OPDiagramExplorerTest >> testHideAllElementsPreservesNotesAndBoundaries [
+
+	| note boundary |
+	note := OPNote new
+		        text: 'Keep me';
+		        yourself.
+	boundary := OPBoundary new
+		            name: 'Keep boundary';
+		            yourself.
+	diagramController showWithoutDependentInDiagramModel: note.
+	diagramController showWithoutDependentInDiagramModel: boundary.
+	self assert: diagramController controllers size equals: 5.
+
+	explorer hideAllElements.
+
+	self deny: (diagramController hasControllerForModel: nodeModel1) description: 'Domain node1 must be hidden'.
+	self deny: (diagramController hasControllerForModel: nodeModel2) description: 'Domain node2 must be hidden'.
+	self deny: (diagramController hasControllerForModel: edgeModel) description: 'Domain edge must be hidden'.
+	self assert: (diagramController hasControllerForModel: note) description: 'OPNote must not be deleted by hideAllElements'.
+	self assert: (diagramController hasControllerForModel: boundary) description: 'OPBoundary must not be deleted by hideAllElements'.
+	self assert: diagramController controllers size equals: 2
+]
+
+{ #category : 'tests' }
 OPDiagramExplorerTest >> testHideAndShowElementsNoOpOnEmptyOrHiddenCollections [
 
 	| initialUndoCount hiddenNode |

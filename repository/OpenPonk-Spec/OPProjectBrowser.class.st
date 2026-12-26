@@ -295,7 +295,7 @@ OPProjectBrowser >> createProjectButton [
 OPProjectBrowser >> iconExtentForPlugins: aCollection [
 
 	| defaultDimension maxWidth maxHeight |
-	defaultDimension := (16 * self currentWorld displayScaleFactor) rounded.
+	defaultDimension := 16.
 	maxWidth := defaultDimension.
 	maxHeight := defaultDimension.
 	aCollection do: [ :eachPlugin |

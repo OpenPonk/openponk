@@ -165,6 +165,74 @@ OPShowHidePresenterTest >> testEmptyDiagramShowsUncheckedRootInBothPresenters [
 ]
 
 { #category : 'tests' }
+OPShowHidePresenterTest >> testShowHideClosesOnEditorClosedAndRefreshesThemeIconsAndUnsubscribesOnClose [
+
+	| presenter notebook typesPresenter workbenchAnnouncer lightIcon darkIcon entityViewModel typeNode lightWindowBits darkWindowBits otherEditor themeSubs editorSubs |
+	lightIcon := (Form extent: 16 @ 16 depth: 32)
+		             fillColor: Color black;
+		             yourself.
+	darkIcon := (Form extent: 16 @ 16 depth: 32)
+		            fillColor: Color white;
+		            yourself.
+	entityViewModel := projectController viewModelRegistry viewModelFor: entityA.
+	(projectController viewModelRegistry viewModelFor: entityB) stub icon will: [
+			OPDiagramTheme current isDark
+				ifTrue: [ darkIcon ]
+				ifFalse: [ lightIcon ] ].
+	entityViewModel stub icon will: [
+			OPDiagramTheme current isDark
+				ifTrue: [ darkIcon ]
+				ifFalse: [ lightIcon ] ].
+	workbenchAnnouncer := diagramController editor workbench announcer.
+	[
+		OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+				OPDiagramTheme use: OPDiagramTheme light during: [
+						OPIcons resetIcons.
+						presenter := OPShowHidePresenter on: diagramController.
+						window := presenter open.
+						notebook := presenter instVarNamed: #notebook.
+						notebook selectPage: notebook pages second.
+						typesPresenter := notebook selectedPage activePresenter.
+						typeNode := typesPresenter initialRoots first children first.
+						self assert: (typesPresenter iconFor: typeNode) identicalTo: lightIcon.
+						lightWindowBits := (window windowIcon asFormOfDepth: 32)
+							                   unhibernate;
+							                   bits.
+						lightWindowBits := lightWindowBits copy ] ].
+
+		themeSubs := OPDiagramTheme announcer subscriptions subscriptions select: [ :each | each subscriber == presenter ].
+		self assert: themeSubs size equals: 1.
+		self assert: themeSubs anyOne class identicalTo: WeakAnnouncementSubscription.
+		editorSubs := workbenchAnnouncer subscriptions subscriptions select: [ :each | each subscriber == presenter ].
+		self assert: editorSubs size equals: 1.
+		self assert: editorSubs anyOne class identicalTo: WeakAnnouncementSubscription.
+
+		OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+				OPDiagramTheme use: OPDiagramTheme dark during: [
+						OPIcons resetIcons.
+						OPDiagramTheme announceThemeChanged.
+						darkWindowBits := (window windowIcon asFormOfDepth: 32)
+							                  unhibernate;
+							                  bits.
+						darkWindowBits := darkWindowBits copy.
+						self deny: darkWindowBits equals: lightWindowBits.
+						typeNode := (typesPresenter instVarNamed: #tree) roots first children first.
+						self assert: (typesPresenter iconFor: typeNode) identicalTo: darkIcon ] ].
+
+		otherEditor := OPEditor new.
+		workbenchAnnouncer announce: (OPEditorClosed on: otherEditor).
+		self assert: window isOpen description: 'Closing an unrelated editor must keep Show/Hide open'.
+
+		workbenchAnnouncer announce: (OPEditorClosed on: diagramController editor).
+		self deny: window isOpen description: 'Closing the owning editor must close Show/Hide'.
+		self assertEmpty: (OPDiagramTheme announcer subscriptions subscriptions select: [ :each | each subscriber == presenter ]).
+		self assertEmpty: (workbenchAnnouncer subscriptions subscriptions select: [ :each | each subscriber == presenter ]) ] ensure: [
+			OPIcons resetIcons.
+			entityViewModel recoverFromGHMutation.
+			(projectController viewModelRegistry viewModelFor: entityB) recoverFromGHMutation ]
+]
+
+{ #category : 'tests' }
 OPShowHidePresenterTest >> testShowHidePresenterPagesInitialization [
 	| presenter |
 	presenter := OPShowHidePresenter on: diagramController.
@@ -194,6 +262,49 @@ OPShowHidePresenterTest >> testShowHidePresenterWindowAndTabSwitching [
 	typesPresenter := notebook selectedPage activePresenter.
 	self assert: typesPresenter class identicalTo: OPTypesShowHidePresenter.
 	self denyEmpty: typesPresenter selectedItems
+]
+
+{ #category : 'tests' }
+OPShowHidePresenterTest >> testShowHideRefreshesAddedAndRemovedElementsPreservingExpansion [
+
+	| presenter notebook cherryPick typesPresenter entityC cherryTree cherryRoot cherryChildViewModels typesTree typesRoot typeGroupNode typeChildViewModels |
+	presenter := OPShowHidePresenter on: diagramController.
+	window := presenter open.
+	notebook := presenter instVarNamed: #notebook.
+	cherryPick := notebook selectedPage activePresenter.
+	cherryTree := cherryPick instVarNamed: #tree.
+	cherryRoot := cherryTree adapter widget dataSource rootItem children first.
+	self assert: cherryRoot isExpanded description: 'Cherry-pick root must be expanded initially'.
+
+	entityC := OPTestEntityModel new
+		           name: 'EntityC';
+		           yourself.
+	diagramController model add: entityC.
+	diagramController model entities remove: entityB.
+
+	presenter refreshCurrentPage.
+	cherryRoot := cherryTree adapter widget dataSource rootItem children first.
+	self assert: cherryRoot isExpanded description: 'Cherry-pick root expansion must be preserved across refresh'.
+	cherryChildViewModels := cherryRoot children collect: #data.
+	self assertCollection: (cherryChildViewModels collect: #model) hasSameElements: {
+			entityA.
+			entityC }.
+
+	notebook selectPage: notebook pages second.
+	typesPresenter := notebook selectedPage activePresenter.
+	typesTree := typesPresenter instVarNamed: #tree.
+	typesRoot := typesTree adapter widget dataSource rootItem children first.
+	typesRoot children first expand.
+	self assert: typesRoot children first isExpanded description: 'Type group node should be expanded before refresh'.
+
+	diagramController model entities remove: entityA.
+	presenter refreshCurrentPage.
+	typesRoot := typesTree adapter widget dataSource rootItem children first.
+	self assert: typesRoot isExpanded description: 'All root type node must stay expanded across refresh'.
+	typeGroupNode := typesRoot children first.
+	self assert: typeGroupNode isExpanded description: 'Expanded type group node must stay expanded across refresh'.
+	typeChildViewModels := typeGroupNode children collect: #data.
+	self assertCollection: (typeChildViewModels collect: #model) hasSameElements: { entityC }
 ]
 
 { #category : 'tests' }

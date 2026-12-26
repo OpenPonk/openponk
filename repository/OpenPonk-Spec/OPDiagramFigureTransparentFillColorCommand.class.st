@@ -16,13 +16,6 @@ OPDiagramFigureTransparentFillColorCommand class >> color [
 ]
 
 { #category : 'accessing' }
-OPDiagramFigureTransparentFillColorCommand >> defaultMenuIcon [
-	^ Morph new
-		color: Color white;
-		asFormOfSize: 30@20
-]
-
-{ #category : 'accessing' }
 OPDiagramFigureTransparentFillColorCommand >> defaultMenuIconFormSet [
 
 	^ nil

@@ -32,11 +32,12 @@ OPDiagramsTree >> buildContextMenu [
 
 { #category : 'private' }
 OPDiagramsTree >> childrenForNode: aNode [
-	aNode ifNil: [ ^ #() ].
-	aNode isDiagramElement ifTrue: [ ^ #() ].
-	aNode = projectViewModel ifTrue: [ 
-		^ aNode children sorted: [ :childViewModelA :childViewModelB |
-			childViewModelA displayString < childViewModelB displayString ] ].
+
+	aNode ifNil: [ ^ #(  ) ].
+	aNode isDiagramElement ifTrue: [ ^ #(  ) ].
+	aNode = projectViewModel ifTrue: [
+			^ aNode children sorted: [ :childViewModelA :childViewModelB |
+				  childViewModelA modelDisplayString <= childViewModelB modelDisplayString ] ].
 	^ (self project diagramsOf: aNode model) asArray
 ]
 
@@ -98,9 +99,9 @@ OPDiagramsTree >> copyDiagram: aDiagram [
 	newName := nil.
 	[
 		newName := UIManager default
-			           request: 'Copy ' , (self displayForNode: aDiagram) , '. New name: '
+			           request: ('Copy {1}. New name: ' format: { (self displayForNode: aDiagram) })
 			           initialAnswer: 'Copy of ' , aDiagram name
-			           title: 'Copy' ] doWhileTrue: [ newName isNotNil and: [ newName isEmpty or: [ newName = aDiagram name ] ] ].
+			           title: 'Copy' ] doWhileTrue: [ newName isNotNil and: [ newName trimBoth isEmpty or: [ newName = aDiagram name ] ] ].
 	newName ifNil: [ ^ self ].
 	self projectController updateDiagrams.
 	newDiagram := self project copyDiagram: aDiagram named: newName.
@@ -187,7 +188,8 @@ OPDiagramsTree >> renameDiagram: aDiagram [
 	diagramName := UIManager default
 		               request: 'Rename ' , (self displayForNode: aDiagram)
 		               initialAnswer: aDiagram name
-		               title: 'Rename' ] doWhileTrue: [ diagramName isNotNil and: [ diagramName = aDiagram name ] ].
+		               title: 'Rename' ] doWhileTrue: [
+		diagramName isNotNil and: [ diagramName trimBoth isEmpty or: [ diagramName = aDiagram name ] ] ].
 	diagramName ifNil: [ ^ self ].
 	self renameDiagram: aDiagram to: diagramName
 ]

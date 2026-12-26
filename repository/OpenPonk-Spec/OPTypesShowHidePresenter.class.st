@@ -107,6 +107,13 @@ OPTypesShowHidePresenter >> nameFor: anItem [
 	^ anItem showHideName
 ]
 
+{ #category : 'updating' }
+OPTypesShowHidePresenter >> refreshContent [
+
+	iconsByTypeNode := nil.
+	super refreshContent
+]
+
 { #category : 'private' }
 OPTypesShowHidePresenter >> selectTypeNode: aTypeNode [
 

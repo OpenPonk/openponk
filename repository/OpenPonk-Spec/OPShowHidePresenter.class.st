@@ -44,6 +44,13 @@ OPShowHidePresenter >> defaultKeyboardFocus [
 		  ifNotNil: [ :page | page activePresenter ]
 ]
 
+{ #category : 'event handling' }
+OPShowHidePresenter >> handleEditorClosed: anAnnouncement [
+
+	anAnnouncement editor == diagramController editor ifFalse: [ ^ self ].
+	self withWindowDo: [ :window | window close ]
+]
+
 { #category : 'initialization' }
 OPShowHidePresenter >> initializePresenters [
 	notebook := self newNotebook.
@@ -57,9 +64,13 @@ OPShowHidePresenter >> initializeWindow: aWindow [
 
 	super initializeWindow: aWindow.
 	aWindow title: (String streamContents: [ :stream |
-			 stream << 'Show / Hide Elements in ' << diagramController diagramElement name << ' - OpenPonk' ]).
+				 stream nextPutAll: 'Show / Hide Elements in '.
+				 stream nextPutAll: diagramController diagramElement name.
+				 stream nextPutAll: ' - OpenPonk' ]).
 	aWindow whenFocusReceivedDo: [ self refreshCurrentPage ].
-	aWindow windowIcon: OPCoreIcons openponkIcon
+	aWindow windowIcon: OPCoreIcons openponkIcon.
+	self subscribeToLifecycleEvents.
+	aWindow whenClosedDo: [ self unsubscribeFromLifecycleEvents ]
 ]
 
 { #category : 'initialization' }
@@ -72,9 +83,16 @@ OPShowHidePresenter >> refreshCurrentPage [
 OPShowHidePresenter >> refreshPage: aPage [
 
 	aPage activePresenter ifNotNil: [ :presenter |
-		presenter
-			updateSelectedItems;
-			takeKeyboardFocus ]
+			presenter
+				refreshContent;
+				takeKeyboardFocus ]
+]
+
+{ #category : 'updating' }
+OPShowHidePresenter >> refreshTheme [
+
+	self withWindowDo: [ :window | window windowIcon: OPCoreIcons openponkIcon ].
+	notebook pages do: [ :eachPage | eachPage activePresenter ifNotNil: [ :presenter | presenter refreshTheme ] ]
 ]
 
 { #category : 'accessing - model' }
@@ -83,8 +101,31 @@ OPShowHidePresenter >> setModelBeforeInitialization: aDiagramController [
 ]
 
 { #category : 'initialization' }
+OPShowHidePresenter >> subscribeToLifecycleEvents [
+
+	OPDiagramTheme announcer unsubscribe: self.
+	OPDiagramTheme announcer weak when: OPThemeChanged send: #refreshTheme to: self.
+	self workbenchAnnouncer ifNotNil: [ :activeWorkbenchAnnouncer |
+			activeWorkbenchAnnouncer unsubscribe: self.
+			activeWorkbenchAnnouncer weak when: OPEditorClosed send: #handleEditorClosed: to: self ]
+]
+
+{ #category : 'initialization' }
 OPShowHidePresenter >> typesPage [
 	^ SpNotebookPage
 		title: 'By type'
 		provider: [ OPTypesShowHidePresenter owner: self on: diagramController ]
+]
+
+{ #category : 'initialization' }
+OPShowHidePresenter >> unsubscribeFromLifecycleEvents [
+
+	OPDiagramTheme announcer unsubscribe: self.
+	self workbenchAnnouncer ifNotNil: [ :activeWorkbenchAnnouncer | activeWorkbenchAnnouncer unsubscribe: self ]
+]
+
+{ #category : 'private' }
+OPShowHidePresenter >> workbenchAnnouncer [
+
+	^ diagramController editor ifNotNil: [ :editor | editor workbench ifNotNil: [ :workbench | workbench announcer ] ]
 ]

@@ -35,17 +35,17 @@ OPProjectTree >> buildContextMenu [
 
 { #category : 'initialization' }
 OPProjectTree >> initializeTree [
+
 	tree := self newTree.
 	tree
-		roots: #();
+		roots: #(  );
 		contextMenu: [ self buildContextMenu ];
 		display: [ :aViewModel | aViewModel modelDisplayString ];
 		children: [ :aViewModel |
-			aViewModel children sorted: [ :childViewModelA :childViewModelB |
-				childViewModelA displayString < childViewModelB displayString ] ];
+				aViewModel children sorted: [ :childViewModelA :childViewModelB |
+						childViewModelA modelDisplayString <= childViewModelB modelDisplayString ] ];
 		displayIcon: [ :aViewModel | aViewModel icon ].
-	tree whenExpandChangedDo: [ :anAnnouncement |
-		self handleExpandChanged: anAnnouncement ]
+	tree whenExpandChangedDo: [ :anAnnouncement | self handleExpandChanged: anAnnouncement ]
 ]
 
 { #category : 'initialization' }

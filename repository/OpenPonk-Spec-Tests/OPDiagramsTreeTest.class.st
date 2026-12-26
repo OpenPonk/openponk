@@ -229,6 +229,45 @@ OPDiagramsTreeTest >> testModelWithoutDiagramsIsShownAndReactsToDiagramAdded [
 ]
 
 { #category : 'tests' }
+OPDiagramsTreeTest >> testRenameAndCopyRejectBlankNamesAndChildrenSortByModelDisplayString [
+
+	| uiManager mockWorkbench renameResponses copyResponses modelZ modelA childrenNames |
+	mockWorkbench := Mock new.
+	mockWorkbench stub workbench willReturn: mockWorkbench.
+	mockWorkbench stub openEditorOnDiagram: Any.
+	treePresenter owner: mockWorkbench.
+
+	uiManager := UIManager default.
+	[
+		renameResponses := OrderedCollection with: '' with: '   ' with: 'Trimmed Valid'.
+		(uiManager stub request: Any initialAnswer: Any title: 'Rename') will: [ renameResponses removeFirst ].
+		treePresenter renameDiagram: diagram.
+		self assert: diagram name equals: 'Trimmed Valid'.
+		self assertEmpty: renameResponses.
+
+		copyResponses := OrderedCollection with: '   ' with: 'Copied Valid'.
+		(uiManager stub request: Any initialAnswer: Any title: 'Copy') will: [ copyResponses removeFirst ].
+		treePresenter copyDiagram: diagram.
+		self assert: (project diagramsOf: model) size equals: 2.
+		self assertEmpty: copyResponses ] ensure: [ uiManager recoverFromGHMutation ].
+
+	modelZ := OPTestContainerModel new
+		          name: 'Zebra';
+		          yourself.
+	modelA := OPTestContainerModel new
+		          name: 'Alpha';
+		          yourself.
+	project addModel: modelZ.
+	project addModel: modelA.
+	treePresenter refresh.
+
+	childrenNames := (treePresenter childrenForNode: projectController viewModel) collect: #modelDisplayString.
+	self
+		assert: childrenNames
+		equals: #( 'Alpha (Test Container Model)' 'Test Model (Test Container Model)' 'Zebra (Test Container Model)' )
+]
+
+{ #category : 'tests' }
 OPDiagramsTreeTest >> testRenameDiagramRedoReappliesNewNameAndUpdatesList [
 
 	| modelViewModel |

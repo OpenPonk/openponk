@@ -51,7 +51,8 @@ OPDiagramExplorer >> diagramController [
 
 { #category : 'actions' }
 OPDiagramExplorer >> hideAllElements [
-	self hideElements: (diagramController controllers collect: [ :each | each model ])
+
+	self hideElements: (diagramController controllers reject: #isDiagramOnly thenCollect: #model)
 ]
 
 { #category : 'actions' }

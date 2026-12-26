@@ -14,7 +14,8 @@ Class {
 		'notebook',
 		'form',
 		'topToolbar',
-		'diagramsTree'
+		'diagramsTree',
+		'subscribedModelViewModels'
 	],
 	#classInstVars : [
 		'isDevelopmentMode'
@@ -184,13 +185,13 @@ OPWorkbench >> closedTabOfEditor: anEditor [
 
 { #category : 'opening' }
 OPWorkbench >> closedTabOfEditor: anEditor whileClosingWorkbench: discardChanges [
+
 	focusedEditor = anEditor ifTrue: [
-		focusedEditor := nil.
-		self announce: (OPEditorUnfocused on: anEditor) ].
-	topToolbar focusedEditor: nil.
-	anEditor diagramController ifNotNil: [ :dc |
-		dc diagramElement ifNotNil: [ :de |
-			editors removeKey: de ifAbsent: [ ] ] ].
+			focusedEditor := nil.
+			topToolbar focusedEditor: nil.
+			self announce: (OPEditorUnfocused on: anEditor) ].
+	anEditor diagramController ifNotNil: [ :activeDiagramController |
+		activeDiagramController diagramElement ifExists: [ :activeDiagram | editors removeKey: activeDiagram ifAbsent: [ ] ] ].
 	anEditor tabClosedWhileClosingWorkbench: discardChanges.
 	self announce: (OPEditorClosed on: anEditor)
 ]
@@ -210,7 +211,8 @@ OPWorkbench >> connectDiagramsTree [
 		when: OPProjectRenamed send: #refresh to: diagramsTree.
 	self announcer when: OPEditorUnfocused send: #diagramUnfocused to: diagramsTree.
 	self announcer when: OPEditorFocused send: #diagramFocused to: diagramsTree.
-	self projectController undoManager announcer weak when: OPUndoRedoChanged send: #undoRedoChanged: to: diagramsTree
+	self projectController undoManager announcer weak when: OPUndoRedoChanged send: #undoRedoChanged: to: diagramsTree.
+	diagramsTree selectActiveDiagram
 ]
 
 { #category : 'initialization' }
@@ -245,19 +247,15 @@ OPWorkbench >> diagramsTree [
 OPWorkbench >> focusEditorOf: aDiagram [
 
 	| editorTabInfo |
-	(focusedEditor isNotNil and: [ 
-		 focusedEditor diagramController diagramElement = aDiagram ]) 
-		ifTrue: [ ^ self ].
+	(focusedEditor isNotNil and: [ focusedEditor diagramController diagramElement = aDiagram ]) ifTrue: [ ^ self ].
 	editorTabInfo := editors at: aDiagram.
-	notebook selectedPage = (editorTabInfo at: #page) ifFalse: [ 
-		^ notebook selectPage: (editorTabInfo at: #page) ].
+	notebook selectedPage = (editorTabInfo at: #page) ifFalse: [ ^ notebook selectPage: (editorTabInfo at: #page) ].
 
-	focusedEditor ifNotNil: [ 
-		focusedEditor diagramController diagramElement ifNotNil: [ 
-			:oldDiagram | 
-			self projectController updateDiagram: oldDiagram.
-			oldDiagram isSelected: false ].
-		self announce: (OPEditorUnfocused on: focusedEditor) ].
+	focusedEditor ifNotNil: [
+			focusedEditor diagramController diagramElement ifExists: [ :oldDiagram |
+					self projectController updateDiagram: oldDiagram.
+					oldDiagram isSelected: false ].
+			self announce: (OPEditorUnfocused on: focusedEditor) ].
 	focusedEditor := editorTabInfo at: #editor.
 	aDiagram isSelected: true.
 	self announce: (OPEditorFocused on: focusedEditor).
@@ -281,6 +279,7 @@ OPWorkbench >> initialize [
 
 	pluginRegistry := OPPluginRegistry default.
 	editors := IdentityDictionary new.
+	subscribedModelViewModels := IdentitySet new.
 	super initialize
 ]
 
@@ -314,6 +313,8 @@ OPWorkbench >> initializeWindow: aWindow [
 				self defaultKeyboardFocus takeKeyboardFocus ];
 		whenClosedDo: [
 				OPDiagramTheme announcer unsubscribe: self.
+				subscribedModelViewModels do: [ :eachViewModel | eachViewModel announcer unsubscribe: self ].
+				subscribedModelViewModels removeAll.
 				topToolbar unsubscribeFromUndoManager.
 				editors values copy do: [ :eachEditorInfo | self closedTabOfEditor: (eachEditorInfo at: #editor) whileClosingWorkbench: true ] ].
 	self initializeWindowShortcuts: aWindow
@@ -383,8 +384,9 @@ OPWorkbench >> openEditorOnDiagram: aDiagram [
 	editor diagramController diagramElement: aDiagram.
 
 	viewModel := self projectController viewModel registry viewModelFor: model.
-	self whenWindowClosedUnsubscribeFrom: viewModel.
+	viewModel announcer unsubscribe: self.
 	viewModel announcer weak when: OPModelChanged send: #updateTabTitle to: self.
+	subscribedModelViewModels add: viewModel.
 
 	editor palette rebuildWidget.
 	notebookPage
@@ -392,7 +394,7 @@ OPWorkbench >> openEditorOnDiagram: aDiagram [
 						 stream nextPut: $[.
 						 stream nextPutAll: aDiagram name.
 						 stream nextPutAll: '] '.
-						 stream nextPutAll: model name ]);
+						 stream nextPutAll: (model name ifNil: [ '' ]) ]);
 		icon: plugin icon;
 		presenterProvider: [ editor ].
 	self announce: (OPEditorCreated on: editor).
@@ -446,9 +448,13 @@ OPWorkbench >> pageFor: aDiagram [
 { #category : 'opening' }
 OPWorkbench >> pageRemoved: aPage [
 
-	"activePresenter is editor"
-
-	self closedTabOfEditor: aPage activePresenter
+	| editor |
+	editor := aPage activePresenter ifNil: [
+			          editors values
+				          detect: [ :eachEditorInfo | (eachEditorInfo at: #page) = aPage ]
+				          ifFound: [ :eachEditorInfo | eachEditorInfo at: #editor ]
+				          ifNone: [ nil ] ].
+	editor ifNotNil: [ self closedTabOfEditor: editor ]
 ]
 
 { #category : 'accessing' }

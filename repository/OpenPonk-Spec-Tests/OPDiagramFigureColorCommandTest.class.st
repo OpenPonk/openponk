@@ -106,7 +106,7 @@ OPDiagramFigureColorCommandTest >> testColorCommandMenuNamesIconsAbstractChecksA
 	self assert: blueCmd defaultMenuIconFormSet class identicalTo: FormSet.
 	self assert: blueCmd defaultMenuIcon extent equals: 25 @ 20.
 	self assert: OPDiagramFigureTransparentFillColorCommand new defaultMenuIconFormSet identicalTo: nil.
-	self assert: OPDiagramFigureTransparentFillColorCommand new defaultMenuIcon extent equals: 25 @ 20.
+	self assert: OPDiagramFigureTransparentFillColorCommand new defaultMenuIcon identicalTo: nil.
 
 	yellowCmd := OPDiagramFigureYellowFillColorCommand new.
 	yellowCmd readParametersFromContext: toolContext.

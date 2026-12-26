@@ -24,6 +24,15 @@ OPShowHideTabContentPresenter class >> defaultLayout [
 		  yourself
 ]
 
+{ #category : 'private' }
+OPShowHideTabContentPresenter >> captureExpandedItemsFrom: aTreeItem into: aSet [
+
+	aTreeItem children do: [ :eachChild |
+			eachChild isExpanded ifTrue: [
+					aSet add: eachChild data.
+					self captureExpandedItemsFrom: eachChild into: aSet ] ]
+]
+
 { #category : 'hooks' }
 OPShowHideTabContentPresenter >> childrenFor: anItem [
 	^ self subclassResponsibility
@@ -112,6 +121,33 @@ OPShowHideTabContentPresenter >> processAndUpdateUnselected: aRemovedItem [
 	removedElements := self unselected: aRemovedItem.
 	self announcer
 		announce: (OPShowHideElementsUnselected elements: removedElements)
+]
+
+{ #category : 'updating' }
+OPShowHideTabContentPresenter >> refreshContent [
+
+	| expandedItems |
+	selectedItems := self findSelectedItems.
+	expandedItems := Set new.
+	tree withAdapterDo: [ :treeAdapter | self captureExpandedItemsFrom: treeAdapter widget dataSource rootItem into: expandedItems ].
+	tree roots: self initialRoots.
+	tree withAdapterDo: [ :treeAdapter | self restoreExpandedItems: expandedItems in: treeAdapter widget dataSource rootItem ].
+	tree refresh
+]
+
+{ #category : 'updating' }
+OPShowHideTabContentPresenter >> refreshTheme [
+
+	self refreshContent
+]
+
+{ #category : 'private' }
+OPShowHideTabContentPresenter >> restoreExpandedItems: anExpandedSet in: aTreeItem [
+
+	aTreeItem children do: [ :eachChild |
+			(anExpandedSet includes: eachChild data) ifTrue: [
+					eachChild expand.
+					self restoreExpandedItems: anExpandedSet in: eachChild ] ]
 ]
 
 { #category : 'hooks' }

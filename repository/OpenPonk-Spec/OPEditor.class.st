@@ -199,7 +199,7 @@ OPEditor >> tabClosedWhileClosingWorkbench: closingWorkbench [
 
 	canvasPresenter unsubscribeFromThemeChanges.
 	diagramController ifNotNil: [ :activeDiagramController |
-		activeDiagramController diagramElement ifNotNil: [ :activeDiagram |
+		activeDiagramController diagramElement ifExists: [ :activeDiagram |
 			self workbench projectController updateDiagram: activeDiagram ] ].
 	closingWorkbench ifFalse: [ self workbench projectController removeDiagramController: diagramController ].
 	diagramController removeController

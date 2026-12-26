@@ -70,6 +70,29 @@ OPProjectTreeTest >> testBoundsCommandDoesNotTriggerTreeRefresh [
 ]
 
 { #category : 'tests' }
+OPProjectTreeTest >> testChildrenSortByModelDisplayString [
+
+	| entityZ entityA rootViewModel childDisplayStrings |
+	childContainer name: 'Middle'.
+	entityZ := OPTestEntityModel new
+		           name: 'Zebra';
+		           yourself.
+	entityA := OPTestEntityModel new
+		           name: 'Alpha';
+		           yourself.
+	rootContainer
+		add: entityZ;
+		add: entityA.
+	projectTree refresh.
+
+	rootViewModel := projectController viewModelRegistry viewModelFor: rootContainer.
+	childDisplayStrings := (projectTree tree childrenFor: rootViewModel) collect: #modelDisplayString as: Array.
+	self
+		assert: childDisplayStrings
+		equals: #( 'Alpha (Test Entity Model)' 'Middle (Test Container Model)' 'Zebra (Test Entity Model)' )
+]
+
+{ #category : 'tests' }
 OPProjectTreeTest >> testContextMenuAccessorsWindowAndCollapseFallbacks [
 
 	| standaloneTree mockOwner rootViewModel menu menuNames collapseAnnouncement window |

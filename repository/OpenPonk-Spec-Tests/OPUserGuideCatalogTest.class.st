@@ -368,6 +368,33 @@ OPUserGuideCatalogTest >> testFallbackCatalogUsedWhenDocsMissingOrJsonMalformed 
 ]
 
 { #category : 'tests' }
+OPUserGuideCatalogTest >> testFilteredTopicPropagatesDocsRootToNestedPluginChildren [
+
+	| pluginRoot topic filteredTopic keptChild keptGrandchild |
+	pluginRoot := FileSystem memory root / 'plugin-docs'.
+	topic := OPUserGuideTopic fromDictionary: (Dictionary newFrom: {
+				          ('id' -> 'plugin-root').
+				          ('title' -> 'Plugin Root').
+				          ('file' -> 'root.md').
+				          ('children' -> { (Dictionary newFrom: {
+						            ('id' -> 'plugin-child').
+						            ('title' -> 'Plugin Child').
+						            ('file' -> 'child.md').
+						            ('children' -> { (Dictionary newFrom: {
+								              ('id' -> 'plugin-grandchild').
+								              ('title' -> 'Plugin Grandchild').
+								              ('file' -> 'grandchild.md') }) }) }) }) }).
+	topic docsRoot: pluginRoot.
+	filteredTopic := topic filteredForPluginNames: (Set with: 'OPTestPlugin').
+
+	self assert: filteredTopic docsRoot equals: pluginRoot.
+	keptChild := filteredTopic children first.
+	self assert: keptChild docsRoot equals: pluginRoot.
+	keptGrandchild := keptChild children first.
+	self assert: keptGrandchild docsRoot equals: pluginRoot
+]
+
+{ #category : 'tests' }
 OPUserGuideCatalogTest >> testIndexTopicGeneratesOverviewForLoadedChildrenAndPlaceholderWhenEmpty [
 
 	| fullCatalog emptyCatalog fullIndex emptyIndex fullMarkdown emptyMarkdown defaultEmptyTopic |

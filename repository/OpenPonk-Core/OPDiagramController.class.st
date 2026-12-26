@@ -593,6 +593,13 @@ OPDiagramController >> removeAllControllers [
 	[ self controllers isNotEmpty ] whileTrue: [ self controllers anyOne removeController ]
 ]
 
+{ #category : 'destruction' }
+OPDiagramController >> removeController [
+
+	self unsubscribeFromUndoManager.
+	super removeController
+]
+
 { #category : 'controllers management' }
 OPDiagramController >> removeController: aController [
 	self deselectController: aController.

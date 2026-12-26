@@ -673,6 +673,32 @@ OPWorkbenchTest >> testThemeSettingsRegisteredUnderOpenPonk [
 ]
 
 { #category : 'tests' }
+OPWorkbenchTest >> testThemeSwitchRefreshesEditorCanvasOnlyOnce [
+
+	| project model diagram editor canvasPresenter refreshCount |
+	project := OPProject named: 'Single Refresh Test'.
+	model := OPTestContainerModel new
+		         name: 'Root';
+		         yourself.
+	diagram := (OPOpenPonkDiagram forModelElement: model)
+		           name: 'Main';
+		           isOpen: true;
+		           isSelected: true;
+		           yourself.
+	project addModel: model.
+	project addDiagram: diagram.
+	workbench openProject: project.
+	editor := workbench focusedEditor.
+	canvasPresenter := editor canvasPresenter.
+	refreshCount := 0.
+	canvasPresenter stub refreshTheme will: [ refreshCount := refreshCount + 1 ].
+	[
+		OPDiagramTheme announceThemeChanged.
+		canvasPresenter canvas announce: RSThemeChangedEvent new.
+		self assert: refreshCount equals: 1 ] ensure: [ canvasPresenter recoverFromGHMutation ]
+]
+
+{ #category : 'tests' }
 OPWorkbenchTest >> testUndoRedoShortcutsAreRegisteredOnWindow [
 	| windowPresenter windowMorph windowKeymaps registeredShortcuts |
 	workbench := OPWorkbench new.

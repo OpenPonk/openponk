@@ -25,3 +25,12 @@ SpDropListPresenter >> addSilentlyItemLabeled: aString do: aBlock [
 SpDropListPresenter >> isEditable [
 	^ false
 ]
+
+{ #category : '*OpenPonk-Spec' }
+SpDropListPresenter >> refreshThemeInPropertiesForm [
+
+	self withAdapterDo: [ :dropListAdapter |
+			dropListAdapter
+				changed: #getList;
+				changed: #getIndex ]
+]

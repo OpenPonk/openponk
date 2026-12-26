@@ -1075,7 +1075,10 @@ OPDiagramElement >> updateRenderFromTheme [
 	OPRSTheme use: self diagramTheme during: [
 			self withBaseAppearanceUpdateDo: [
 					self updateOwnRenderFromTheme.
-					roassalShape propertyAt: OPRSAnchorConstraint ifPresent: [ :constraint | constraint updateGuideLineColor ] ] ].
+					roassalShape propertyAt: OPRSAnchorConstraint ifPresent: [ :constraint | constraint updateGuideLineColor ].
+					roassalShape propertyAt: OPRSResizable ifPresent: [ :resizable | resizable updateColorsFromTheme ].
+					roassalShape propertyAt: OPRSDraggableControlPoints ifPresent: [ :controlPoints | controlPoints updateColorsFromTheme ].
+					roassalShape propertyAt: OPRSSelectable ifPresent: [ :selectable | selectable updateColorsFromTheme ] ] ].
 	roassalShape signalUpdate.
 	self ownedElements select: #isRendered thenDo: #updateRenderFromTheme
 ]

@@ -491,6 +491,7 @@ OPWorkbench >> refreshTheme [
 	topToolbar refreshIcons.
 	projectTree refresh.
 	diagramsTree refresh.
+	form refreshTheme.
 	editors valuesDo: [ :eachEditorInfo |
 			| eachEditor eachPage |
 			eachEditor := eachEditorInfo at: #editor.

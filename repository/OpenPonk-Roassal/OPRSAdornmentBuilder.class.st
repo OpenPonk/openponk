@@ -91,6 +91,12 @@ OPRSAdornmentBuilder >> showOn: aShape [
 		offset + (eachAdornment shape extentWithoutBorder * direction) ]
 ]
 
+{ #category : 'updating' }
+OPRSAdornmentBuilder >> updateColorsFromTheme [
+
+	adornments do: #updateColorsFromTheme
+]
+
 { #category : 'initialization' }
 OPRSAdornmentBuilder >> verticalLocation [
 

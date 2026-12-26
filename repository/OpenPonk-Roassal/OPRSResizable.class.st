@@ -190,6 +190,18 @@ OPRSResizable >> showHandles: evt [
 	evt signalUpdate
 ]
 
+{ #category : 'updating' }
+OPRSResizable >> updateColorsFromTheme [
+
+	handles ifNil: [ ^ self ].
+	handles first borderColor: OPRSTheme current selectionColor translucent.
+	handles allButFirst do: [ :eachHandle |
+			eachHandle
+				color: OPRSTheme current handleFillColor;
+				borderColor: OPRSTheme current handleBorderColor ].
+	shape ifNotNil: [ :targetShape | targetShape signalUpdate ]
+]
+
 { #category : 'update' }
 OPRSResizable >> updateCurrentShape: anEvent [
 	| handle newRectangle normalizedRectangle currentRectangle |

@@ -10,6 +10,94 @@ Class {
 }
 
 { #category : 'tests' }
+OPRSThemeTest >> testActiveSelectionOverlaysRefreshColorsOnThemeChange [
+
+	| lightTheme darkTheme canvas box hostSource hostTarget hostLine edgeLine resizable selectable controlPoints adornment anchor unrenderedHandle |
+	lightTheme := OPRSTheme default.
+	darkTheme := OPRSStubDarkTheme new.
+	canvas := RSCanvas new.
+	canvas @ OPRSSelectableCanvas.
+
+	OPRSTheme use: lightTheme during: [
+			box := RSBox new
+				       extent: 60 @ 40;
+				       translateTo: 0 @ 0;
+				       yourself.
+			hostSource := RSBox new
+				              size: 20;
+				              translateTo: 0 @ 100;
+				              yourself.
+			hostTarget := RSBox new
+				              size: 20;
+				              translateTo: 200 @ 100;
+				              yourself.
+			hostLine := RSPolyline new
+				            from: hostSource;
+				            to: hostTarget;
+				            controlPoints: {
+						            (0 @ 100).
+						            (200 @ 100) };
+				            yourself.
+			canvas
+				add: box;
+				add: hostSource;
+				add: hostTarget;
+				add: hostLine.
+			anchor := OPRSEdgeEndpointAnchor on: hostLine balance: 0.5.
+			anchor addAnchorShapeToCanvas.
+			edgeLine := RSPolyline new
+				            from: box;
+				            to: anchor anchorShape;
+				            controlPoints: {
+						            (0 @ 0).
+						            (50 @ 50).
+						            (100 @ 100) };
+				            yourself.
+			canvas add: edgeLine.
+
+			resizable := OPRSResizable new.
+			box @ resizable.
+			selectable := OPRSSelectable highlightAdornments: [ :builder |
+					              builder
+						              addIconShape: (RSBox new
+								               size: 8;
+								               yourself)
+						              action: [ ].
+					              adornment := (builder instVarNamed: #adornments) first ].
+			box @ selectable.
+			controlPoints := OPRSDraggableControlPoints new.
+			edgeLine @ controlPoints.
+
+			resizable showHandles: (RSMouseClick new
+					 canvas: canvas;
+					 shape: box;
+					 yourself).
+			selectable announceHighlight: box source: canvas.
+			controlPoints showHandles ].
+
+	OPRSTheme use: darkTheme during: [
+			unrenderedHandle := OPRSDraggableControlPointHandle new.
+			unrenderedHandle updateColorsFromTheme.
+			self assert: unrenderedHandle shape identicalTo: nil.
+
+			resizable updateColorsFromTheme.
+			selectable updateColorsFromTheme.
+			controlPoints updateColorsFromTheme.
+
+			self assert: resizable handles first borderColor equals: darkTheme selectionColor translucent.
+			self assert: resizable handles second color equals: darkTheme handleFillColor.
+			self assert: resizable handles second borderColor equals: darkTheme handleBorderColor.
+			self assert: adornment shape color equals: darkTheme adornmentBackgroundColor.
+			self assert: adornment shape borderColor equals: darkTheme adornmentBorderColor.
+			self assert: controlPoints handles first shape color equals: darkTheme handleFillColor.
+			self assert: controlPoints handles first shape borderColor equals: darkTheme handleBorderColor.
+			self assert: controlPoints midpointHandles first shape color equals: darkTheme handleFillColor.
+			self assert: controlPoints midpointHandles first shape borderColor equals: darkTheme handleBorderColor.
+			self assert: controlPoints anchorHandles first shape color equals: darkTheme handleFillColor.
+			self assert: controlPoints anchorHandles first shape borderColor equals: darkTheme anchorHandleBorderColor ]
+]
+
+{ #category : 'tests' }
 OPRSThemeTest >> testAdornmentUsesThemeColorsAndRefreshesWhenShown [
 
 	| lightTheme darkTheme canvas targetBox adornment |

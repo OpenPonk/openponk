@@ -326,6 +326,47 @@ OPPropertiesFormTest >> testRebuildFormRebuildsOnAnnouncementAndIgnoresNilViewMo
 ]
 
 { #category : 'tests' }
+OPPropertiesFormTest >> testRefreshThemeUpdatesDropListAndListIconsInPlaceWithoutRebuilding [
+
+	| lightIcon darkIcon dropList itemsList dropListWidget listWidget window |
+	lightIcon := (Form extent: 16 @ 16 depth: 32)
+		             fillColor: Color black;
+		             yourself.
+	darkIcon := (Form extent: 16 @ 16 depth: 32)
+		            fillColor: Color white;
+		            yourself.
+	form application: SpApplication defaultApplication.
+	dropList := form addDroplist: 'Type'.
+	dropList
+		items: #( #Alpha #Beta );
+		displayIcon: [ :eachItem |
+				OPDiagramTheme current isDark
+					ifTrue: [ darkIcon ]
+					ifFalse: [ lightIcon ] ];
+		selectItem: #Alpha.
+	itemsList := form addList: 'Options'.
+	itemsList
+		items: #( #Alpha #Beta );
+		displayIcon: [ :eachItem |
+				OPDiagramTheme current isDark
+					ifTrue: [ darkIcon ]
+					ifFalse: [ lightIcon ] ].
+	form rebuildWidget.
+
+	OPDiagramTheme use: OPDiagramTheme light during: [
+			window := form open.
+			dropListWidget := dropList adapter widget.
+			listWidget := itemsList adapter widget.
+			self assert: dropListWidget currentIcon form identicalTo: lightIcon ].
+	[
+		OPDiagramTheme use: OPDiagramTheme dark during: [
+				form refreshTheme.
+				self assert: dropList adapter widget identicalTo: dropListWidget.
+				self assert: itemsList adapter widget identicalTo: listWidget.
+				self assert: dropListWidget currentIcon form identicalTo: darkIcon ] ] ensure: [ window ifNotNil: [ window close ] ]
+]
+
+{ #category : 'tests' }
 OPPropertiesFormTest >> testTargetDoesNotStealKeyboardFocus [
 	"Form must not request keyboard focus when switching targets"
 	| spyForm dummyTarget |

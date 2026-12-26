@@ -37,8 +37,14 @@ OPRSAbstractDraggableControlPointHandle >> createShape [
 		  borderDo: [ :b |
 				  b
 					  width: 2;
-					  color: OPRSTheme current handleBorderColor ];
+					  color: self handleBorderColor ];
 		  yourself
+]
+
+{ #category : 'shapes' }
+OPRSAbstractDraggableControlPointHandle >> handleBorderColor [
+
+	^ OPRSTheme current handleBorderColor
 ]
 
 { #category : 'actions' }
@@ -65,4 +71,14 @@ OPRSAbstractDraggableControlPointHandle >> shape [
 OPRSAbstractDraggableControlPointHandle >> size [
 
 	^ self subclassResponsibility
+]
+
+{ #category : 'updating' }
+OPRSAbstractDraggableControlPointHandle >> updateColorsFromTheme [
+
+	shape ifNil: [ ^ self ].
+	shape
+		color: OPRSTheme current handleFillColor;
+		borderColor: self handleBorderColor;
+		signalUpdate
 ]

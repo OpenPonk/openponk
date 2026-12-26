@@ -221,6 +221,16 @@ OPRSDraggableControlPoints >> showMidpointHandles [
 	midpointHandles do: #render
 ]
 
+{ #category : 'updating' }
+OPRSDraggableControlPoints >> updateColorsFromTheme [
+
+	isActive ifFalse: [ ^ self ].
+	handles do: #updateColorsFromTheme.
+	midpointHandles do: #updateColorsFromTheme.
+	anchorHandles do: #updateColorsFromTheme.
+	line ifNotNil: [ :targetLine | targetLine signalUpdate ]
+]
+
 { #category : 'handles' }
 OPRSDraggableControlPoints >> updateDuring: aBlock [
 	"Safely tear down handles before executing aBlock to prevent zombie handles from receiving update events during geometry changes, then restore handles if they were active."

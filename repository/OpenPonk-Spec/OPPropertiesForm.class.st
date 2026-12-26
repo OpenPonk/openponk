@@ -410,6 +410,13 @@ OPPropertiesForm >> rebuildWidget [
 	self initializeLayout
 ]
 
+{ #category : 'updating' }
+OPPropertiesForm >> refreshTheme [
+	"Refreshes icon-bearing form controls in-place after a UI theme change without rebuilding widgets or stealing focus."
+
+	components do: #refreshThemeInPropertiesForm
+]
+
 { #category : 'private' }
 OPPropertiesForm >> reset [
 	components := OrderedCollection new.

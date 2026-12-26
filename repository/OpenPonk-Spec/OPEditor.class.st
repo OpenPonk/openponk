@@ -184,8 +184,7 @@ OPEditor >> rebuildWidget [
 OPEditor >> refreshTheme [
 
 	palette refreshIcons.
-	zoomToolbar refreshIcons.
-	canvasPresenter refreshTheme
+	zoomToolbar refreshIcons
 ]
 
 { #category : 'accessing - model' }

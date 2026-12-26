@@ -73,13 +73,13 @@ OPRSAppearanceStateTest >> testBorderlessFillAndStrokeIndependenceDashUpdateAndA
 	borderlessState clearFillOfLayerKey: #highlight.
 	self assert: borderlessBox color equals: Color white.
 
-	"Width-only stroke layer on borderless shape falls back to default black border color"
+	"Width-only stroke layer on borderless shape falls back to active theme ink color"
 	borderlessState
 		setStrokeOfLayerKey: #widthOnly
 		priority: 200
 		color: nil
 		width: 3.
-	self assert: borderlessBox borderColor equals: Color black.
+	self assert: borderlessBox borderColor equals: OPRSTheme current inkColor.
 	self assert: borderlessBox border width equals: 3.
 	borderlessState removeLayerKey: #widthOnly.
 	self deny: borderlessBox hasBorder description: 'Removing width-only layer must restore noBorder'.
@@ -326,4 +326,27 @@ OPRSAppearanceStateTest >> testSelectionAndHighlightInterleavingInBothOrders [
 	state removeLayerKey: #simulation.
 	self assert: box borderColor equals: Color black.
 	self assert: box border width equals: 2
+]
+
+{ #category : 'tests' }
+OPRSAppearanceStateTest >> testWidthOnlyStrokeOnBorderlessShapeUsesThemeInkColor [
+
+	| darkTheme borderlessBox state |
+	darkTheme := OPRSStubDarkTheme new.
+	borderlessBox := RSBox new
+		                 size: 30;
+		                 color: Color white;
+		                 noBorder;
+		                 yourself.
+	canvas add: borderlessBox.
+	state := OPRSAppearanceState forShape: borderlessBox.
+
+	OPRSTheme use: darkTheme during: [
+			state
+				setStrokeOfLayerKey: #widthOnly
+				priority: 200
+				color: nil
+				width: 3.
+			self assert: borderlessBox borderColor equals: darkTheme inkColor.
+			self assert: borderlessBox border width equals: 3 ]
 ]

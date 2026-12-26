@@ -225,8 +225,7 @@ OPCanvasPresenter >> initializeCanvas: aCanvas [
 		for: self.
 
 	aCanvas when: RSExtentChangedEvent do: [ :event | onExtentChange ifNotNil: [ onExtentChange cull: event ] ] for: self.
-	aCanvas when: RSScaleChangedEvent do: [ :event | onZoomChange ifNotNil: [ onZoomChange cull: event ] ] for: self.
-	aCanvas when: RSThemeChangedEvent do: [ :event | self refreshTheme ] for: self
+	aCanvas when: RSScaleChangedEvent do: [ :event | onZoomChange ifNotNil: [ onZoomChange cull: event ] ] for: self
 ]
 
 { #category : 'accessing' }

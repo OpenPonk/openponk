@@ -54,7 +54,7 @@ OPCanvasPresenterTest >> testCanvasInitializesAndRefreshesThemeOnOPThemeChangedA
 			self assert: boundaryController roassalShape color equals: (OPDiagramTheme dark adaptFillColor: Color paleBlue) ].
 
 	OPDiagramTheme use: OPDiagramTheme light during: [
-			canvasPresenter canvas announce: RSThemeChangedEvent new.
+			OPDiagramTheme announceThemeChanged.
 			self assert: canvasPresenter canvas color equals: OPDiagramTheme light canvasColor.
 			self assert: unhighlightedBoundaryController roassalShape color equals: Color paleBlue ].
 

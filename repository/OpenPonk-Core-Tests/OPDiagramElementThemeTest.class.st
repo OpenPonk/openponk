@@ -265,3 +265,54 @@ OPDiagramElementThemeTest >> testLabelNoteAndBoundaryRenderAndUpdateAcrossThemes
 			self assert: boundary strokeColor equals: Color blue.
 			self assert: boundary roassalShape borderColor equals: (darkTheme adaptStrokeColor: Color blue) ]
 ]
+
+{ #category : 'tests' }
+OPDiagramElementThemeTest >> testUpdateRenderFromThemeRefreshesActiveResizeControlPointsAndAdornmentOverlays [
+
+	| lightTheme darkTheme canvas diagram node target edge resizable selectable controlPoints adornment |
+	lightTheme := OPDiagramTheme light.
+	darkTheme := OPDiagramTheme dark.
+	canvas := RSCanvas new.
+	canvas @ OPRSSelectableCanvas.
+	diagram := OPOpenPonkDiagram new.
+	diagram canvas: canvas.
+	node := OPTestBoundNode in: diagram.
+	target := OPTestBoundNode in: diagram.
+	edge := (OPTestColoredStrokeEdge in: diagram)
+		        source: node;
+		        target: target;
+		        yourself.
+
+	OPDiagramTheme use: lightTheme during: [
+			node renderIn: canvas.
+			target renderIn: canvas.
+			edge renderIn: canvas.
+			resizable := OPRSResizable new.
+			node roassalShape @ resizable.
+			selectable := node roassalShape propertyAt: OPRSSelectable.
+			selectable highlightAdornments: [ :builder |
+					builder
+						addIconShape: (RSBox new
+								 size: 8;
+								 yourself)
+						action: [ ].
+					adornment := (builder instVarNamed: #adornments) first ].
+			controlPoints := OPRSDraggableControlPoints new.
+			edge roassalShape @ controlPoints.
+			resizable showHandles: (RSMouseClick new
+					 canvas: canvas;
+					 shape: node roassalShape;
+					 yourself).
+			selectable announceHighlight: node roassalShape source: canvas.
+			controlPoints showHandles ].
+
+	OPDiagramTheme use: darkTheme during: [
+			diagram updateRenderFromTheme.
+			self assert: resizable handles first borderColor equals: darkTheme selectionColor translucent.
+			self assert: resizable handles second color equals: darkTheme handleFillColor.
+			self assert: resizable handles second borderColor equals: darkTheme handleBorderColor.
+			self assert: adornment shape color equals: darkTheme adornmentBackgroundColor.
+			self assert: adornment shape borderColor equals: darkTheme adornmentBorderColor.
+			self assert: controlPoints midpointHandles first shape color equals: darkTheme handleFillColor.
+			self assert: controlPoints midpointHandles first shape borderColor equals: darkTheme handleBorderColor ]
+]

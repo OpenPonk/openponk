@@ -50,7 +50,7 @@ OPRSEdgeEndpointAnchorHandle >> createShape [
 		  borderDo: [ :b |
 				  b
 					  width: 2;
-					  color: OPRSTheme current anchorHandleBorderColor ];
+					  color: self handleBorderColor ];
 		  yourself
 ]
 
@@ -58,6 +58,12 @@ OPRSEdgeEndpointAnchorHandle >> createShape [
 OPRSEdgeEndpointAnchorHandle >> endpoint [
 
 	^ endpoint
+]
+
+{ #category : 'shapes' }
+OPRSEdgeEndpointAnchorHandle >> handleBorderColor [
+
+	^ OPRSTheme current anchorHandleBorderColor
 ]
 
 { #category : 'private' }

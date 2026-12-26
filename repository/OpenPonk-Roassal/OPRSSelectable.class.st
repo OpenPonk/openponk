@@ -5,6 +5,9 @@ When a user clicks a shape, highlights it (usually with a specific border color)
 Class {
 	#name : 'OPRSSelectable',
 	#superclass : 'RSHighlightable',
+	#instVars : [
+		'adornmentBuilder'
+	],
 	#category : 'OpenPonk-Roassal-Interactions',
 	#package : 'OpenPonk-Roassal',
 	#tag : 'Interactions'
@@ -123,11 +126,10 @@ OPRSSelectable >> highlightAdornments: aBlock [
 	| builder |
 	builder := OPRSAdornmentBuilder new.
 	aBlock value: builder.
+	adornmentBuilder := builder.
 
 	self
-		when: RSHighlightEvent
-		do: [ :evt | builder showOn: evt shape ]
-		for: self;
+		when: RSHighlightEvent do: [ :evt | builder showOn: evt shape ] for: self;
 		when: RSUnHighlightEvent do: [ :evt | builder hide ] for: self
 ]
 
@@ -187,4 +189,10 @@ OPRSSelectable >> onShape: aShape [
 OPRSSelectable >> propertyKey [
 
 	^ propertyKey ifNil: [ propertyKey := #selectedShapes ]
+]
+
+{ #category : 'updating' }
+OPRSSelectable >> updateColorsFromTheme [
+
+	adornmentBuilder ifNotNil: [ :builder | builder updateColorsFromTheme ]
 ]

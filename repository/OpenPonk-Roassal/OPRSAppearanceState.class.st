@@ -114,10 +114,10 @@ OPRSAppearanceState >> applyNodeFill: aFillColor hasBorder: aBoolean borderColor
 	shape color = aFillColor ifFalse: [ shape color: aFillColor ].
 	aBoolean
 		ifTrue: [
-			self
-				applyNodeBorderColor: (aBorderColor ifNil: [ Color black ])
-				width: (aBorderWidth ifNil: [ 1 ])
-				dashArray: baseBorderDashArray ]
+				self
+					applyNodeBorderColor: (aBorderColor ifNil: [ OPRSTheme current inkColor ])
+					width: (aBorderWidth ifNil: [ 1 ])
+					dashArray: baseBorderDashArray ]
 		ifFalse: [ shape hasBorder ifTrue: [ shape noBorder ] ]
 ]
 

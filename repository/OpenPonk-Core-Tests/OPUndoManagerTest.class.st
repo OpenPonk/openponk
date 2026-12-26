@@ -275,6 +275,35 @@ OPUndoManagerTest >> testReentrancyGuard [
 ]
 
 { #category : 'tests' }
+OPUndoManagerTest >> testResumableNotificationDuringUndoAndRedoPreservesStacks [
+
+	| firstCommand notifyingCommand thirdCommand |
+	firstCommand := OPUndoTestLoggingCommand log: OrderedCollection new value: 1.
+	notifyingCommand := Mock new.
+	notifyingCommand stub undo will: [ Notification signal: 'Benign rebuild notification' ].
+	notifyingCommand stub redo will: [ Notification signal: 'Benign rebuild notification' ].
+	thirdCommand := OPUndoTestLoggingCommand log: OrderedCollection new value: 3.
+
+	undoManager record: firstCommand.
+	undoManager record: notifyingCommand.
+	undoManager record: thirdCommand.
+
+	undoManager undo.
+	undoManager undo.
+	self assert: undoManager undoStack size equals: 1.
+	self assert: undoManager undoStack first identicalTo: firstCommand.
+	self assertCollection: undoManager redoStack asArray equals: {
+			thirdCommand.
+			notifyingCommand }.
+
+	undoManager redo.
+	self assertCollection: undoManager undoStack asArray equals: {
+			firstCommand.
+			notifyingCommand }.
+	self assertCollection: undoManager redoStack asArray equals: { thirdCommand }
+]
+
+{ #category : 'tests' }
 OPUndoManagerTest >> testTransaction [
 	| log cmd1 cmd2 |
 	log := OrderedCollection new.

@@ -207,11 +207,7 @@ OPUndoManager >> redo [
 				[
 					command redo.
 					undoStack addLast: command.
-					self enforceMaxUndoSteps ]
-					on: Exception
-					do: [ :exception |
-							undoStack removeAll.
-							exception pass ] ] ] ensure: [
+					self enforceMaxUndoSteps ] ifCurtailed: [ undoStack removeAll ] ] ] ensure: [
 			isExecutingUndoRedo := false.
 			self announceChangedFor: command ]
 ]
@@ -238,11 +234,7 @@ OPUndoManager >> undo [
 		self whileBusyDo: [
 				[
 					command undo.
-					redoStack addLast: command ]
-					on: Exception
-					do: [ :exception |
-							redoStack removeAll.
-							exception pass ] ] ] ensure: [
+					redoStack addLast: command ] ifCurtailed: [ redoStack removeAll ] ] ] ensure: [
 			isExecutingUndoRedo := false.
 			self announceChangedFor: command ]
 ]

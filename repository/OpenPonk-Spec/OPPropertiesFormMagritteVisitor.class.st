@@ -59,7 +59,8 @@ OPPropertiesFormMagritteVisitor >> visit: anObject [
 
 { #category : 'visiting' }
 OPPropertiesFormMagritteVisitor >> visitActionDescription: aDescription [
-	(form addButton: aDescription label) action: aDescription action
+
+	(form addButton: aDescription label) action: [ aDescription action cull: form undoManager ]
 ]
 
 { #category : 'visiting-description' }

@@ -10,6 +10,28 @@ Class {
 }
 
 { #category : 'tests' }
+OPPropertiesFormMagritteVisitorTest >> testOPMAActionDescriptionPassesUndoManagerToOneArgBlock [
+
+	| form undoManager visitor actionDescription capturedUndoManager button |
+	undoManager := OPUndoManager new.
+	form := OPPropertiesForm new.
+	form undoManager: undoManager.
+	capturedUndoManager := nil.
+	actionDescription := OPMAActionDescription new
+		                     label: 'Switch';
+		                     action: [ :activeUndoManager | capturedUndoManager := activeUndoManager ];
+		                     yourself.
+	visitor := OPPropertiesFormMagritteVisitor new
+		           form: form;
+		           yourself.
+	visitor visit: actionDescription.
+
+	button := form components detect: [ :each | each isKindOf: SpButtonPresenter ].
+	button click.
+	self assert: capturedUndoManager identicalTo: undoManager
+]
+
+{ #category : 'tests' }
 OPPropertiesFormMagritteVisitorTest >> testOPMAActionDescriptionPropertiesAndVisiting [
 
 	| form visitor actionDescription executed button |

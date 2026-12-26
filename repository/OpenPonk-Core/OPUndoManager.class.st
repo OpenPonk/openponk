@@ -12,7 +12,8 @@ Class {
 		'transactionStack',
 		'announcer',
 		'busyDepth',
-		'busyProcess'
+		'busyProcess',
+		'recordingSuppressionDepth'
 	],
 	#category : 'OpenPonk-Core-UndoRedo',
 	#package : 'OpenPonk-Core',
@@ -123,6 +124,7 @@ OPUndoManager >> initialize [
 	maxUndoSteps := self class defaultMaxUndoSteps.
 	isExecutingUndoRedo := false.
 	busyDepth := 0.
+	recordingSuppressionDepth := 0.
 	announcer := Announcer new
 ]
 
@@ -141,6 +143,12 @@ OPUndoManager >> isExecutingUndoRedo [
 { #category : 'testing' }
 OPUndoManager >> isInTransaction [
 	^ transactionStack isNotEmpty
+]
+
+{ #category : 'testing' }
+OPUndoManager >> isRecordingSuppressed [
+
+	^ recordingSuppressionDepth > 0
 ]
 
 { #category : 'accessing' }
@@ -167,7 +175,8 @@ OPUndoManager >> pushToUndo: aCommand [
 { #category : 'actions api' }
 OPUndoManager >> record: aCommand [
 	"Record an executed command into the active transaction or directly into undo history."
-	self isExecutingUndoRedo ifTrue: [ ^ self ].
+
+	(self isExecutingUndoRedo or: [ self isRecordingSuppressed ]) ifTrue: [ ^ self ].
 	self isInTransaction
 		ifTrue: [ self recordInTransaction: aCommand ]
 		ifFalse: [ self recordDirectly: aCommand ]
@@ -254,4 +263,12 @@ OPUndoManager >> whileBusyDo: aBlock [
 	^ aBlock ensure: [
 			  busyDepth := busyDepth - 1.
 			  busyDepth = 0 ifTrue: [ busyProcess := previousProcess ] ]
+]
+
+{ #category : 'undo/redo' }
+OPUndoManager >> withoutRecordingDo: aBlock [
+	"Execute aBlock while suppressing undo/redo recording without altering existing history."
+
+	recordingSuppressionDepth := recordingSuppressionDepth + 1.
+	^ aBlock ensure: [ recordingSuppressionDepth := recordingSuppressionDepth - 1 ]
 ]

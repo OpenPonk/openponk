@@ -411,3 +411,42 @@ OPUndoManagerTest >> testUndoFailureDiscardsCommandAndClearsRedo [
 		deny: undoManager canUndo
 		description: 'Failed undo command must be discarded from undoStack'
 ]
+
+{ #category : 'tests' }
+OPUndoManagerTest >> testWithoutRecordingDoExecutesWithoutMutatingUndoOrRedoStacks [
+
+	| log firstCommand secondCommand suppressedCommand nestedCommand resumedCommand |
+	log := OrderedCollection new.
+	firstCommand := OPUndoTestLoggingCommand log: log value: 1.
+	secondCommand := OPUndoTestLoggingCommand log: log value: 2.
+	suppressedCommand := OPUndoTestLoggingCommand log: log value: 3.
+	nestedCommand := OPUndoTestLoggingCommand log: log value: 4.
+	resumedCommand := OPUndoTestLoggingCommand log: log value: 5.
+
+	undoManager execute: firstCommand.
+	undoManager execute: secondCommand.
+	undoManager undo.
+	self assert: undoManager undoStack size equals: 1.
+	self assert: undoManager redoStack size equals: 1.
+
+	undoManager withoutRecordingDo: [
+			undoManager inTransactionLabeled: 'Initial Layout' do: [
+					undoManager execute: suppressedCommand.
+					undoManager withoutRecordingDo: [ undoManager execute: nestedCommand ] ] ].
+
+	self assertCollection: log includesAll: #( 'execute:3' 'execute:4' ).
+	self assert: undoManager undoStack size equals: 1.
+	self assert: undoManager undoStack first identicalTo: firstCommand.
+	self assert: undoManager redoStack size equals: 1.
+	self assert: undoManager redoStack first identicalTo: secondCommand.
+
+	self
+		should: [ undoManager withoutRecordingDo: [ self error: 'boom' ] ]
+		raise: Error
+		withExceptionDo: [ :exception | self assert: exception messageText equals: 'boom' ].
+
+	undoManager execute: resumedCommand.
+	self assert: undoManager undoStack size equals: 2.
+	self assert: undoManager undoStack last identicalTo: resumedCommand.
+	self assertEmpty: undoManager redoStack
+]

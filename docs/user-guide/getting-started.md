@@ -14,13 +14,14 @@ The **OpenPonk Project Browser** is the main starting window for creating and op
 
 ![OpenPonk button in the top Pharo menu bar](images/menu-world-openponk.png)
 
-![OpenPonk Project Browser areas labeled 1 to 5](images/project-browser.png)
+![OpenPonk Project Browser areas labeled 1 to 6](images/project-browser.png)
 
 - **1. Recent Projects:** Projects saved inside the Pharo image; select one and click **Open Selected Recent**.
 - **2. Open Project from File...:** Load an existing `.opp` project file from disk.
 - **3. Quick Start:** Pick a modeling notation on the left and an empty template or built-in example on the right.
-- **4. Project Name & Create Project:** Name the new project and click **Create Project**.
-- **5. Tips, Startup & Help:** Browse short interactive tips (with quick action buttons), toggle **Open Project Browser on startup**, or open **Settings...** and **User Guide**.
+- **4. Project Name & Create Project:** Name the new project and click **Create Project** (or press `Enter`).
+- **5. Startup, Settings & User Guide:** Toggle **Open Project Browser on startup**, or open **Settings...** and **User Guide** from the top bar.
+- **6. Interactive Tips:** Browse short tips with quick action buttons below the top bar.
 
 ## Creating a New Project
 
@@ -28,7 +29,7 @@ The **OpenPonk Project Browser** is the main starting window for creating and op
 2. Under **Quick Start** (**3**), select a notation in the left list (for example, **UML Class Editor**, **BPMN**, **ER Diagram**, or **OntoUML UFO-A**).
 3. Select an empty template in the right list (for example, **Empty UML Class Diagram**).
 4. Type a name in the project name field (**4**).
-5. Click **Create Project**.
+5. Click **Create Project** (or press `Enter` in the project name field).
 
 ## Opening a Built-In Example
 

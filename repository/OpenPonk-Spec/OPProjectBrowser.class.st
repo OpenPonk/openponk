@@ -224,6 +224,24 @@ OPProjectBrowser >> configureIconizedTable: aTablePresenter iconExtent: anExtent
 				 yourself)
 ]
 
+{ #category : 'private' }
+OPProjectBrowser >> configurePrimaryTypography [
+
+	| boldEmphasis boldButtonFont |
+	boldEmphasis := TextEmphasis bold emphasisCode.
+	{
+		recentLabel.
+		quickStartLabel } do: [ :eachLabel |
+			eachLabel withAdapterDo: [ :anAdapter |
+				anAdapter widget ifNotNil: [ :labelMorph | labelMorph font: StandardFonts defaultFont emphasis: boldEmphasis ] ] ].
+	boldButtonFont := StandardFonts buttonFont emphasized: boldEmphasis.
+	{
+		openRecentButton.
+		openFromFileButton.
+		createProjectButton } do: [ :eachButton |
+		eachButton withAdapterDo: [ :anAdapter | anAdapter widget ifNotNil: [ :buttonMorph | buttonMorph font: boldButtonFont ] ] ]
+]
+
 { #category : 'initialization' }
 OPProjectBrowser >> connectPresenters [
 
@@ -238,7 +256,9 @@ OPProjectBrowser >> connectQuickStart [
 	"Wires presenters for project creation, plugin selection, and template selection."
 
 	| plugins iconExtent |
-	projectNameInput whenTextChangedDo: [ :newValue | createProjectButton enabled: newValue isNotEmpty ].
+	projectNameInput
+		whenTextChangedDo: [ :newValue | createProjectButton enabled: newValue isNotEmpty ];
+		whenSubmitDo: [ :submittedText | submittedText isNotEmpty ifTrue: [ self createProject ] ].
 	createProjectButton action: [ self createProject ].
 	plugins := pluginRegistry plugins asOrderedCollection.
 	iconExtent := self iconExtentForPlugins: plugins.
@@ -291,6 +311,12 @@ OPProjectBrowser >> createProjectButton [
 	^ createProjectButton
 ]
 
+{ #category : 'api - focus' }
+OPProjectBrowser >> defaultKeyboardFocus [
+
+	^ recentList
+]
+
 { #category : 'private' }
 OPProjectBrowser >> iconExtentForPlugins: aCollection [
 
@@ -314,7 +340,15 @@ OPProjectBrowser >> initialize [
 { #category : 'initialization' }
 OPProjectBrowser >> initializeLayout [
 
-	| leftColumn listsLayout rightColumn mainPaned footerBar |
+	| headerBar leftColumn listsLayout rightColumn mainPaned |
+	headerBar := SpBoxLayout newLeftToRight
+		             vAlignCenter;
+		             spacing: 6;
+		             add: #openOnStartupCheckBox expand: false;
+		             add: SpNullPresenter new;
+		             add: #settingsButton width: (self widthForButton: settingsButton);
+		             add: #userGuideButton width: (self widthForButton: userGuideButton);
+		             yourself.
 	leftColumn := SpBoxLayout newTopToBottom
 		              spacing: 5;
 		              add: #recentLabel height: self class labelHeight;
@@ -339,20 +373,13 @@ OPProjectBrowser >> initializeLayout [
 		             add: leftColumn;
 		             add: rightColumn;
 		             yourself.
-	footerBar := SpBoxLayout newLeftToRight
-		             vAlignCenter;
-		             spacing: 6;
-		             add: #openOnStartupCheckBox expand: false;
-		             add: SpNullPresenter new;
-		             add: #settingsButton width: (self widthForButton: settingsButton);
-		             add: #userGuideButton width: (self widthForButton: userGuideButton);
-		             yourself.
 	self layout: (SpBoxLayout newTopToBottom
 			 borderWidth: 6;
 			 spacing: 6;
-			 add: mainPaned expand: true fill: true;
+			 add: headerBar height: self class buttonHeight;
 			 add: #tipsPresenter expand: false;
-			 add: footerBar height: self class buttonHeight;
+			 add: SpNullPresenter new height: 2;
+			 add: mainPaned expand: true fill: true;
 			 yourself)
 ]
 
@@ -389,7 +416,9 @@ OPProjectBrowser >> initializePresenters [
 		                   action: [ self openUserGuide ];
 		                   yourself.
 	self initializeLayout.
-	self whenBuiltDo: [ self configureFooterCheckBox ]
+	self whenBuiltDo: [
+			self configureFooterCheckBox.
+			self configurePrimaryTypography ]
 ]
 
 { #category : 'initialization' }
@@ -533,6 +562,7 @@ OPProjectBrowser >> refreshTheme [
 	self withWindowDo: [ :window | window windowIcon: OPCoreIcons openponkIcon ].
 	settingsButton icon: (self iconNamed: #configuration).
 	userGuideButton icon: (self iconNamed: #smallHelp).
+	self configurePrimaryTypography.
 	tipsPresenter refreshTheme.
 	pluginsList refresh.
 	templatesList refresh

@@ -80,12 +80,13 @@ OPProjectBrowserTipsPresenter >> actionButton [
 OPProjectBrowserTipsPresenter >> configureTipBarWidget: aWidget [
 
 	aWidget
-		borderWidth: 1;
-		borderColor: self theme borderColor;
-		layoutInset: 8 @ 4;
+		borderWidth: 2;
+		borderColor: self tipBarBorderColor;
+		color: self tipBarBackgroundColor;
+		layoutInset: 8 @ 5;
 		vResizing: #rigid;
-		minHeight: self class buttonHeight + 10;
-		height: self class buttonHeight + 10.
+		minHeight: self class buttonHeight + 12;
+		height: self class buttonHeight + 12.
 	titleLabel withAdapterDo: [ :anAdapter | anAdapter widget ifNotNil: [ :labelMorph | labelMorph hResizing: #shrinkWrap ] ]
 ]
 
@@ -163,7 +164,11 @@ OPProjectBrowserTipsPresenter >> refreshTheme [
 
 	previousButton icon: (self iconNamed: #back).
 	nextButton icon: (self iconNamed: #forward).
-	self withAdapterDo: [ :anAdapter | anAdapter widget ifNotNil: [ :barMorph | barMorph borderColor: self theme borderColor ] ].
+	self withAdapterDo: [ :anAdapter |
+			anAdapter widget ifNotNil: [ :barMorph |
+					barMorph
+						borderColor: self tipBarBorderColor;
+						color: self tipBarBackgroundColor ] ].
 	self updateTipDisplay
 ]
 
@@ -188,6 +193,22 @@ OPProjectBrowserTipsPresenter >> showPreviousTip [
 		                ifTrue: [ currentIndex - 1 ]
 		                ifFalse: [ tips size ].
 	self updateTipDisplay
+]
+
+{ #category : 'private' }
+OPProjectBrowserTipsPresenter >> tipBarBackgroundColor [
+
+	^ Color fromHexString: ((OPDiagramTheme isDarkUITheme: OPIconThemeAdapter currentUITheme)
+			   ifTrue: [ '2E2E2E' ]
+			   ifFalse: [ 'C2C2C2' ])
+]
+
+{ #category : 'private' }
+OPProjectBrowserTipsPresenter >> tipBarBorderColor [
+
+	^ Color fromHexString: ((OPDiagramTheme isDarkUITheme: OPIconThemeAdapter currentUITheme)
+			   ifTrue: [ '6E6E6E' ]
+			   ifFalse: [ '666666' ])
 ]
 
 { #category : 'accessing - spec' }

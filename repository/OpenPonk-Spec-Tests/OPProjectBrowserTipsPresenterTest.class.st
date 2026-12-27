@@ -135,3 +135,34 @@ OPProjectBrowserTipsPresenterTest >> testThemeTipLabelAdaptsToActiveUITheme [
 			presenter refreshTheme.
 			self assert: presenter actionButton label equals: 'Switch to Light Theme' ]
 ]
+
+{ #category : 'tests' }
+OPProjectBrowserTipsPresenterTest >> testTipBarUsesHighContrastFrameAndAdaptsToThemeChanges [
+
+	| barMorph darkColors lightColors |
+	window := presenter open.
+	barMorph := presenter adapter widget.
+
+	self assert: barMorph borderWidth equals: 2.
+
+	darkColors := OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+			              presenter refreshTheme.
+			              {
+				              barMorph borderColor.
+				              barMorph color } ].
+	self assert: darkColors first equals: (Color fromHexString: '6E6E6E').
+	self assert: darkColors second equals: (Color fromHexString: '2E2E2E').
+	self deny: darkColors second equals: PharoDarkTheme new windowColor.
+	self deny: darkColors first equals: PharoDarkTheme new borderColor.
+
+	lightColors := OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+			               presenter refreshTheme.
+			               {
+				               barMorph borderColor.
+				               barMorph color } ].
+	self assert: lightColors first equals: (Color fromHexString: '666666').
+	self assert: lightColors second equals: (Color fromHexString: 'C2C2C2').
+	self deny: lightColors second equals: PharoLightTheme new windowColor.
+	self deny: lightColors first equals: darkColors first.
+	self deny: lightColors second equals: darkColors second
+]

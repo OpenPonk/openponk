@@ -366,6 +366,75 @@ OPProjectBrowserTest >> testPluginsListInitialized [
 ]
 
 { #category : 'tests' }
+OPProjectBrowserTest >> testPrimaryLabelsAndProjectActionButtonsUseBoldTypography [
+
+	| recentLabelMorph quickStartLabelMorph openRecentMorph openFileMorph createMorph settingsMorph userGuideMorph projectA |
+	window := browser open.
+	recentLabelMorph := browser recentLabel adapter widget.
+	quickStartLabelMorph := browser quickStartLabel adapter widget.
+	openRecentMorph := browser openRecentButton adapter widget.
+	openFileMorph := browser openFromFileButton adapter widget.
+	createMorph := browser createProjectButton adapter widget.
+	settingsMorph := browser settingsButton adapter widget.
+	userGuideMorph := browser userGuideButton adapter widget.
+
+	self assert: recentLabelMorph fontToUse isBold description: 'Recent Projects heading must use bold typography'.
+	self assert: quickStartLabelMorph fontToUse isBold description: 'Quick Start heading must use bold typography'.
+	self assert: openRecentMorph font isBold description: 'Open Selected Recent button must use bold typography'.
+	self assert: openFileMorph font isBold description: 'Open Project from File button must use bold typography'.
+	self assert: createMorph font isBold description: 'Create Project button must use bold typography'.
+	self
+		deny: (settingsMorph font ifNil: [ settingsMorph theme buttonFont ]) isBold
+		description: 'Settings utility button must keep regular typography'.
+	self
+		deny: (userGuideMorph font ifNil: [ userGuideMorph theme buttonFont ]) isBold
+		description: 'User Guide utility button must keep regular typography'.
+
+	projectA := OPProject named: 'BoldStateCheck'.
+	browser recentList items: { projectA }.
+	browser recentList selectIndex: 1.
+	self assert: openRecentMorph labelMorph font isBold description: 'Enabling Open Selected Recent must preserve bold font'.
+
+	browser projectNameInput text: ''.
+	browser projectNameInput text: 'Restored Name'.
+	self assert: createMorph labelMorph font isBold description: 'Toggling Create Project enablement must preserve bold font'.
+
+	OPIconThemeAdapter useUITheme: PharoLightTheme new during: [ browser refreshTheme ].
+	self assert: recentLabelMorph fontToUse isBold description: 'Recent Projects heading must stay bold after theme refresh'.
+	self assert: createMorph labelMorph font isBold description: 'Create Project button must stay bold after theme refresh'
+]
+
+{ #category : 'tests' }
+OPProjectBrowserTest >> testProjectNameInputSubmitCreatesProjectOnlyWhenNonEmpty [
+
+	| openedProjects |
+	openedProjects := OrderedCollection new.
+	(browser stub openProject: Any) will: [ :passedProject |
+			openedProjects add: passedProject.
+			nil ].
+	window := browser open.
+
+	browser projectNameInput text: ''.
+	browser projectNameInput adapter
+		keyDown: Character cr
+		shift: false
+		meta: false
+		control: false
+		option: false.
+	self assertEmpty: openedProjects.
+
+	browser projectNameInput text: 'Submitted Project'.
+	browser projectNameInput adapter
+		keyDown: Character cr
+		shift: false
+		meta: false
+		control: false
+		option: false.
+	self assert: openedProjects size equals: 1.
+	self assert: openedProjects first name equals: 'Submitted Project'
+]
+
+{ #category : 'tests' }
 OPProjectBrowserTest >> testProjectNameStripsEmptyPrefixAndExampleTemplateCreation [
 	| exampleTemplate stubWorkbench |
 	browser projectNameInput text: 'Empty Class Diagram'.
@@ -638,6 +707,53 @@ OPProjectBrowserTest >> testThemeSubscriptionOnUnopenedWindowIsWeak [
 		self assert: subscription action class identicalTo: WeakMessageSend.
 		self assert: subscription action receiver identicalTo: browser.
 		self assert: subscription action selector equals: #refreshTheme ] ensure: [ OPDiagramTheme announcer unsubscribe: browser ]
+]
+
+{ #category : 'tests' }
+OPProjectBrowserTest >> testTopUtilityBarTipsAboveMainWorkspaceLayout [
+
+	| checkBoxBounds settingsBounds userGuideBounds tipsBounds recentLabelBounds quickStartLabelBounds recentListBounds pluginsListBounds openFileBounds createButtonBounds |
+	window := browser open.
+	checkBoxBounds := browser openOnStartupCheckBox adapter widget bounds.
+	settingsBounds := browser settingsButton adapter widget bounds.
+	userGuideBounds := browser userGuideButton adapter widget bounds.
+	tipsBounds := browser tipsPresenter adapter widget bounds.
+	recentLabelBounds := browser recentLabel adapter widget bounds.
+	quickStartLabelBounds := browser quickStartLabel adapter widget bounds.
+	recentListBounds := browser recentList adapter widget bounds.
+	pluginsListBounds := browser pluginsList adapter widget bounds.
+	openFileBounds := browser openFromFileButton adapter widget bounds.
+	createButtonBounds := browser createProjectButton adapter widget bounds.
+
+	self assert: browser defaultKeyboardFocus identicalTo: browser recentList.
+	self
+		deny: browser openOnStartupCheckBox adapter widget hasKeyboardFocus
+		description: 'Opening the Project Browser must not place initial keyboard focus on the startup checkbox'.
+	self
+		assert: checkBoxBounds bottom <= tipsBounds top
+		description: 'Startup checkbox must sit in the top utility bar above the tips bar'.
+	self
+		assert: settingsBounds bottom <= tipsBounds top
+		description: 'Settings button must sit in the top utility bar above the tips bar'.
+	self
+		assert: userGuideBounds bottom <= tipsBounds top
+		description: 'User Guide button must sit in the top utility bar above the tips bar'.
+	self assert: tipsBounds bottom <= recentLabelBounds top description: 'Tips bar must sit above the Recent Projects heading'.
+	self assert: tipsBounds bottom <= quickStartLabelBounds top description: 'Tips bar must sit above the Quick Start heading'.
+	self
+		assert: recentListBounds top - recentLabelBounds bottom <= 8
+		description: 'Recent Projects label must stay close to the recent projects list'.
+	self
+		assert: pluginsListBounds top - quickStartLabelBounds bottom <= 8
+		description: 'Quick Start label must stay close to the plugins list'.
+	self assert: recentListBounds top equals: pluginsListBounds top.
+	self
+		assert: openFileBounds top > tipsBounds bottom
+		description: 'Open Project from File button must sit below the tips bar at the bottom of the workspace'.
+	self
+		assert: createButtonBounds top > tipsBounds bottom
+		description: 'Create Project button must sit below the tips bar at the bottom of the workspace'.
+	self assert: openFileBounds bottom equals: createButtonBounds bottom
 ]
 
 { #category : 'tests' }

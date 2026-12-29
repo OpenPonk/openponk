@@ -34,6 +34,7 @@
 | `Left-drag` (empty canvas) | Box-select (marquee) multiple elements |
 | `Left-drag` (on element) | Move selected element(s) with drag snapping |
 | `Alt + Left-drag` | Move element(s) without drag snapping |
+| `Shift + Left-drag` (resize handle) | Resize element while preserving aspect ratio |
 | `Right-drag` | Pan (drag) the diagram canvas |
 | `Mouse wheel` | Zoom in or zoom out |
 | `Right-click` (element) | Context menu (Rename, Hide, Remove, Colors) |

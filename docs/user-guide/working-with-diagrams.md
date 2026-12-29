@@ -56,7 +56,7 @@ In supported notations (such as UML Class Editor, OntoUML UFO-A, ER Diagram, FSM
 - **Drag snapping:** While dragging, elements automatically snap to align horizontally or vertically with nearby elements.
   - Hold `Alt` while dragging to turn snapping off temporarily.
   - To change snapping tolerance or turn snapping off permanently, edit **Shapes checked for drag snapping** (`0` disables snapping) and **Margin for drag snapping** in [Settings and Appearance](settings.md).
-- **Resize:** Select a resizable element and drag its border or corner handles.
+- **Resize:** Select a resizable element and drag its border or corner handles. Hold `Shift` while dragging to preserve the element's aspect ratio.
 
 ## Routing Connections (Waypoints)
 

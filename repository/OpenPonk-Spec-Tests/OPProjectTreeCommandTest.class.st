@@ -120,6 +120,40 @@ OPProjectTreeCommandTest >> testCreateDiagramCommandExecuteRetriesEmptyNameAndOp
 ]
 
 { #category : 'tests' }
+OPProjectTreeCommandTest >> testCreateDiagramCommandExecuteRetriesWhitespaceOnlyNameAndTrimsResult [
+
+	| project container projectController viewModel command contextStub workbenchStub uiManager responses createdDiagram |
+	project := OPProject named: 'Test Project'.
+	container := OPTestContainerModel new
+		             name: 'Container';
+		             yourself.
+	project addModel: container.
+	projectController := OPProjectController forProject: project.
+	viewModel := projectController viewModelRegistry viewModelFor: container.
+
+	workbenchStub := Mock new.
+	workbenchStub stub openEditorOnDiagram: Any.
+	projectController workbench: workbenchStub.
+
+	command := OPCreateDiagramCommand new.
+	contextStub := Mock new.
+	contextStub stub selectedItem willReturn: viewModel.
+	contextStub stub projectController willReturn: projectController.
+	contextStub stub workbench willReturn: workbenchStub.
+	command context: contextStub.
+
+	responses := OrderedCollection with: '   ' with: '  Trimmed Diagram  '.
+	uiManager := UIManager default.
+	(uiManager stub request: 'Diagram name: ' initialAnswer: 'Container' title: 'Create new') will: [ responses removeFirst ].
+	[
+		command execute.
+		self assertEmpty: responses.
+		self assert: project diagrams size equals: 1.
+		createdDiagram := project diagrams first.
+		self assert: createdDiagram name equals: 'Trimmed Diagram' ] ensure: [ uiManager recoverFromGHMutation ]
+]
+
+{ #category : 'tests' }
 OPProjectTreeCommandTest >> testCreateDiagramCommandHasAddIcon [
 
 	| createCommand specCommand |

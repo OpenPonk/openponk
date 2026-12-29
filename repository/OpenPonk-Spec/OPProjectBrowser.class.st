@@ -257,8 +257,8 @@ OPProjectBrowser >> connectQuickStart [
 
 	| plugins iconExtent |
 	projectNameInput
-		whenTextChangedDo: [ :newValue | createProjectButton enabled: newValue isNotEmpty ];
-		whenSubmitDo: [ :submittedText | submittedText isNotEmpty ifTrue: [ self createProject ] ].
+		whenTextChangedDo: [ :newValue | createProjectButton enabled: self projectName isNotEmpty ];
+		whenSubmitDo: [ :submittedText | self projectName isNotEmpty ifTrue: [ self createProject ] ].
 	createProjectButton action: [ self createProject ].
 	plugins := pluginRegistry plugins asOrderedCollection.
 	iconExtent := self iconExtentForPlugins: plugins.
@@ -293,13 +293,15 @@ OPProjectBrowser >> connectRecentProjects [
 { #category : 'project handling' }
 OPProjectBrowser >> createProject [
 
-	| selectedTemplate model project workbench |
+	| selectedTemplate resolvedProjectName model project workbench |
 	selectedTemplate := templatesList selectedItem.
 	selectedTemplate ifNil: [ ^ self ].
+	resolvedProjectName := self projectName.
+	resolvedProjectName isEmpty ifTrue: [ ^ self ].
 	model := selectedTemplate createModel.
 	(model respondsTo: #name:) ifTrue: [
-		(selectedTemplate isExample not or: [ model name isNil ]) ifTrue: [ model name: self projectName ] ].
-	project := OPProject named: self projectName.
+		(selectedTemplate isExample not or: [ model name isNil ]) ifTrue: [ model name: resolvedProjectName ] ].
+	project := OPProject named: resolvedProjectName.
 	project addModel: model.
 	workbench := self openProject: project.
 	selectedTemplate isExample ifTrue: [
@@ -532,8 +534,8 @@ OPProjectBrowser >> projectName [
 
 	| text |
 	text := projectNameInput text.
-	(text beginsWith: 'Empty ') ifTrue: [ ^ text allButFirst: 6 ].
-	^ text
+	(text beginsWith: 'Empty ') ifTrue: [ text := text allButFirst: 6 ].
+	^ text trim
 ]
 
 { #category : 'accessing - spec' }

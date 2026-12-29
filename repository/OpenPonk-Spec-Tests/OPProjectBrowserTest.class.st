@@ -766,3 +766,34 @@ OPProjectBrowserTest >> testUserGuideButtonOpensUserGuide [
 		browser userGuideButton performAction.
 		OPUserGuidePresenter should receive open ] ensure: [ OPUserGuidePresenter recoverFromGHMutation ]
 ]
+
+{ #category : 'tests' }
+OPProjectBrowserTest >> testWhitespaceOnlyAndEmptyPrefixProjectNamesDisableCreationAndPreventOpening [
+
+	| openedProjects |
+	openedProjects := OrderedCollection new.
+	(browser stub openProject: Any) will: [ :passedProject |
+			openedProjects add: passedProject.
+			nil ].
+
+	browser projectNameInput text: 'Empty '.
+	self assert: browser projectName equals: ''.
+	self deny: browser createProjectButton isEnabled description: 'Create button must be disabled when only Empty prefix remains'.
+	browser createProject.
+	self assertEmpty: openedProjects.
+
+	browser projectNameInput text: '   '.
+	self assert: browser projectName equals: ''.
+	self deny: browser createProjectButton isEnabled description: 'Create button must be disabled for whitespace-only project names'.
+	browser createProject.
+	self assertEmpty: openedProjects.
+
+	browser projectNameInput text: 'Empty   Trimmed Project  '.
+	self assert: browser projectName equals: 'Trimmed Project'.
+	self
+		assert: browser createProjectButton isEnabled
+		description: 'Create button must be enabled when trimmed project name is non-empty'.
+	browser createProject.
+	self assert: openedProjects size equals: 1.
+	self assert: openedProjects first name equals: 'Trimmed Project'
+]

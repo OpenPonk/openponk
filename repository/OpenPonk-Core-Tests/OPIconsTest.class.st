@@ -498,6 +498,58 @@ OPIconsTest >> testAtIfAbsentAdaptsRawSubclassAndAdaptedFormFromDelegates [
 ]
 
 { #category : 'tests' }
+OPIconsTest >> testConcurrentAlternateThemeLookupDoesNotThrashCacheOrEvictScalingMappings [
+
+	| form1x form2x base641x base642x formMapping darkForm lightForm1 lightForm2 lightFormSet |
+	form1x := (Form extent: 4 @ 4 depth: 32)
+		          fillColor: Color black;
+		          yourself.
+	form2x := (Form extent: 8 @ 8 depth: 32)
+		          fillColor: Color black;
+		          yourself.
+	base641x := self base64PngForForm: form1x.
+	base642x := self base64PngForForm: form2x.
+	formMapping := ScalingCanvas classPool at: #FormMapping.
+	darkForm := nil.
+	lightForm1 := nil.
+	OPIcons resetIcons.
+
+	[
+		OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+				darkForm := OPStubRawIcons iconAt: #stubConcurrentIcon fromContents: base641x contents2x: base642x.
+				self assert: (formMapping includesKey: darkForm) description: 'Dark 1x icon must be registered in ScalingCanvas FormMapping' ].
+
+		OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+				lightForm1 := OPStubRawIcons iconAt: #stubConcurrentIcon fromContents: base641x contents2x: base642x.
+				self
+					assert: (formMapping includesKey: darkForm)
+					description: 'Alternate process-local theme lookup must not evict live dark ScalingCanvas FormMapping'.
+				self
+					assert: (formMapping includesKey: lightForm1)
+					description: 'Light 1x icon must be registered in ScalingCanvas FormMapping'.
+
+				[
+					OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+							OPStubRawIcons formSetAt: #smallOk ifAbsent: [ nil ].
+							OPCoreIcons opDiagramIcon ] ] forkAt: Processor activePriority.
+				Processor yield.
+
+				lightForm2 := OPStubRawIcons iconAt: #stubConcurrentIcon fromContents: base641x contents2x: base642x.
+				lightFormSet := OPStubRawIcons formSetAt: #stubConcurrentIcon ifAbsent: [ nil ].
+				self assert: lightForm2 identicalTo: lightForm1.
+				self assert: lightFormSet class identicalTo: FormSet.
+				self assert: lightFormSet asForm identicalTo: lightForm1 ].
+
+		OPDiagramTheme announceThemeChanged.
+		self
+			deny: (formMapping includesKey: darkForm)
+			description: 'Theme change must unregister dark icon from ScalingCanvas FormMapping'.
+		self
+			deny: (formMapping includesKey: lightForm1)
+			description: 'Theme change must unregister light icon from ScalingCanvas FormMapping' ] ensure: [ OPIcons resetIcons ]
+]
+
+{ #category : 'tests' }
 OPIconsTest >> testDarkColoredAdaptationEliminatesNearBlackNoiseAndModeratesSaturation [
 
 	| noisyForm adaptedForm adapter bits bluePixel blueColor |
@@ -620,13 +672,18 @@ OPIconsTest >> testDarkColoredAndExplicitDarkHiDpiFormSets [
 				                   darkContents: darkBrandBase641x
 				                   darkContents2x: darkBrandBase642x.
 			darkBrandFormSet := OPStubRawIcons formSetAt: #stubExplicitBrand ifAbsent: [ nil ].
-			self
-				deny: (formMapping includesKey: lightBrandForm1x)
-				description: 'Light brand override key must be unregistered after switching to dark theme'.
 			self assert: darkBrandForm1x identicalTo: darkBrandFormSet asForm.
 			self assert: (darkBrandForm1x colorAt: 1 @ 1) equals: Color green.
 			self assert: ((darkBrandFormSet asFormAtScale: 2) colorAt: 1 @ 1) equals: Color yellow.
-			self assert: (formMapping at: darkBrandForm1x ifAbsent: [ nil ]) identicalTo: (darkBrandFormSet asFormAtScale: 2) ]
+			self assert: (formMapping at: darkBrandForm1x ifAbsent: [ nil ]) identicalTo: (darkBrandFormSet asFormAtScale: 2) ].
+
+	OPDiagramTheme announceThemeChanged.
+	self
+		deny: (formMapping includesKey: lightBrandForm1x)
+		description: 'Light brand override key must be unregistered after OPThemeChanged'.
+	self
+		deny: (formMapping includesKey: darkBrandForm1x)
+		description: 'Dark brand override key must be unregistered after OPThemeChanged'
 ]
 
 { #category : 'tests' }
@@ -774,8 +831,8 @@ OPIconsTest >> testHiDpiFormSetCachingAndScalingCanvasRegistration [
 			darkForm1x := darkFormSet asForm.
 			darkForm2x := darkFormSet asFormAtScale: 2.
 			self
-				deny: (formMapping includesKey: lightForm1x)
-				description: 'Theme switch must unregister previous theme 1x form from ScalingCanvas FormMapping'.
+				assert: (formMapping includesKey: lightForm1x)
+				description: 'Process-local theme override must preserve other theme entries in ScalingCanvas FormMapping until reset'.
 			self assert: (formMapping at: darkForm1x ifAbsent: [ nil ]) identicalTo: darkForm2x.
 			self
 				assert: (self averageOpaqueLuminanceOf: darkForm1x) > 0.65
@@ -787,6 +844,9 @@ OPIconsTest >> testHiDpiFormSetCachingAndScalingCanvasRegistration [
 	"Unregistering must remain idempotent even if external code already removed the FormMapping entry"
 	formMapping removeKey: darkForm1x.
 	OPStubRawIcons resetIcons.
+	self
+		deny: (formMapping includesKey: lightForm1x)
+		description: 'resetIcons must unregister tracked light forms from ScalingCanvas FormMapping'.
 	self
 		deny: (formMapping includesKey: darkForm1x)
 		description: 'resetIcons must unregister tracked forms from ScalingCanvas FormMapping'.

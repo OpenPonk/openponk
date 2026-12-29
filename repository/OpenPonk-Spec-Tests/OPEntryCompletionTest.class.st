@@ -177,7 +177,7 @@ OPEntryCompletionTest >> testOpenChooserFlipsAboveWhenBottomSpaceIsSmallerThanOn
 { #category : 'tests' }
 OPEntryCompletionTest >> testOpenChooserInsideSystemWindowUsesWindowPaneColor [
 
-	| window fieldMorph entryCompletion chooserMorph |
+	| window fieldMorph entryCompletion chooserMorph expectedColor |
 	window := SystemWindow new.
 	window
 		position: 40 @ 40;
@@ -196,11 +196,57 @@ OPEntryCompletionTest >> testOpenChooserInsideSystemWindowUsesWindowPaneColor [
 		window openInWorld.
 		self currentWorld doOneCycle.
 
+		expectedColor := (fieldMorph theme textEditorNormalFillStyleFor: fieldMorph) asColor.
 		chooserMorph := entryCompletion openChooserWith: 'Or' from: fieldMorph.
 		self assert: chooserMorph class identicalTo: IdentifierChooserMorph.
-		self assert: chooserMorph baseColor equals: window paneColor veryMuchLighter ] ensure: [
+		self assert: chooserMorph baseColor equals: expectedColor.
+		self assert: chooserMorph choiceMenus first color equals: expectedColor ] ensure: [
 			entryCompletion closeChooser.
 			window delete ]
+]
+
+{ #category : 'tests' }
+OPEntryCompletionTest >> testOpenChooserUsesThemeTextEditorBackgroundColorInLightAndDarkThemes [
+
+	| window fieldMorph entryCompletion darkTheme lightTheme chooserMorph expectedDarkColor expectedLightColor |
+	window := SystemWindow new.
+	window
+		position: 40 @ 40;
+		extent: 240 @ 160.
+	fieldMorph := RubTextFieldMorph new.
+	fieldMorph
+		position: 10 @ 10;
+		extent: 150 @ 25.
+	window addMorph: fieldMorph frame: (0 @ 0 corner: 1 @ 0.3).
+
+	entryCompletion := EntryCompletion new.
+	entryCompletion dataSourceBlock: [ :token | #( 'House' 'InsuredHouse' ) ].
+	fieldMorph entryCompletion: entryCompletion.
+	darkTheme := PharoDarkTheme new.
+	lightTheme := PharoLightTheme new.
+
+	[
+		window openInWorld.
+		self currentWorld doOneCycle.
+
+		fieldMorph stub theme willReturn: darkTheme.
+		expectedDarkColor := (darkTheme textEditorNormalFillStyleFor: fieldMorph) asColor.
+		chooserMorph := entryCompletion openChooserWith: 'Ho' from: fieldMorph.
+		self assert: chooserMorph class identicalTo: IdentifierChooserMorph.
+		self assert: chooserMorph baseColor equals: expectedDarkColor.
+		self assert: chooserMorph choiceMenus first color equals: expectedDarkColor.
+		self assert: chooserMorph baseColor luminance < 0.3 description: 'Dark theme autocomplete menu background must be dark'.
+
+		fieldMorph stub theme willReturn: lightTheme.
+		expectedLightColor := (lightTheme textEditorNormalFillStyleFor: fieldMorph) asColor.
+		chooserMorph := entryCompletion openChooserWith: 'Ho' from: fieldMorph.
+		self assert: chooserMorph baseColor equals: expectedLightColor.
+		self assert: chooserMorph choiceMenus first color equals: expectedLightColor.
+		self assert: chooserMorph baseColor luminance > 0.8 description: 'Light theme autocomplete menu background must be light' ]
+		ensure: [
+				fieldMorph recoverFromGHMutation.
+				entryCompletion closeChooser.
+				window delete ]
 ]
 
 { #category : 'private' }

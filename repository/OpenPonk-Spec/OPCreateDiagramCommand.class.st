@@ -23,10 +23,10 @@ OPCreateDiagramCommand >> execute [
 	model := viewModel model.
 	diagramName := nil.
 	[ diagramName := UIManager default request: 'Diagram name: ' initialAnswer: model name title: 'Create new' ] doWhileTrue: [
-		diagramName isNotNil and: [ diagramName isEmpty ] ].
+		diagramName isNotNil and: [ diagramName trimBoth isEmpty ] ].
 	diagramName ifNil: [ ^ self ].
 	diagram := OPOpenPonkDiagram forModelElement: model.
-	diagram name: diagramName.
+	diagram name: diagramName trimBoth.
 	self projectController addDiagram: diagram
 ]
 

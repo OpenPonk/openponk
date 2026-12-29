@@ -163,6 +163,41 @@ OPApplicationTest >> testEntryPointsShareOPApplicationCurrent [
 ]
 
 { #category : 'tests' }
+OPApplicationTest >> testIconProviderAlternateThemeLookupDoesNotEvictDarkSystemIconMappings [
+
+	| openPonkProvider absentSentinel formMapping darkFormSet darkForm1x secondDarkFormSet |
+	openPonkProvider := OPIconProvider new.
+	absentSentinel := Object new.
+	formMapping := ScalingCanvas classPool at: #FormMapping.
+	darkFormSet := nil.
+	darkForm1x := nil.
+
+	[
+		OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+				darkFormSet := openPonkProvider iconFormSetNamed: #github ifAbsent: [ absentSentinel ].
+				darkForm1x := darkFormSet asForm.
+				self
+					assert: (formMapping includesKey: darkForm1x)
+					description: 'Dark-adapted system icon must register in ScalingCanvas FormMapping' ].
+
+		OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
+				self assert: (openPonkProvider iconFormSetNamed: #github ifAbsent: [ absentSentinel ]) identicalTo: absentSentinel.
+				self
+					assert: (formMapping includesKey: darkForm1x)
+					description: 'Light process-local override lookup must not evict dark system icon FormMapping' ].
+
+		OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
+				secondDarkFormSet := openPonkProvider iconFormSetNamed: #github ifAbsent: [ absentSentinel ].
+				self assert: secondDarkFormSet identicalTo: darkFormSet ].
+
+		OPDiagramTheme announceThemeChanged.
+		self
+			deny: (formMapping includesKey: darkForm1x)
+			description: 'OPThemeChanged must reset OPIconProvider and unregister ScalingCanvas FormMapping' ] ensure: [
+		openPonkProvider reset ]
+]
+
+{ #category : 'tests' }
 OPApplicationTest >> testIconProviderFormSetAdaptsDarkSystemIcons2xAndCleansUpScalingCanvasMapping [
 
 	| openPonkProvider absentSentinel formMapping existingSystemKey existingSystemValue darkForms1x customDarkTheme customDarkForms1x |
@@ -210,18 +245,17 @@ OPApplicationTest >> testIconProviderFormSetAdaptsDarkSystemIcons2xAndCleansUpSc
 						form1x := formSet asForm.
 						form2x := formSet asFormAtScale: 2.
 						customDarkForms1x add: form1x.
-						self assert: (formMapping at: form1x ifAbsent: [ nil ]) identicalTo: form2x ].
-				darkForms1x do: [ :oldForm |
-						self
-							deny: (formMapping includesKey: oldForm)
-							description: 'Theme key change must unregister previous dark system icon forms from FormMapping' ] ].
+						self assert: (formMapping at: form1x ifAbsent: [ nil ]) identicalTo: form2x ] ].
 
-		OPIconThemeAdapter useUITheme: PharoLightTheme new during: [
-				self assert: (openPonkProvider iconFormSetNamed: #github ifAbsent: [ absentSentinel ]) identicalTo: absentSentinel.
-				customDarkForms1x do: [ :oldForm |
-						self
-							deny: (formMapping includesKey: oldForm)
-							description: 'Switching to light theme must unregister previous dark system icon forms from FormMapping' ] ].
+		OPDiagramTheme announceThemeChanged.
+		darkForms1x do: [ :oldForm |
+				self
+					deny: (formMapping includesKey: oldForm)
+					description: 'OPThemeChanged must unregister previous dark system icon forms from FormMapping' ].
+		customDarkForms1x do: [ :oldForm |
+				self
+					deny: (formMapping includesKey: oldForm)
+					description: 'OPThemeChanged must unregister previous custom dark system icon forms from FormMapping' ].
 
 		OPIconThemeAdapter useUITheme: PharoDarkTheme new during: [
 				| formSet form1x |

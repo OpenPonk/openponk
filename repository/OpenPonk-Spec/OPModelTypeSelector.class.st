@@ -50,15 +50,18 @@ OPModelTypeSelector class >> defaultLayout [
 { #category : 'adding' }
 OPModelTypeSelector >> addModel [
 
-	| model diagram selectedPlugin |
+	| model diagram selectedPlugin modelName |
 	selectedPlugin := plugins selectedItem.
-	selectedPlugin ifNil: [ 
-		^ self inform: 'Select type of the model first' ].
+	selectedPlugin ifNil: [ ^ self inform: 'Select type of the model first' ].
+	modelName := projectNameInput text trim.
+	modelName isEmpty ifTrue: [ ^ self ].
 	model := selectedPlugin newModel
-		         name: projectNameInput text;
+		         name: modelName;
 		         yourself.
 	diagram := OPOpenPonkDiagram forModelElement: model.
 	projectController project addDiagram: diagram.
+	projectController project announcer announce: (OPModelAdded model: model).
+	projectController project announcer announce: (OPDiagramAdded diagram: diagram).
 	projectController openEditorOnDiagram: diagram.
 	self withWindowDo: #close
 ]
@@ -83,8 +86,7 @@ OPModelTypeSelector >> connectPresenters [
 { #category : 'initialization' }
 OPModelTypeSelector >> ensureButtonActivation [
 
-	addModelButton enabled: (projectNameInput text isNotEmpty and: [ 
-			 plugins selectedItem isNotNil ])
+	addModelButton enabled: (projectNameInput text trim isNotEmpty and: [ plugins selectedItem isNotNil ])
 ]
 
 { #category : 'initialization' }

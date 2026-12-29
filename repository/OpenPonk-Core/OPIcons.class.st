@@ -10,7 +10,6 @@ Class {
 	#superclass : 'Object',
 	#classInstVars : [
 		'Icons',
-		'cachedThemeKey',
 		'registeredScalingForms'
 	],
 	#category : 'OpenPonk-Core-Icons',
@@ -49,8 +48,7 @@ OPIcons class >> cacheThemeKey [
 { #category : 'private' }
 OPIcons class >> cachedFormSetAt: aName ifAbsentPut: aBlock [
 
-	self ensureCacheMatchesCurrentTheme.
-	^ Icons at: aName ifAbsentPut: [
+	^ self iconsForCurrentTheme at: aName ifAbsentPut: [
 			  | formSet |
 			  formSet := aBlock value.
 			  self registerFormSetInScalingCanvas: formSet.
@@ -84,17 +82,6 @@ OPIcons class >> darkColoredIconFormSetAt: aName fromContents: aBase64String con
 ]
 
 { #category : 'private' }
-OPIcons class >> ensureCacheMatchesCurrentTheme [
-
-	| themeKey |
-	themeKey := self cacheThemeKey.
-	(Icons isNotNil and: [ cachedThemeKey = themeKey ]) ifTrue: [ ^ self ].
-	self unregisterScalingCanvasForms.
-	Icons := Dictionary new.
-	cachedThemeKey := themeKey
-]
-
-{ #category : 'private' }
 OPIcons class >> formFromBase64: aBase64String [
 
 	^ (Form fromBinaryStream: aBase64String base64Decoded asByteArray readStream) asFormOfDepth: 32
@@ -104,11 +91,11 @@ OPIcons class >> formFromBase64: aBase64String [
 OPIcons class >> formSetAt: aName ifAbsent: aBlock [
 
 	| icon |
-	self ensureCacheMatchesCurrentTheme.
-	Icons at: aName ifPresent: [ :cached | ^ cached ].
+	Icons ifNotNil: [
+		Icons at: self cacheThemeKey ifPresent: [ :themeIcons | themeIcons at: aName ifPresent: [ :cached | ^ cached ] ] ].
 	(self iconSelectors includes: aName) ifFalse: [ ^ aBlock value ].
 	icon := self perform: aName.
-	^ Icons at: aName ifAbsentPut: [ FormSet form: (self adaptedFormFrom: icon) ]
+	^ self cachedFormSetAt: aName ifAbsentPut: [ FormSet form: (self adaptedFormFrom: icon) ]
 ]
 
 { #category : 'accessing' }
@@ -176,6 +163,13 @@ OPIcons class >> iconSelectors [
 	^ self class selectorsInProtocol: 'accessing - icons'
 ]
 
+{ #category : 'private' }
+OPIcons class >> iconsForCurrentTheme [
+
+	Icons ifNil: [ Icons := Dictionary new ].
+	^ Icons at: self cacheThemeKey ifAbsentPut: [ Dictionary new ]
+]
+
 { #category : 'class initialization' }
 OPIcons class >> initialize [
 
@@ -237,7 +231,6 @@ OPIcons class >> resetIcons [
 	<script>
 	self unregisterScalingCanvasForms.
 	Icons := nil.
-	cachedThemeKey := nil.
 	self subclassesDo: #resetIcons.
 	^ nil
 ]

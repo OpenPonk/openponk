@@ -27,6 +27,59 @@ OPModelTypeSelectorTest >> setUp [
 ]
 
 { #category : 'tests' }
+OPModelTypeSelectorTest >> testAddModelAnnouncesModelAndDiagramAddedAndRejectsWhitespaceOnlyName [
+
+	| project workbench projectController pluginRegistry nameInput addButton announcedModels announcedDiagrams projectTree addedModel addedDiagram |
+	project := OPProject named: 'Test Project'.
+	workbench := Mock new.
+	(workbench stub openEditorOnDiagram: Any) willReturn: nil.
+	projectController := OPProjectController forProject: project.
+	projectController workbench: workbench.
+	announcedModels := OrderedCollection new.
+	announcedDiagrams := OrderedCollection new.
+	project announcer
+		when: OPModelAdded do: [ :announcement | announcedModels add: announcement model ] for: self;
+		when: OPDiagramAdded do: [ :announcement | announcedDiagrams add: announcement diagram ] for: self.
+
+	projectTree := OPProjectTree new.
+	projectTree application: SpApplication defaultApplication.
+	projectTree projectController: projectController.
+	projectTree openOn: projectController viewModel.
+
+	pluginRegistry := OPPluginRegistry new
+		                  add: OPTestPlugin new;
+		                  yourself.
+	selectorPresenter := OPModelTypeSelector on: projectController.
+	selectorPresenter instVarNamed: #pluginRegistry put: pluginRegistry.
+	selectorPresenter connectPresenters.
+
+	nameInput := selectorPresenter instVarNamed: #projectNameInput.
+	addButton := selectorPresenter instVarNamed: #addModelButton.
+
+	[
+		nameInput text: '   '.
+		self deny: addButton isEnabled description: 'Create button must be disabled for whitespace-only model names'.
+		selectorPresenter addModel.
+		self assertEmpty: project models.
+		self assertEmpty: project diagrams.
+		self assertEmpty: announcedModels.
+		self assertEmpty: announcedDiagrams.
+
+		nameInput text: '  Second Model  '.
+		self assert: addButton isEnabled description: 'Create button must be enabled for non-empty trimmed model names'.
+		selectorPresenter addModel.
+		self assert: project models size equals: 1.
+		self assert: project diagrams size equals: 1.
+		addedModel := project models first.
+		addedDiagram := project diagrams first.
+		self assert: addedModel name equals: 'Second Model'.
+		self assertCollection: announcedModels hasSameElements: { addedModel }.
+		self assertCollection: announcedDiagrams hasSameElements: { addedDiagram }.
+		self assertCollection: (projectTree tree roots first children collect: #model) hasSameElements: { addedModel } ] ensure: [
+		project announcer unsubscribe: self ]
+]
+
+{ #category : 'tests' }
 OPModelTypeSelectorTest >> testAddModelButtonActionTriggersAddModel [
 
 	| addModelButton called |

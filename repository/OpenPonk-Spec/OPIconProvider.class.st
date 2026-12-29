@@ -7,7 +7,6 @@ Class {
 	#superclass : 'SpIconProvider',
 	#instVars : [
 		'adaptedSystemIcons',
-		'cachedThemeKey',
 		'registeredScalingForms'
 	],
 	#category : 'OpenPonk-Spec-Application',
@@ -24,18 +23,13 @@ OPIconProvider class >> darkAdaptedSystemIconNames [
 { #category : 'private' }
 OPIconProvider >> adaptedSystemIconFormSetNamed: aName [
 
-	| adapter themeKey |
+	| adapter themeIcons |
 	adapter := OPIconThemeAdapter current.
-	adapter isDark ifFalse: [
-			adaptedSystemIcons ifNotNil: [ self reset ].
-			^ nil ].
+	adapter isDark ifFalse: [ ^ nil ].
 	(self class darkAdaptedSystemIconNames includes: aName) ifFalse: [ ^ nil ].
-	themeKey := OPIcons cacheThemeKey.
-	(adaptedSystemIcons isNil or: [ cachedThemeKey ~= themeKey ]) ifTrue: [
-			self unregisterScalingCanvasForms.
-			adaptedSystemIcons := Dictionary new.
-			cachedThemeKey := themeKey ].
-	^ adaptedSystemIcons at: aName ifAbsentPut: [
+	adaptedSystemIcons ifNil: [ adaptedSystemIcons := Dictionary new ].
+	themeIcons := adaptedSystemIcons at: OPIcons cacheThemeKey ifAbsentPut: [ Dictionary new ].
+	^ themeIcons at: aName ifAbsentPut: [
 			  | formSet |
 			  formSet := self buildAdaptedSystemIconFormSetNamed: aName using: adapter.
 			  self registerFormSetInScalingCanvas: formSet.
@@ -71,6 +65,13 @@ OPIconProvider >> iconNamed: aName ifAbsent: aBlock [
 	^ (self iconFormSetNamed: aName ifAbsent: [ ^ aBlock value ]) asForm
 ]
 
+{ #category : 'initialization' }
+OPIconProvider >> initialize [
+
+	super initialize.
+	OPDiagramTheme announcer weak when: OPThemeChanged send: #reset to: self
+]
+
 { #category : 'private' }
 OPIconProvider >> registerFormSetInScalingCanvas: aFormSet [
 
@@ -82,8 +83,7 @@ OPIconProvider >> registerFormSetInScalingCanvas: aFormSet [
 OPIconProvider >> reset [
 
 	self unregisterScalingCanvasForms.
-	adaptedSystemIcons := nil.
-	cachedThemeKey := nil
+	adaptedSystemIcons := nil
 ]
 
 { #category : 'private' }

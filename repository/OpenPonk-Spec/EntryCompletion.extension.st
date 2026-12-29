@@ -54,13 +54,11 @@ EntryCompletion >> openChooserWith: aToken from: aFieldMorph [
 	self closeChooser.
 	self chooserWith: aToken.
 	chooser ifNotNil: [
-			| baseColor |
-			baseColor := aFieldMorph window
-				             ifNil: [ aFieldMorph color veryMuchLighter ]
-				             ifNotNil: [ :aWindow | aWindow paneColor veryMuchLighter ].
-			chooser baseColor: baseColor.
+			| textEditorFillStyle |
+			textEditorFillStyle := aFieldMorph theme textEditorNormalFillStyleFor: aFieldMorph.
+			chooser baseColor: textEditorFillStyle asColor.
 			chooser oneMenuOfWidth: aFieldMorph bounds width - aFieldMorph layoutInset - (aFieldMorph borderWidth * 2) - 2.
-			chooser fillStyle: (aFieldMorph theme textEditorNormalFillStyleFor: aFieldMorph).
+			chooser fillStyle: textEditorFillStyle.
 			chooser requestor: aFieldMorph.
 			chooser position: aFieldMorph boundsInWorld bottomLeft + (aFieldMorph borderWidth @ 0).
 			chooser open.

@@ -87,13 +87,13 @@ OPPropertyChangeCommand >> canCoalesceWith: aCommand [
 
 { #category : 'testing' }
 OPPropertyChangeCommand >> canCoalesceWithPropertyChange: aPreviousCommand [
+
 	viewModel == aPreviousCommand viewModel ifFalse: [ ^ false ].
-	accessor ifNotNil: [
-		accessor = aPreviousCommand accessor ifFalse: [ ^ false ] ]
-	ifNil: [
-		self mutatorSelector = aPreviousCommand mutatorSelector ifFalse: [ ^ false ] ].
-	^ (timestamp >= aPreviousCommand timestamp)
-		and: [ (timestamp - aPreviousCommand timestamp) < self coalescingTimeLimit ]
+	accessor
+		ifNotNil: [ accessor = aPreviousCommand accessor ifFalse: [ ^ false ] ]
+		ifNil: [
+		(aPreviousCommand accessor isNil and: [ self mutatorSelector = aPreviousCommand mutatorSelector ]) ifFalse: [ ^ false ] ].
+	^ timestamp >= aPreviousCommand timestamp and: [ timestamp - aPreviousCommand timestamp < self coalescingTimeLimit ]
 ]
 
 { #category : 'actions' }

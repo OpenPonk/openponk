@@ -23,6 +23,31 @@ OPPropertyChangeCommandTest >> setUp [
 ]
 
 { #category : 'tests' }
+OPPropertyChangeCommandTest >> testAccessorAndSelectorOnlyCommandsDoNotCoalesceSymmetrically [
+
+	| accessor accessorCommand selectorOnlyCommand |
+	accessor := OPModelPropertyAccessor on: #name.
+	accessorCommand := OPPropertyChangeCommand
+		                   viewModel: target
+		                   selector: #name
+		                   accessor: accessor
+		                   oldValue: 'A'
+		                   newValue: 'B'.
+	selectorOnlyCommand := OPPropertyChangeCommand
+		                       viewModel: target
+		                       selector: #name
+		                       oldValue: 'B'
+		                       newValue: 'C'.
+
+	self
+		deny: (accessorCommand canCoalesceWith: selectorOnlyCommand)
+		description: 'Accessor command must not coalesce with a selector-only command'.
+	self
+		deny: (selectorOnlyCommand canCoalesceWith: accessorCommand)
+		description: 'Selector-only command must not coalesce with an accessor command'
+]
+
+{ #category : 'tests' }
 OPPropertyChangeCommandTest >> testAccessorCoalescingSameAndDifferentAccessors [
 
 	| firstAccessor secondAccessor cmd1 cmd2 cmd3 |

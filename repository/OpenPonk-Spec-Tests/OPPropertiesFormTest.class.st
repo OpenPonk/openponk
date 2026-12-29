@@ -37,6 +37,46 @@ OPPropertiesFormTest >> testBindDroplistPropertyItemsAppliesInitialValueWithoutE
 ]
 
 { #category : 'tests' }
+OPPropertiesFormTest >> testBindNumberInputIgnoresEmptyNonNumericAndOutOfRangeTextAndRestoresOnFocusLost [
+
+	| target numberInput undoManager window |
+	undoManager := OPUndoManager new.
+	form undoManager: undoManager.
+	target := OPPropertiesFormDummyViewModel new.
+	target value: 5.
+	form viewModel: target.
+	numberInput := (form bindNumberInput: 'Value' property: #value)
+		               minimum: 1;
+		               maximum: 10;
+		               yourself.
+	form rebuildWidget.
+
+	#( '' '-' 'abc' '12abc' '0' '-3' '11' '2.5' ) do: [ :invalidText |
+			numberInput text: invalidText.
+			self assert: target value equals: 5.
+			self deny: undoManager canUndo description: 'Invalid typed number text must not record an undo command' ].
+
+	numberInput text: '7'.
+	self assert: target value equals: 7.
+	self assert: undoManager canUndo description: 'Valid typed number text must record an undo command'.
+
+	window := form open.
+	[
+		numberInput text: ''.
+		self assert: target value equals: 7.
+		numberInput adapter widget textArea announcer announce: MorphLostFocus new.
+		self assert: numberInput text equals: '7'.
+
+		target value: 0.
+		numberInput minimum: 0.
+		form updateBoundValues.
+		numberInput text: 'abc'.
+		self assert: target value equals: 0.
+		numberInput internalActions entries last execute.
+		self assert: numberInput text equals: '0' ] ensure: [ window close ]
+]
+
+{ #category : 'tests' }
 OPPropertiesFormTest >> testBindNumberInputRegistersBinding [
 
 	| target numberInput |
@@ -47,6 +87,34 @@ OPPropertiesFormTest >> testBindNumberInputRegistersBinding [
 	self assert: form bindings size equals: 1.
 	self assert: form bindings first selector equals: #value.
 	self assert: numberInput number equals: 42
+]
+
+{ #category : 'tests' }
+OPPropertiesFormTest >> testBindNumberInputSupportsFloatRangeAndRejectsInvalidFloatText [
+
+	| target numberInput undoManager |
+	undoManager := OPUndoManager new.
+	form undoManager: undoManager.
+	target := OPPropertiesFormDummyViewModel new.
+	target value: 1.5.
+	form viewModel: target.
+	numberInput := (form bindNumberInput: 'Ratio' property: #value)
+		               beFloat;
+		               minimum: 0.0;
+		               maximum: 10.0;
+		               yourself.
+
+	#( '' '-' 'abc' '1.5abc' '3.' '1.2.3' '1-2' '-0.5' '10.5' '16rFF' ) do: [ :invalidText |
+			numberInput text: invalidText.
+			self assert: target value equals: 1.5.
+			self deny: undoManager canUndo description: 'Invalid float input must not record an undo command' ].
+
+	numberInput text: '2.25'.
+	self assert: target value equals: 2.25.
+
+	undoManager undo.
+	self assert: target value equals: 1.5.
+	self assert: numberInput number equals: 1.5
 ]
 
 { #category : 'tests' }

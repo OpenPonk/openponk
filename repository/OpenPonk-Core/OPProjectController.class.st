@@ -69,7 +69,21 @@ OPProjectController class >> fromFileInApplication: anApplication do: aBlock [
 { #category : 'opening' }
 OPProjectController class >> openFromFile [
 
-	self fromFileDo: [ :project | project open ]
+	self openFromFileInApplication: nil
+]
+
+{ #category : 'opening' }
+OPProjectController class >> openFromFileInApplication: anApplication [
+
+	self fromFileInApplication: anApplication do: [ :project |
+			project saveInImage.
+			project open ]
+]
+
+{ #category : 'diagrams' }
+OPProjectController >> addDiagram: aDiagram [
+
+	self undoManager execute: (OPAddDiagramCommand diagram: aDiagram projectController: self)
 ]
 
 { #category : 'managing' }
@@ -77,6 +91,23 @@ OPProjectController >> addDiagramController: aDiagramController [
 	(controllers includes: aDiagramController) ifTrue: [ ^ self ].
 	controllers add: aDiagramController.
 	aDiagramController projectController: self
+]
+
+{ #category : 'diagrams' }
+OPProjectController >> basicAddDiagram: aDiagram [
+
+	project addDiagram: aDiagram.
+	project announcer announce: (OPDiagramAdded diagram: aDiagram)
+]
+
+{ #category : 'diagrams' }
+OPProjectController >> basicRemoveDiagram: aDiagram [
+
+	project removeDiagram: aDiagram.
+	controllers
+		detect: [ :any | any diagramElement = aDiagram ]
+		ifFound: [ :matchingController | self removeDiagramController: matchingController ].
+	project announcer announce: (OPDiagramRemoved diagram: aDiagram)
 ]
 
 { #category : 'saving' }
@@ -102,9 +133,28 @@ OPProjectController >> canUndo [
 	^ self undoManager canUndo
 ]
 
+{ #category : 'opening' }
+OPProjectController >> closeEditorOfDiagram: aDiagram [
+
+	workbench ifNotNil: [ :activeWorkbench | activeWorkbench closeEditorOfDiagram: aDiagram ]
+]
+
 { #category : 'accessing' }
 OPProjectController >> controllers [
 	^ controllers
+]
+
+{ #category : 'diagrams' }
+OPProjectController >> copyDiagram: aDiagram named: aName [
+
+	| copiedDiagram command |
+	self updateDiagrams.
+	copiedDiagram := aDiagram newCopy.
+	copiedDiagram name: aName.
+	command := OPAddDiagramCommand diagram: copiedDiagram projectController: self.
+	command description: 'Copy Diagram'.
+	self undoManager execute: command.
+	^ copiedDiagram
 ]
 
 { #category : 'saving' }
@@ -301,7 +351,7 @@ OPProjectController >> openDiagrams [
 { #category : 'opening' }
 OPProjectController >> openEditorOnDiagram: aDiagram [
 
-	^ workbench openEditorOnDiagram: aDiagram
+	^ workbench ifNotNil: [ :activeWorkbench | activeWorkbench openEditorOnDiagram: aDiagram ]
 ]
 
 { #category : 'accessing' }
@@ -328,11 +378,7 @@ OPProjectController >> redo [
 { #category : 'removing' }
 OPProjectController >> removeDiagram: aDiagram [
 
-	project removeDiagram: aDiagram.
-	controllers
-		detect: [ :any | any diagramElement = aDiagram ]
-		ifFound: [ :matchingController | self removeDiagramController: matchingController ].
-	project announcer announce: (OPDiagramRemoved diagram: aDiagram)
+	self undoManager execute: (OPRemoveDiagramCommand diagram: aDiagram projectController: self)
 ]
 
 { #category : 'managing' }

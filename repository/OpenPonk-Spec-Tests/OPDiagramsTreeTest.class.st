@@ -117,7 +117,10 @@ OPDiagramsTreeTest >> testCopyRenameAndDeleteDiagramDialogs [
 	mockWorkbench := Mock new.
 	mockWorkbench stub workbench willReturn: mockWorkbench.
 	mockWorkbench stub openEditorOnDiagram: Any.
+	mockWorkbench stub closeEditorOfDiagram: Any.
 	mockWorkbench stub deleteDiagram: Any.
+	mockWorkbench stub focusedEditor willReturn: nil.
+	projectController workbench: mockWorkbench.
 	treePresenter owner: mockWorkbench.
 
 	announcedDiagrams := OrderedCollection new.
@@ -136,6 +139,14 @@ OPDiagramsTreeTest >> testCopyRenameAndDeleteDiagramDialogs [
 		copiedDiagram := announcedDiagrams first.
 		self assert: copiedDiagram name equals: 'Copied Diagram'.
 		mockWorkbench should receive openEditorOnDiagram: copiedDiagram.
+		self assert: projectController canUndo description: 'Copying a diagram must be undoable'.
+
+		projectController undo.
+		self assert: (project diagramsOf: model) size equals: 1.
+		mockWorkbench should receive closeEditorOfDiagram: copiedDiagram.
+
+		projectController redo.
+		self assert: (project diagramsOf: model) size equals: 2.
 
 		(uiManager stub request: Any initialAnswer: Any title: 'Rename') willReturn: nil.
 		treePresenter renameDiagram: diagram.
@@ -155,6 +166,27 @@ OPDiagramsTreeTest >> testCopyRenameAndDeleteDiagramDialogs [
 		mockWorkbench should receive deleteDiagram: diagram ] ensure: [
 			uiManager recoverFromGHMutation.
 			project announcer unsubscribe: self ]
+]
+
+{ #category : 'tests' }
+OPDiagramsTreeTest >> testDisplayForNodeHandlesNilDiagramName [
+
+	| unnamedModel unnamedDiagram uiManager |
+	unnamedModel := OPTestContainerModel new.
+	unnamedModel stub name willReturn: nil.
+	unnamedDiagram := OPOpenPonkDiagram forModelElement: unnamedModel.
+	self assert: (treePresenter displayForNode: unnamedDiagram) equals: ' (Diagram)'.
+
+	uiManager := UIManager default.
+	[
+		(uiManager stub request: Any initialAnswer: 'Copy of ' title: 'Copy') willReturn: nil.
+		treePresenter copyDiagram: unnamedDiagram.
+		uiManager should receive request: 'Copy  (Diagram). New name: ' initialAnswer: 'Copy of ' title: 'Copy'.
+
+		(uiManager stub request: Any initialAnswer: '' title: 'Rename') willReturn: nil.
+		treePresenter renameDiagram: unnamedDiagram.
+		uiManager should receive request: 'Rename  (Diagram)' initialAnswer: '' title: 'Rename' ] ensure: [
+		uiManager recoverFromGHMutation ]
 ]
 
 { #category : 'tests' }

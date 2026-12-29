@@ -28,6 +28,8 @@ OPShowDiagramElementCommand >> execute [
 
 { #category : 'executing' }
 OPShowDiagramElementCommand >> undo [
-	self openDiagramController ifNotNil: [ :openDiagramController |
-		openDiagramController hideModelFromDiagram: model ]
+
+	self openDiagramController
+		ifNotNil: [ :openDiagramController | openDiagramController hideModelFromDiagram: model ]
+		ifNil: [ self sortedDescriptors reverseDo: [ :eachDescriptor | eachDescriptor diagramElement remove ] ]
 ]

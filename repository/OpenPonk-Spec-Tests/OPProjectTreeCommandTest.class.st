@@ -86,6 +86,8 @@ OPProjectTreeCommandTest >> testCreateDiagramCommandExecuteRetriesEmptyNameAndOp
 
 	workbenchStub := Mock new.
 	workbenchStub stub openEditorOnDiagram: Any.
+	workbenchStub stub closeEditorOfDiagram: Any.
+	projectController workbench: workbenchStub.
 
 	command := OPCreateDiagramCommand new.
 	contextStub := Mock new.
@@ -104,7 +106,15 @@ OPProjectTreeCommandTest >> testCreateDiagramCommandExecuteRetriesEmptyNameAndOp
 		self assert: createdDiagram name equals: 'New Diagram'.
 		self assert: createdDiagram modelElement identicalTo: container.
 		self assertCollection: announcedDiagrams hasSameElements: { createdDiagram }.
-		workbenchStub should receive openEditorOnDiagram: createdDiagram ] ensure: [
+		workbenchStub should receive openEditorOnDiagram: createdDiagram.
+		self assert: projectController canUndo description: 'Creating a diagram must be undoable'.
+
+		projectController undo.
+		self assertEmpty: project diagrams.
+		workbenchStub should receive closeEditorOfDiagram: createdDiagram.
+
+		projectController redo.
+		self assertCollection: project diagrams hasSameElements: { createdDiagram } ] ensure: [
 			uiManager recoverFromGHMutation.
 			project announcer unsubscribe: self ]
 ]

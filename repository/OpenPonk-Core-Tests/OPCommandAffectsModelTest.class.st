@@ -162,7 +162,9 @@ OPCommandAffectsModelTest >> testDiagramCommandsDoNotAffectModel [
 		description: 'OPChangeDiagramElementStylePropertyCommand must not affect domain model'.
 	self deny: OPHideDiagramElementCommand new affectsModel description: 'OPHideDiagramElementCommand must not affect domain model'.
 	self deny: OPShowDiagramElementCommand new affectsModel description: 'OPShowDiagramElementCommand must not affect domain model'.
-	self deny: OPRenameDiagramCommand new affectsModel description: 'OPRenameDiagramCommand must not affect domain model'
+	self deny: OPRenameDiagramCommand new affectsModel description: 'OPRenameDiagramCommand must not affect domain model'.
+	self deny: OPAddDiagramCommand new affectsModel description: 'OPAddDiagramCommand must not affect domain model'.
+	self deny: OPRemoveDiagramCommand new affectsModel description: 'OPRemoveDiagramCommand must not affect domain model'
 ]
 
 { #category : 'tests' }

@@ -152,6 +152,36 @@ OPGuideActionDispatcherTest >> testHandlesTrailingSlashAndRejectsMalformedArity 
 ]
 
 { #category : 'tests' }
+OPGuideActionDispatcherTest >> testOpenTemplateAssignsTemplateNameWhenModelNameIsNil [
+
+	| emptyTemplate plugin mockWorkbench openedProjects unnamedModel assignedName |
+	plugin := registry plugins first.
+	unnamedModel := OPTestContainerModel new.
+	assignedName := nil.
+	unnamedModel stub name willReturn: nil.
+	(unnamedModel stub name: Any) will: [ :newName | assignedName := newName ].
+	emptyTemplate := OPProjectTemplate
+		                 named: 'Empty Test Diagram'
+		                 icon: plugin icon
+		                 modelFactory: [ unnamedModel ]
+		                 isExample: false.
+	plugin stub defaultProjectTemplates willReturn: { emptyTemplate }.
+	mockWorkbench := Mock new.
+	openedProjects := OrderedCollection new.
+	(OPWorkbench stub openProject: Any) will: [ :project |
+			openedProjects add: project.
+			mockWorkbench ].
+	[
+		self
+			assert: (dispatcher executeUriString: 'openponk://template/OPTestPlugin/Empty%20Test%20Diagram')
+			description: 'Empty template URI should open project'.
+		self assert: openedProjects size equals: 1.
+		self assert: assignedName equals: 'Empty Test Diagram' ] ensure: [
+			OPWorkbench recoverFromGHMutation.
+			openedProjects do: [ :eachProject | OPProjectStorage default ensureRemove: eachProject ] ]
+]
+
+{ #category : 'tests' }
 OPGuideActionDispatcherTest >> testRejectsUnknownOrUnsafeUrisAndOpensExternalWebUrls [
 
 	(WebBrowser stub openOn: Any) willReturn: nil.

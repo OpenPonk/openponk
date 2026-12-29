@@ -28,5 +28,8 @@ OPProjectOpenCommand >> defaultMenuItemName [
 
 { #category : 'execution' }
 OPProjectOpenCommand >> execute [
-	OPProjectController openFromFile
+
+	workbenchToolbar
+		ifNil: [ OPProjectController openFromFile ]
+		ifNotNil: [ :activeToolbar | OPProjectController openFromFileInApplication: activeToolbar application ]
 ]

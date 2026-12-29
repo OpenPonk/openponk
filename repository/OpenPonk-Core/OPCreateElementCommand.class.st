@@ -151,9 +151,11 @@ OPCreateElementCommand >> undo [
 
 { #category : 'executing' }
 OPCreateElementCommand >> undoDiagramElement [
+
 	geometryMemento := diagramElement captureGeometryMemento.
-	diagramElement isRendered ifTrue: [ diagramElement removeRender ].
-	"Do not nullify owningElement to preserve container/edge hierarchy for redo"
+	diagramElement isRendered
+		ifTrue: [ diagramElement removeRender ]
+		ifFalse: [ diagramElement owningElement: nil ]
 ]
 
 { #category : 'executing' }

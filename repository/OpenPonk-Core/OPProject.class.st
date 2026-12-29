@@ -194,9 +194,7 @@ OPProject >> name: aString [
 { #category : 'removing' }
 OPProject >> removeDiagram: aDiagram [
 
-	modelsAndDiagrams
-		at: aDiagram modelElement
-		ifPresent: [ :diagrams | diagrams remove: aDiagram ]
+	modelsAndDiagrams at: aDiagram modelElement ifPresent: [ :diagrams | diagrams remove: aDiagram ifAbsent: [ ] ]
 ]
 
 { #category : 'persistence' }

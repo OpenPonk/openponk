@@ -133,9 +133,11 @@ OPGuideActionDispatcher >> openSettingsGroup: aGroupNameOrNil [
 { #category : 'private' }
 OPGuideActionDispatcher >> openTemplate: aProjectTemplate [
 
-	| project workbench |
+	| model project workbench |
+	model := aProjectTemplate createModel.
+	model name ifNil: [ model name: aProjectTemplate name ].
 	project := OPProject named: aProjectTemplate name.
-	project addModel: aProjectTemplate createModel.
+	project addModel: model.
 	project saveInImage.
 	workbench := project open.
 	aProjectTemplate isExample ifTrue: [ workbench showAllElementsInAllDiagrams ].

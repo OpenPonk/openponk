@@ -95,18 +95,16 @@ OPDiagramsTree >> contextMenuForViewModel: aViewModel [
 { #category : 'actions' }
 OPDiagramsTree >> copyDiagram: aDiagram [
 
-	| newName newDiagram |
+	| currentName newName |
+	currentName := aDiagram name ifNil: [ '' ].
 	newName := nil.
 	[
 		newName := UIManager default
 			           request: ('Copy {1}. New name: ' format: { (self displayForNode: aDiagram) })
-			           initialAnswer: 'Copy of ' , aDiagram name
-			           title: 'Copy' ] doWhileTrue: [ newName isNotNil and: [ newName trimBoth isEmpty or: [ newName = aDiagram name ] ] ].
+			           initialAnswer: 'Copy of ' , currentName
+			           title: 'Copy' ] doWhileTrue: [ newName isNotNil and: [ newName trimBoth isEmpty or: [ newName = currentName ] ] ].
 	newName ifNil: [ ^ self ].
-	self projectController updateDiagrams.
-	newDiagram := self project copyDiagram: aDiagram named: newName.
-	self project announcer announce: (OPDiagramAdded diagram: newDiagram).
-	self workbench ifNotNil: [ :activeWorkbench | activeWorkbench openEditorOnDiagram: newDiagram ]
+	self projectController copyDiagram: aDiagram named: newName
 ]
 
 { #category : 'actions' }
@@ -132,7 +130,7 @@ OPDiagramsTree >> diagramUnfocused [
 { #category : 'private' }
 OPDiagramsTree >> displayForNode: aNode [
 
-	aNode isDiagramElement ifTrue: [ ^ aNode name , ' (Diagram)' ].
+	aNode isDiagramElement ifTrue: [ ^ (aNode name ifNil: [ '' ]) , ' (Diagram)' ].
 	^ aNode modelDisplayString
 ]
 
@@ -182,14 +180,12 @@ OPDiagramsTree >> project [
 { #category : 'actions' }
 OPDiagramsTree >> renameDiagram: aDiagram [
 
-	| diagramName |
+	| currentName diagramName |
+	currentName := aDiagram name ifNil: [ '' ].
 	diagramName := nil.
 	[
-	diagramName := UIManager default
-		               request: 'Rename ' , (self displayForNode: aDiagram)
-		               initialAnswer: aDiagram name
-		               title: 'Rename' ] doWhileTrue: [
-		diagramName isNotNil and: [ diagramName trimBoth isEmpty or: [ diagramName = aDiagram name ] ] ].
+	diagramName := UIManager default request: 'Rename ' , (self displayForNode: aDiagram) initialAnswer: currentName title: 'Rename' ]
+		doWhileTrue: [ diagramName isNotNil and: [ diagramName trimBoth isEmpty or: [ diagramName = currentName ] ] ].
 	diagramName ifNil: [ ^ self ].
 	self renameDiagram: aDiagram to: diagramName
 ]

@@ -309,6 +309,41 @@ OPProjectControllerTest >> testOpenFileDialogHelpersFromFileDoAndMergeFromFile [
 ]
 
 { #category : 'tests' }
+OPProjectControllerTest >> testOpenFromFileRegistersProjectInRecentProjects [
+
+	| sourceProject sourceController archiveFile mockOpenPresenter capturedBlock openedProjects |
+	sourceProject := OPProject named: 'OpenFromFile Recent Test'.
+	sourceProject addModel: (OPTestContainerModel new
+			 name: 'Pkg';
+			 yourself).
+	sourceProject ensureModelsHaveDiagrams.
+	sourceController := OPProjectController forProject: sourceProject.
+	archiveFile := FileSystem memory root / 'open-from-file-recent.opp'.
+	sourceController saveProjectTo: archiveFile.
+
+	capturedBlock := nil.
+	openedProjects := OrderedCollection new.
+	mockOpenPresenter := Mock new.
+	StOpenFilePresenter stub new willReturn: mockOpenPresenter.
+	mockOpenPresenter stub title: Any.
+	mockOpenPresenter stub extensions: Any named: Any.
+	mockOpenPresenter stub okAction: [ :block | capturedBlock := block ].
+	mockOpenPresenter stub open.
+	(OPWorkbench stub openProject: Any) will: [ :eachProject |
+			openedProjects add: eachProject.
+			Mock new ].
+
+	[
+		OPProjectController openFromFile.
+		capturedBlock value: archiveFile.
+		self assert: openedProjects size equals: 1.
+		self assertCollection: OPProjectStorage default projects includesAll: { openedProjects first } ] ensure: [
+			StOpenFilePresenter recoverFromGHMutation.
+			OPWorkbench recoverFromGHMutation.
+			openedProjects do: [ :eachProject | OPProjectStorage default ensureRemove: eachProject ] ]
+]
+
+{ #category : 'tests' }
 OPProjectControllerTest >> testProjectControllerQueriesAndFileabilityAndDiagramUpdates [
 
 	| container diagram testCanvas diagramController entity memoryFile |

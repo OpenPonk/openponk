@@ -92,12 +92,14 @@ OPHideDiagramElementCommand >> controllerDependenciesOf: aController in: aContro
 { #category : 'executing' }
 OPHideDiagramElementCommand >> execute [
 
-	self openDiagramController ifNotNil: [ :openDiagramController |
-			self sortedDescriptors reverseDo: [ :eachDescriptor |
-					openDiagramController
-						controllerForModel: eachDescriptor diagramElement ownModelElement
-						ifFound: [ :controller | controller removeControllerAndDiagramElement ] ].
-			openDiagramController updateCanvas ]
+	self openDiagramController
+		ifNotNil: [ :openDiagramController |
+				self sortedDescriptors reverseDo: [ :eachDescriptor |
+						openDiagramController
+							controllerForModel: eachDescriptor diagramElement ownModelElement
+							ifFound: [ :controller | controller removeControllerAndDiagramElement ] ].
+				openDiagramController updateCanvas ]
+		ifNil: [ self sortedDescriptors reverseDo: [ :eachDescriptor | eachDescriptor diagramElement remove ] ]
 ]
 
 { #category : 'initialization' }

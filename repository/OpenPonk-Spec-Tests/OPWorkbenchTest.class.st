@@ -119,6 +119,59 @@ OPWorkbenchTest >> testClosingUnfocusedTabPreservesTopToolbarMenusAndHandlesNoSh
 ]
 
 { #category : 'tests' }
+OPWorkbenchTest >> testDeleteDiagramUndoRedoReopensOnlyPreviouslyOpenTab [
+
+	| project model openDiagram closedDiagram secondRegistry |
+	secondRegistry := OPPluginRegistry new
+		                  add: OPTestPlugin new;
+		                  yourself.
+	workbench pluginRegistry: secondRegistry.
+
+	project := OPProject named: 'Diagram Undo Test'.
+	model := OPTestContainerModel new
+		         name: 'RootPkg';
+		         yourself.
+	openDiagram := (OPOpenPonkDiagram forModelElement: model)
+		               name: 'OpenDiagram';
+		               isOpen: true;
+		               isSelected: true;
+		               yourself.
+	closedDiagram := (OPOpenPonkDiagram forModelElement: model)
+		                 name: 'ClosedDiagram';
+		                 isOpen: false;
+		                 isSelected: false;
+		                 yourself.
+	project addModel: model.
+	project addDiagram: openDiagram.
+	project addDiagram: closedDiagram.
+
+	workbench openProject: project.
+	self assert: (workbench pageFor: openDiagram) isNotNil description: 'Open diagram must have an editor tab'.
+	self assert: (workbench pageFor: closedDiagram) identicalTo: nil.
+
+	workbench deleteDiagram: openDiagram.
+	self denyCollection: project diagrams includesAny: { openDiagram }.
+	self assert: (workbench pageFor: openDiagram) identicalTo: nil.
+	self assert: workbench projectController canUndo description: 'Deleting a diagram must be undoable'.
+
+	workbench projectController undo.
+	self assertCollection: project diagrams includesAll: { openDiagram }.
+	self assert: (workbench pageFor: openDiagram) isNotNil description: 'Undoing deletion of an open diagram must reopen its tab'.
+
+	workbench projectController redo.
+	self denyCollection: project diagrams includesAny: { openDiagram }.
+	self assert: (workbench pageFor: openDiagram) identicalTo: nil.
+
+	workbench projectController undo.
+	workbench deleteDiagram: closedDiagram.
+	self denyCollection: project diagrams includesAny: { closedDiagram }.
+
+	workbench projectController undo.
+	self assertCollection: project diagrams includesAll: { closedDiagram }.
+	self assert: (workbench pageFor: closedDiagram) identicalTo: nil
+]
+
+{ #category : 'tests' }
 OPWorkbenchTest >> testF1ShortcutIsRegisteredAndOpensUserGuideForFocusedPlugin [
 
 	| windowPresenter helpAction testPlugin testEditor |
@@ -157,6 +210,36 @@ OPWorkbenchTest >> testInitialKeyboardFocusIsOnMenuBar [
 	menuBarMorph := workbench topToolbar menu adapter widget.
 	self assert: activeFocusMorph equals: menuBarMorph.
 	self deny: activeFocusMorph equals: workbench topToolbar saveButton adapter widget
+]
+
+{ #category : 'tests' }
+OPWorkbenchTest >> testOpenProjectAndTabTitlesHandleNilModelAndDiagramNames [
+
+	| project model diagram secondRegistry |
+	secondRegistry := OPPluginRegistry new
+		                  add: OPTestPlugin new;
+		                  yourself.
+	workbench pluginRegistry: secondRegistry.
+
+	project := OPProject new
+		           name: nil;
+		           yourself.
+	model := OPTestContainerModel new.
+	model stub name willReturn: nil.
+	project addModel: model.
+	project ensureModelsHaveDiagrams.
+	diagram := project diagrams first.
+
+	workbench openProject: project.
+	self assert: workbench title equals: 'OpenPonk'.
+	self assert: (workbench pageFor: diagram) title equals: '[] '.
+
+	project storageFile: FileSystem memory root / 'nil-title.opp'.
+	workbench updateTitle.
+	self assert: workbench title equals: project storageFile path pathString , ' - OpenPonk'.
+
+	workbench updateTabTitles.
+	self assert: (workbench pageFor: diagram) title equals: '[] '
 ]
 
 { #category : 'tests' }

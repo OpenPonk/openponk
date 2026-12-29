@@ -105,3 +105,61 @@ OPProjectDirectorySerializerTest >> testProjectFile [
 				 ('exporter' -> 'OpenPonk').
 				 ('timestamp' -> '0') } asDictionary) } asDictionary
 ]
+
+{ #category : 'tests' }
+OPProjectDirectorySerializerTest >> testSaveDiagramSanitizesUnsafeAndNilDiagramNames [
+
+	| model unnamedModel slashDiagram windowsCharsDiagram dotDotDiagram emptyDiagram nilDiagram memento serializer folder savedNames loadedMemento loadedNames project projectController zipFile loadedProject |
+	model := OPTestContainerModel new
+		         name: 'Root';
+		         yourself.
+	model instVarNamed: #uuid put: UUID new.
+	unnamedModel := OPTestContainerModel new.
+	unnamedModel instVarNamed: #uuid put: UUID new.
+	unnamedModel stub name willReturn: nil.
+
+	slashDiagram := (OPOpenPonkDiagram forModelElement: model)
+		                name: 'Input/Output';
+		                yourself.
+	windowsCharsDiagram := (OPOpenPonkDiagram forModelElement: model)
+		                       name: 'A:B*C?D';
+		                       yourself.
+	dotDotDiagram := (OPOpenPonkDiagram forModelElement: model)
+		                 name: '..';
+		                 yourself.
+	emptyDiagram := (OPOpenPonkDiagram forModelElement: model)
+		                name: '';
+		                yourself.
+	nilDiagram := OPOpenPonkDiagram forModelElement: unnamedModel.
+
+	memento := OPMemento model: model diagrams: {
+			           slashDiagram.
+			           windowsCharsDiagram.
+			           dotDotDiagram.
+			           emptyDiagram }.
+	serializer := OPMementoDirectorySerializer forPlugin: OPTestPlugin new.
+	folder := FileSystem memory root / 'sanitized-memento'.
+	serializer saveMemento: memento to: folder.
+	serializer saveDiagram: nilDiagram to: folder / 'diagrams' index: 5.
+
+	savedNames := ((folder / 'diagrams') files reject: [ :eachFile | eachFile basename = OPExportInfo fileName ])
+		              collect: #basename
+		              as: Array.
+	self
+		assertCollection: savedNames
+		hasSameElements: #( '1-Input_Output.ston' '2-A_B_C_D.ston' '3-unnamed.ston' '4-diagram.ston' '5-diagram.ston' ).
+
+	(folder / 'diagrams' / '5-diagram.ston') ensureDelete.
+	loadedMemento := serializer loadMementoFrom: folder.
+	loadedNames := loadedMemento diagrams collect: [ :eachDiagram | eachDiagram instVarNamed: #name ] as: Array.
+	self assertCollection: loadedNames hasSameElements: #( 'Input/Output' 'A:B*C?D' '..' '' ).
+
+	project := OPProject named: 'Slash Roundtrip'.
+	project addModel: model.
+	project addDiagram: slashDiagram.
+	projectController := OPProjectController forProject: project.
+	zipFile := FileSystem memory root / 'slash-roundtrip.opp'.
+	projectController saveProjectTo: zipFile.
+	loadedProject := OPProjectController fromFile: zipFile.
+	self assert: loadedProject diagrams first name equals: 'Input/Output'
+]

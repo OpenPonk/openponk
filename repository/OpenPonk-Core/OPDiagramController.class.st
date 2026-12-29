@@ -768,7 +768,10 @@ OPDiagramController >> showDiagramElement: aDiagramElement [
 						              (foundController isRendered and: [ aDiagramElement isRendered not ]) ifTrue: [
 							              self error: 'Controller is already rendered by a different diagram element' ].
 						              foundController ]
-				              ifNone: [ self newControllerFor: aDiagramElement ownModelElement ].
+				              ifNone: [
+						              aDiagramElement isDiagramOnly
+							              ifTrue: [ controllerFactory newControllerFor: aDiagramElement ownModelElement ]
+							              ifFalse: [ self newControllerFor: aDiagramElement ownModelElement ] ].
 			controller diagramElement = aDiagramElement ifFalse: [ controller diagramElement: aDiagramElement ].
 			controller isRendered ifFalse: [ controller showWithoutDependentInDiagram: self ] ].
 	(self sortDiagramElementsTopologically: aDiagramElement ownedElements) do: [ :eachChildElement |

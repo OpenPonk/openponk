@@ -165,6 +165,15 @@ OPShowHidePresenterTest >> testEmptyDiagramShowsUncheckedRootInBothPresenters [
 ]
 
 { #category : 'tests' }
+OPShowHidePresenterTest >> testInitializeWindowHandlesNilDiagramName [
+
+	diagram name: nil.
+	diagram modelElement stub name willReturn: nil.
+	window := (OPShowHidePresenter on: diagramController) asWindow.
+	self assert: window title equals: 'Show / Hide Elements in  - OpenPonk'
+]
+
+{ #category : 'tests' }
 OPShowHidePresenterTest >> testShowHideClosesOnEditorClosedAndRefreshesThemeIconsAndUnsubscribesOnClose [
 
 	| presenter notebook typesPresenter workbenchAnnouncer lightIcon darkIcon entityViewModel typeNode lightWindowBits darkWindowBits otherEditor themeSubs editorSubs |

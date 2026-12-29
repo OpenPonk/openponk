@@ -27,9 +27,7 @@ OPCreateDiagramCommand >> execute [
 	diagramName ifNil: [ ^ self ].
 	diagram := OPOpenPonkDiagram forModelElement: model.
 	diagram name: diagramName.
-	self projectController project addDiagram: diagram.
-	self projectController project announcer announce: (OPDiagramAdded diagram: diagram).
-	self workbench ifNotNil: [ :activeWorkbench | activeWorkbench openEditorOnDiagram: diagram ]
+	self projectController addDiagram: diagram
 ]
 
 { #category : 'accessing' }

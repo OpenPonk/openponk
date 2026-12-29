@@ -131,3 +131,26 @@ OPShowDiagramElementCommandTest >> testUndoRedoWorksAfterClosingAndReopeningDiag
 		description: 'Redoing show after reopen must restore the node on the new diagram controller'.
 	self assertEmpty: diagramController controllers
 ]
+
+{ #category : 'tests' }
+OPShowDiagramElementCommandTest >> testUndoShowWhileDiagramClosedDetachesElementFromDiagram [
+
+	| command projectController diagram |
+	command := OPShowDiagramElementCommand model: hiddenNodeModel diagramController: diagramController.
+	undoManager inTransaction: [ undoManager execute: command ].
+
+	projectController := diagramController projectController.
+	diagram := diagramController diagramElement.
+	self assert: diagram ownedElements size equals: 1.
+
+	projectController removeDiagramController: diagramController.
+	diagramController removeAllControllers.
+	diagramController removeController.
+
+	undoManager undo.
+	self assertEmpty: diagram ownedElements.
+
+	undoManager redo.
+	self assert: diagram ownedElements size equals: 1.
+	self assert: diagram ownedElements anyOne modelElement identicalTo: hiddenNodeModel
+]

@@ -95,14 +95,17 @@ OPMementoDirectorySerializer >> loadModelFrom: aFolder [
 { #category : 'saving' }
 OPMementoDirectorySerializer >> saveDiagram: aDiagram to: aFolder index: aNumber [
 
-	| diagramSerializer |
+	| diagramSerializer rawName sanitizedName fileName |
 	diagramSerializer := OPStonDiagramSerializer new.
-	(aFolder
-	 / (aNumber asString , '-' , (aDiagram name ifEmpty: [ 'diagram' ]))
-	 , diagramSerializer fileExtension)
+	rawName := (aDiagram name ifNil: [ '' ]) trimBoth.
+	sanitizedName := rawName ifEmpty: [ 'diagram' ] ifNotEmpty: [ FileNameSanitizer sanitize: rawName ].
+	fileName := String streamContents: [ :stream |
+			            stream print: aNumber.
+			            stream nextPut: $-.
+			            stream nextPutAll: sanitizedName ].
+	(aFolder / fileName , diagramSerializer fileExtension)
 		ensureDelete;
-		writeStreamDo: [ :stream |
-			stream nextPutAll: (diagramSerializer serializeDiagram: aDiagram) ]
+		writeStreamDo: [ :stream | stream nextPutAll: (diagramSerializer serializeDiagram: aDiagram) ]
 ]
 
 { #category : 'saving' }

@@ -326,6 +326,32 @@ OPHideDiagramElementCommandTest >> testOpenDiagramControllerReturnsNilWhenClosed
 ]
 
 { #category : 'tests' }
+OPHideDiagramElementCommandTest >> testRedoHideWhileDiagramClosedDetachesElementsFromDiagram [
+
+	| command projectController diagram |
+	command := OPHideDiagramElementCommand model: nodeModel1 diagramController: diagramController.
+	undoManager inTransaction: [ undoManager execute: command ].
+
+	projectController := diagramController projectController.
+	diagram := diagramController diagramElement.
+	self assert: diagram ownedElements size equals: 1.
+
+	projectController removeDiagramController: diagramController.
+	diagramController removeAllControllers.
+	diagramController removeController.
+
+	undoManager undo.
+	self assert: diagram ownedElements size equals: 3.
+
+	undoManager redo.
+	self assert: diagram ownedElements size equals: 1.
+	self assert: diagram ownedElements anyOne modelElement identicalTo: nodeModel2.
+
+	undoManager undo.
+	self assert: diagram ownedElements size equals: 3
+]
+
+{ #category : 'tests' }
 OPHideDiagramElementCommandTest >> testUndoRedoWorksAfterClosingAndReopeningDiagramWithNewController [
 
 	| command node1Element projectController diagram reopenedCanvas reopenedDiagramController |

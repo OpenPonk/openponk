@@ -188,3 +188,24 @@ OPProjectCommandTest >> testProjectNewModelCommandExecuteWithLoadedPluginOpensSe
 			self currentWorld submorphs do: [ :each |
 				(each isSystemWindow and: [ (existingWindows includes: each) not ]) ifTrue: [ each delete ] ] ]
 ]
+
+{ #category : 'tests' }
+OPProjectCommandTest >> testProjectOpenCommandPassesToolbarApplication [
+
+	| applicationStub toolbarStub projectControllerStub workbenchStub openCommand |
+	applicationStub := Mock new.
+	projectControllerStub := Mock new.
+	workbenchStub := Mock new.
+	toolbarStub := Mock new.
+	toolbarStub stub projectController willReturn: projectControllerStub.
+	toolbarStub stub workbench willReturn: workbenchStub.
+	toolbarStub stub application willReturn: applicationStub.
+
+	(OPProjectController stub openFromFileInApplication: applicationStub) willReturn: nil.
+	[
+		openCommand := OPProjectOpenCommand new.
+		openCommand prepareFullExecutionInContext: toolbarStub.
+		openCommand execute.
+		OPProjectController should receive openFromFileInApplication: applicationStub ] ensure: [
+		OPProjectController recoverFromGHMutation ]
+]

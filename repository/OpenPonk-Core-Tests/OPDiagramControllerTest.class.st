@@ -859,6 +859,27 @@ OPDiagramControllerTest >> testSelfQueriesAndMouseInteractionsAndSelectionBranch
 ]
 
 { #category : 'tests' }
+OPDiagramControllerTest >> testShowDiagramElementBypassesDomainNewControllerOverrideForDiagramOnlyShapes [
+
+	| note boundary |
+	note := OPNote new.
+	note owningElement: controller diagramElement.
+	boundary := OPBoundary new.
+	boundary owningElement: controller diagramElement.
+	(controller stub newControllerFor: Any) willRaise:
+		(Error new messageText: 'Domain newControllerFor: must not be called for diagram-only shapes').
+
+	[
+		controller showDiagramElement: note.
+		controller showDiagramElement: boundary.
+		self assert: (controller controllerForModel: note) class identicalTo: OPNoteController.
+		self assert: (controller controllerForModel: boundary) class identicalTo: OPBoundaryController.
+		self assert: note isRendered description: 'Note diagram element should be rendered'.
+		self assert: boundary isRendered description: 'Boundary diagram element should be rendered' ] ensure: [
+		controller recoverFromGHMutation ]
+]
+
+{ #category : 'tests' }
 OPDiagramControllerTest >> testShowInDiagramSkipsUnsupportedDependentElements [
 
 	| supportedEntity unsupportedDependent |

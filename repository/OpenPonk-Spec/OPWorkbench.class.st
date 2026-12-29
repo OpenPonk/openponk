@@ -234,7 +234,7 @@ OPWorkbench >> defaultKeyboardFocus [
 
 { #category : 'accessing - spec' }
 OPWorkbench >> deleteDiagram: aDiagram [
-	self closeEditorOfDiagram: aDiagram.
+
 	self projectController removeDiagram: aDiagram
 ]
 
@@ -392,7 +392,7 @@ OPWorkbench >> openEditorOnDiagram: aDiagram [
 	notebookPage
 		title: (String streamContents: [ :stream |
 						 stream nextPut: $[.
-						 stream nextPutAll: aDiagram name.
+						 stream nextPutAll: (aDiagram name ifNil: [ '' ]).
 						 stream nextPutAll: '] '.
 						 stream nextPutAll: (model name ifNil: [ '' ]) ]);
 		icon: plugin icon;
@@ -540,13 +540,16 @@ OPWorkbench >> showAllElementsInAllDiagrams [
 { #category : 'accessing - deprecated' }
 OPWorkbench >> title [
 
+	| projectName |
 	self projectController ifNil: [ ^ 'OpenPonk' ].
-
-	self project storageFile ifNil: [
-		^ self project name , ' - OpenPonk' ].
-
-	^ self project storageFile path pathString , ' - '
-	  , self project name , ' - OpenPonk'
+	projectName := self project name ifNil: [ '' ].
+	self project storageFile ifNil: [ ^ projectName ifEmpty: [ 'OpenPonk' ] ifNotEmpty: [ projectName , ' - OpenPonk' ] ].
+	^ String streamContents: [ :stream |
+			  stream nextPutAll: self project storageFile path pathString.
+			  projectName ifNotEmpty: [
+					  stream nextPutAll: ' - '.
+					  stream nextPutAll: projectName ].
+			  stream nextPutAll: ' - OpenPonk' ]
 ]
 
 { #category : 'accessing - spec' }
@@ -561,12 +564,17 @@ OPWorkbench >> updateTabTitle [
 
 { #category : 'updating' }
 OPWorkbench >> updateTabTitles [
+
 	editors keysAndValuesDo: [ :diagram :dict |
-		| page model |
-		page := dict at: #page ifAbsent: [ nil ].
-		page ifNotNil: [
-			model := diagram modelElement.
-			page title: '[' , diagram name , '] ' , (model ifNotNil: #name ifNil: [ '' ]) ] ]
+			| page model |
+			page := dict at: #page ifAbsent: [ nil ].
+			page ifNotNil: [
+					model := diagram modelElement.
+					page title: (String streamContents: [ :stream |
+								 stream nextPut: $[.
+								 stream nextPutAll: (diagram name ifNil: [ '' ]).
+								 stream nextPutAll: '] '.
+								 stream nextPutAll: (model ifNotNil: [ :activeModel | activeModel name ifNil: [ '' ] ] ifNil: [ '' ]) ]) ] ]
 ]
 
 { #category : 'protocol' }

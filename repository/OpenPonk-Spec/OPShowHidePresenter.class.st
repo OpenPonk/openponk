@@ -65,7 +65,7 @@ OPShowHidePresenter >> initializeWindow: aWindow [
 	super initializeWindow: aWindow.
 	aWindow title: (String streamContents: [ :stream |
 				 stream nextPutAll: 'Show / Hide Elements in '.
-				 stream nextPutAll: diagramController diagramElement name.
+				 stream nextPutAll: (diagramController diagramElement name ifNil: [ '' ]).
 				 stream nextPutAll: ' - OpenPonk' ]).
 	aWindow whenFocusReceivedDo: [ self refreshCurrentPage ].
 	aWindow windowIcon: OPCoreIcons openponkIcon.

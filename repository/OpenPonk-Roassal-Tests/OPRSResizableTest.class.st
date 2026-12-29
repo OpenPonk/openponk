@@ -540,3 +540,385 @@ OPRSResizableTest >> testRightCenterHandleDragPreservesLeftAndTopEdgeAnchors [
 	self assert: box position y - (box height / 2) closeTo: initialTop precision: 0.001.
 	self assert: box height closeTo: initialHeight precision: 0.001
 ]
+
+{ #category : 'tests' }
+OPRSResizableTest >> testShiftDragCornerHandlesPreserveAspectRatioAndOppositeAnchor [
+
+	| canvas pair box resizable expectedRatio cornerCases |
+	canvas := RSCanvas new extent: 1000 @ 1000.
+	pair := self newResizableBoxOn: canvas.
+	box := pair key.
+	resizable := pair value.
+	expectedRatio := 200.0 / 150.0.
+
+	cornerCases := {
+		               {
+			               #bottomRight.
+			               (40 @ 10).
+			               [ :bounds | bounds topLeft ] }.
+		               {
+			               #topLeft.
+			               (-40 @ -10).
+			               [ :bounds | bounds bottomRight ] }.
+		               {
+			               #topRight.
+			               (40 @ -10).
+			               [ :bounds | bounds bottomLeft ] }.
+		               {
+			               #bottomLeft.
+			               (-40 @ 10).
+			               [ :bounds | bounds topRight ] } }.
+
+	cornerCases do: [ :eachCase |
+			| handleKey stepVector anchorExtractor initialAnchor targetHandle |
+			handleKey := eachCase first.
+			stepVector := eachCase second.
+			anchorExtractor := eachCase third.
+			box extent: 200 @ 150.
+			box translateTo: 300 @ 300.
+			resizable updateHandles: nil.
+			initialAnchor := (anchorExtractor value: box encompassingRectangle) copy.
+			targetHandle := self handleNamed: handleKey on: resizable.
+
+			targetHandle announce: (RSMouseDragStart new
+					 shape: targetHandle;
+					 canvas: canvas;
+					 shiftKeyPressed: true;
+					 yourself).
+			targetHandle announce: (RSMouseDragging new
+					 shape: targetHandle;
+					 step: stepVector;
+					 canvas: canvas;
+					 shiftKeyPressed: true;
+					 yourself).
+			targetHandle announce: (RSMouseDragEnd new
+					 shape: targetHandle;
+					 canvas: canvas;
+					 shiftKeyPressed: true;
+					 yourself).
+
+			self assert: box width / box height closeTo: expectedRatio precision: 0.001.
+			self assert: box width closeTo: 240.0 precision: 0.001.
+			self assert: box height closeTo: 180.0 precision: 0.001.
+			self
+				assert: ((anchorExtractor value: box encompassingRectangle) closeTo: initialAnchor precision: 0.001)
+				description: 'Shift-dragging a corner handle must preserve opposite corner anchor' ]
+]
+
+{ #category : 'tests' }
+OPRSResizableTest >> testShiftDragDiagonalAlternatingMouseStepsDoesNotDoubleSpeed [
+
+	| canvas pair box resizable handle |
+	canvas := RSCanvas new extent: 1000 @ 1000.
+	pair := self newResizableBoxOn: canvas.
+	box := pair key.
+	resizable := pair value.
+	box extent: 100 @ 100.
+	box translateTo: 300 @ 300.
+	resizable updateHandles: nil.
+	handle := self handleNamed: #topRight on: resizable.
+
+	handle announce: (RSMouseDragStart new
+			 shape: handle;
+			 canvas: canvas;
+			 shiftKeyPressed: true;
+			 yourself).
+	100 timesRepeat: [
+			handle announce: (RSMouseDragging new
+					 shape: handle;
+					 step: 1 @ 0;
+					 canvas: canvas;
+					 shiftKeyPressed: true;
+					 yourself).
+			handle announce: (RSMouseDragging new
+					 shape: handle;
+					 step: 0 @ -1;
+					 canvas: canvas;
+					 shiftKeyPressed: true;
+					 yourself) ].
+	handle announce: (RSMouseDragEnd new
+			 shape: handle;
+			 canvas: canvas;
+			 shiftKeyPressed: true;
+			 yourself).
+
+	self assert: box width closeTo: 200.0 precision: 0.001.
+	self assert: box height closeTo: 200.0 precision: 0.001.
+
+	handle := self handleNamed: #topRight on: resizable.
+	handle announce: (RSMouseDragStart new
+			 shape: handle;
+			 canvas: canvas;
+			 shiftKeyPressed: true;
+			 yourself).
+	40 timesRepeat: [
+			handle announce: (RSMouseDragging new
+					 shape: handle;
+					 step: -1 @ 0;
+					 canvas: canvas;
+					 shiftKeyPressed: true;
+					 yourself).
+			handle announce: (RSMouseDragging new
+					 shape: handle;
+					 step: 0 @ 1;
+					 canvas: canvas;
+					 shiftKeyPressed: true;
+					 yourself) ].
+	handle announce: (RSMouseDragEnd new
+			 shape: handle;
+			 canvas: canvas;
+			 shiftKeyPressed: true;
+			 yourself).
+
+	self assert: box width closeTo: 160.0 precision: 0.001.
+	self assert: box height closeTo: 160.0 precision: 0.001
+]
+
+{ #category : 'tests' }
+OPRSResizableTest >> testShiftDragEdgeHandlesPreserveAspectRatioAndOppositeEdge [
+
+	| canvas pair box resizable expectedRatio edgeCases |
+	canvas := RSCanvas new extent: 1000 @ 1000.
+	pair := self newResizableBoxOn: canvas.
+	box := pair key.
+	resizable := pair value.
+	expectedRatio := 200.0 / 150.0.
+
+	edgeCases := {
+		             {
+			             #rightCenter.
+			             (40 @ 0).
+			             (240.0 @ 180.0).
+			             [ :before :after |
+			             (after left closeTo: before left precision: 0.001) and: [
+				             after floatCenter y closeTo: before floatCenter y precision: 0.001 ] ] }.
+		             {
+			             #rightCenter.
+			             (-40 @ 0).
+			             (160.0 @ 120.0).
+			             [ :before :after |
+			             (after left closeTo: before left precision: 0.001) and: [
+				             after floatCenter y closeTo: before floatCenter y precision: 0.001 ] ] }.
+		             {
+			             #leftCenter.
+			             (-40 @ 0).
+			             (240.0 @ 180.0).
+			             [ :before :after |
+			             (after right closeTo: before right precision: 0.001) and: [
+				             after floatCenter y closeTo: before floatCenter y precision: 0.001 ] ] }.
+		             {
+			             #bottomCenter.
+			             (0 @ 30).
+			             (240.0 @ 180.0).
+			             [ :before :after |
+			             (after top closeTo: before top precision: 0.001) and: [
+				             after floatCenter x closeTo: before floatCenter x precision: 0.001 ] ] }.
+		             {
+			             #topCenter.
+			             (0 @ -30).
+			             (240.0 @ 180.0).
+			             [ :before :after |
+			             (after bottom closeTo: before bottom precision: 0.001) and: [
+				             after floatCenter x closeTo: before floatCenter x precision: 0.001 ] ] } }.
+
+	edgeCases do: [ :eachCase |
+			| handleKey stepVector expectedExtent anchorCheck initialBounds targetHandle |
+			handleKey := eachCase first.
+			stepVector := eachCase second.
+			expectedExtent := eachCase third.
+			anchorCheck := eachCase fourth.
+			box extent: 200 @ 150.
+			box translateTo: 300 @ 300.
+			resizable updateHandles: nil.
+			initialBounds := box encompassingRectangle copy.
+			targetHandle := self handleNamed: handleKey on: resizable.
+
+			targetHandle announce: (RSMouseDragStart new
+					 shape: targetHandle;
+					 canvas: canvas;
+					 shiftKeyPressed: true;
+					 yourself).
+			targetHandle announce: (RSMouseDragging new
+					 shape: targetHandle;
+					 step: stepVector;
+					 canvas: canvas;
+					 shiftKeyPressed: true;
+					 yourself).
+			targetHandle announce: (RSMouseDragEnd new
+					 shape: targetHandle;
+					 canvas: canvas;
+					 shiftKeyPressed: true;
+					 yourself).
+
+			self assert: box width / box height closeTo: expectedRatio precision: 0.001.
+			self assert: box width closeTo: expectedExtent x precision: 0.001.
+			self assert: box height closeTo: expectedExtent y precision: 0.001.
+			self
+				assert: (anchorCheck value: initialBounds value: box encompassingRectangle)
+				description: 'Shift-dragging an edge handle must preserve opposite edge and orthogonal center' ]
+]
+
+{ #category : 'tests' }
+OPRSResizableTest >> testShiftDragHandlesMinScaleAndZeroExtentGuards [
+
+	| canvas pair box resizable handle zeroBox zeroResizable zeroHandle |
+	canvas := RSCanvas new extent: 1000 @ 1000.
+	pair := self newResizableBoxOn: canvas.
+	box := pair key.
+	resizable := pair value.
+
+	"Dragging past the opposite corner clamps to minimum aspect-preserving extent"
+	box extent: 200 @ 150.
+	box translateTo: 300 @ 300.
+	resizable updateHandles: nil.
+	handle := self handleNamed: #bottomRight on: resizable.
+	handle announce: (RSMouseDragStart new
+			 shape: handle;
+			 canvas: canvas;
+			 shiftKeyPressed: true;
+			 yourself).
+	handle announce: (RSMouseDragging new
+			 shape: handle;
+			 step: -250 @ -200;
+			 canvas: canvas;
+			 shiftKeyPressed: true;
+			 yourself).
+	handle announce: (RSMouseDragEnd new
+			 shape: handle;
+			 canvas: canvas;
+			 shiftKeyPressed: true;
+			 yourself).
+	self assert: box width / box height closeTo: 200.0 / 150.0 precision: 0.001.
+	self assert: box height closeTo: 10.0 precision: 0.001.
+
+	"Degenerate zero-width box falls back without ZeroDivide"
+	zeroBox := RSBox new
+		           extent: 0 @ 50;
+		           position: 100 @ 100;
+		           yourself.
+	canvas add: zeroBox.
+	zeroResizable := OPRSResizable new.
+	zeroResizable onShape: zeroBox.
+	zeroResizable showHandles: (RSSelectionChangedEvent new
+			 canvas: canvas;
+			 yourself).
+	zeroHandle := self handleNamed: #bottomRight on: zeroResizable.
+	zeroHandle announce: (RSMouseDragStart new
+			 shape: zeroHandle;
+			 canvas: canvas;
+			 shiftKeyPressed: true;
+			 yourself).
+	zeroHandle announce: (RSMouseDragging new
+			 shape: zeroHandle;
+			 step: 40 @ 20;
+			 canvas: canvas;
+			 shiftKeyPressed: true;
+			 yourself).
+	zeroHandle announce: (RSMouseDragEnd new
+			 shape: zeroHandle;
+			 canvas: canvas;
+			 shiftKeyPressed: true;
+			 yourself).
+	self assert: zeroBox width closeTo: 40.0 precision: 0.001
+]
+
+{ #category : 'tests' }
+OPRSResizableTest >> testShiftDragTopRightCrossesOriginalTopWithoutJumping [
+
+	| canvas pair box resizable handle previousWidth |
+	canvas := RSCanvas new extent: 1000 @ 1000.
+	pair := self newResizableBoxOn: canvas.
+	box := pair key.
+	resizable := pair value.
+	box extent: 100 @ 100.
+	box translateTo: 300 @ 300.
+	resizable updateHandles: nil.
+	handle := self handleNamed: #topRight on: resizable.
+
+	handle announce: (RSMouseDragStart new
+			 shape: handle;
+			 canvas: canvas;
+			 shiftKeyPressed: true;
+			 yourself).
+	handle announce: (RSMouseDragging new
+			 shape: handle;
+			 step: 5 @ -10;
+			 canvas: canvas;
+			 shiftKeyPressed: true;
+			 yourself).
+	self assert: box width closeTo: 110.0 precision: 0.001.
+	previousWidth := box width.
+
+	10 timesRepeat: [
+			| deltaWidth |
+			handle announce: (RSMouseDragging new
+					 shape: handle;
+					 step: 0 @ 2;
+					 canvas: canvas;
+					 shiftKeyPressed: true;
+					 yourself).
+			deltaWidth := (box width - previousWidth) abs.
+			self
+				assert: deltaWidth <= 2.01
+				description: 'Crossing the original edge slightly off-axis must resize smoothly without jumping'.
+			previousWidth := box width ].
+
+	handle announce: (RSMouseDragEnd new
+			 shape: handle;
+			 canvas: canvas;
+			 shiftKeyPressed: true;
+			 yourself).
+	self assert: box width closeTo: 105.0 precision: 0.001.
+	self assert: box height closeTo: 105.0 precision: 0.001
+]
+
+{ #category : 'tests' }
+OPRSResizableTest >> testShiftToggledMidDragLocksAndUnlocksAspectRatio [
+
+	| canvas pair box resizable targetHandle |
+	canvas := RSCanvas new extent: 1000 @ 1000.
+	pair := self newResizableBoxOn: canvas.
+	box := pair key.
+	resizable := pair value.
+	box extent: 200 @ 150.
+	box translateTo: 300 @ 300.
+	resizable updateHandles: nil.
+	targetHandle := self handleNamed: #bottomRight on: resizable.
+
+	targetHandle announce: (RSMouseDragStart new
+			 shape: targetHandle;
+			 canvas: canvas;
+			 shiftKeyPressed: false;
+			 yourself).
+	targetHandle announce: (RSMouseDragging new
+			 shape: targetHandle;
+			 step: 40 @ 0;
+			 canvas: canvas;
+			 shiftKeyPressed: false;
+			 yourself).
+	self assert: box width closeTo: 240.0 precision: 0.001.
+	self assert: box height closeTo: 150.0 precision: 0.001.
+
+	targetHandle announce: (RSMouseDragging new
+			 shape: targetHandle;
+			 step: 0 @ 0;
+			 canvas: canvas;
+			 shiftKeyPressed: true;
+			 yourself).
+	self assert: box width closeTo: 240.0 precision: 0.001.
+	self assert: box height closeTo: 180.0 precision: 0.001.
+
+	targetHandle announce: (RSMouseDragging new
+			 shape: targetHandle;
+			 step: 20 @ 0;
+			 canvas: canvas;
+			 shiftKeyPressed: false;
+			 yourself).
+	targetHandle announce: (RSMouseDragEnd new
+			 shape: targetHandle;
+			 canvas: canvas;
+			 shiftKeyPressed: false;
+			 yourself).
+	self assert: box width closeTo: 260.0 precision: 0.001.
+	self assert: box height closeTo: 150.0 precision: 0.001
+]

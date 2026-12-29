@@ -51,6 +51,12 @@ OPShowHidePresenter >> handleEditorClosed: anAnnouncement [
 	self withWindowDo: [ :window | window close ]
 ]
 
+{ #category : 'event handling' }
+OPShowHidePresenter >> handleUndoRedoChanged: anAnnouncement [
+
+	(self shouldRefreshForCommand: anAnnouncement command) ifTrue: [ self refreshCurrentPageSilently ]
+]
+
 { #category : 'initialization' }
 OPShowHidePresenter >> initializePresenters [
 	notebook := self newNotebook.
@@ -79,6 +85,13 @@ OPShowHidePresenter >> refreshCurrentPage [
 		ifNotNil: [ :selectedPage | self refreshPage: selectedPage ]
 ]
 
+{ #category : 'updating' }
+OPShowHidePresenter >> refreshCurrentPageSilently [
+
+	notebook selectedPage ifNotNil: [ :selectedPage |
+		selectedPage activePresenter ifNotNil: [ :presenter | presenter refreshContent ] ]
+]
+
 { #category : 'initialization' }
 OPShowHidePresenter >> refreshPage: aPage [
 
@@ -100,6 +113,14 @@ OPShowHidePresenter >> setModelBeforeInitialization: aDiagramController [
 	diagramController := aDiagramController
 ]
 
+{ #category : 'testing' }
+OPShowHidePresenter >> shouldRefreshForCommand: aCommand [
+
+	^ aCommand isNil or: [
+		  (aCommand affectsRootModel: diagramController model) or: [
+			  aCommand affectsDiagramVisibilityFor: diagramController diagramElement ] ]
+]
+
 { #category : 'initialization' }
 OPShowHidePresenter >> subscribeToLifecycleEvents [
 
@@ -107,7 +128,10 @@ OPShowHidePresenter >> subscribeToLifecycleEvents [
 	OPDiagramTheme announcer weak when: OPThemeChanged send: #refreshTheme to: self.
 	self workbenchAnnouncer ifNotNil: [ :activeWorkbenchAnnouncer |
 			activeWorkbenchAnnouncer unsubscribe: self.
-			activeWorkbenchAnnouncer weak when: OPEditorClosed send: #handleEditorClosed: to: self ]
+			activeWorkbenchAnnouncer weak when: OPEditorClosed send: #handleEditorClosed: to: self ].
+	self undoManagerAnnouncer ifNotNil: [ :activeUndoManagerAnnouncer |
+			activeUndoManagerAnnouncer unsubscribe: self.
+			activeUndoManagerAnnouncer weak when: OPUndoRedoChanged send: #handleUndoRedoChanged: to: self ]
 ]
 
 { #category : 'initialization' }
@@ -117,11 +141,18 @@ OPShowHidePresenter >> typesPage [
 		provider: [ OPTypesShowHidePresenter owner: self on: diagramController ]
 ]
 
+{ #category : 'private' }
+OPShowHidePresenter >> undoManagerAnnouncer [
+
+	^ diagramController undoManager ifNotNil: [ :activeUndoManager | activeUndoManager announcer ]
+]
+
 { #category : 'initialization' }
 OPShowHidePresenter >> unsubscribeFromLifecycleEvents [
 
 	OPDiagramTheme announcer unsubscribe: self.
-	self workbenchAnnouncer ifNotNil: [ :activeWorkbenchAnnouncer | activeWorkbenchAnnouncer unsubscribe: self ]
+	self workbenchAnnouncer ifNotNil: [ :activeWorkbenchAnnouncer | activeWorkbenchAnnouncer unsubscribe: self ].
+	self undoManagerAnnouncer ifNotNil: [ :activeUndoManagerAnnouncer | activeUndoManagerAnnouncer unsubscribe: self ]
 ]
 
 { #category : 'private' }

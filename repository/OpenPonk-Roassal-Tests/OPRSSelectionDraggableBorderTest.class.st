@@ -10,6 +10,31 @@ Class {
 }
 
 { #category : 'tests' }
+OPRSSelectionDraggableBorderTest >> testDoubleClickOnDragBoxIsForwardedToMainShape [
+
+	| canvas shape border topBox doubleClickedShape |
+	canvas := RSCanvas new.
+	shape := RSBox new
+		         extent: 100 @ 60;
+		         translateTo: 50 @ 50;
+		         yourself.
+	canvas add: shape.
+	border := OPRSSelectionDraggableBorder new.
+	shape @ border.
+
+	topBox := (border instVarNamed: #dragBoxes) at: #top.
+	doubleClickedShape := nil.
+	shape when: RSMouseDoubleClick do: [ :event | doubleClickedShape := event shape ] for: self.
+
+	topBox announce: (RSMouseDoubleLeftClick new
+			 shape: topBox;
+			 canvas: canvas;
+			 yourself).
+
+	self assert: doubleClickedShape identicalTo: shape
+]
+
+{ #category : 'tests' }
 OPRSSelectionDraggableBorderTest >> testDragBoxesCreationUpdatingEventForwardingAndRemoval [
 	| canvas shape deferredShape border deferredBorder dragBoxes topBox clickedShape |
 	canvas := RSCanvas new.

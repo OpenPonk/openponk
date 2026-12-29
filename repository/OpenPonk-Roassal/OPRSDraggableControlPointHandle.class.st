@@ -144,6 +144,7 @@ OPRSDraggableControlPointHandle >> removePoint [
 
 { #category : 'rendering' }
 OPRSDraggableControlPointHandle >> render [
+
 	shape := self createShape.
 	shape model: line.
 	clickBox := self createClickBoxShape.
@@ -159,22 +160,21 @@ OPRSDraggableControlPointHandle >> render [
 		when: RSMouseDragStart send: #onDragStart: to: self;
 		when: RSMouseDragEnd send: #onDragEnd: to: self.
 
-	shape
-		when: RSPositionChangedEvent
-		do: [ :event | self changedPositionBy: event ]
-		for: self.
+	shape when: RSPositionChangedEvent do: [ :event | self changedPositionBy: event ] for: self.
 
 	(line from ~= line to or: [ line controlPoints size > 4 ]) ifTrue: [
-		shape @ (RSMenuActivable new menuDo: [ :menu :box |
-			 menu
-				 add: 'Remove point'
-				 target: self
-				 selector: #removePoint
-				 argument: #(  );
-				 add: 'Straighten line'
-				 target: self
-				 selector: #straightenConnection
-				 argument: #(  ) ]) ]
+			clickBox @ (RSMenuActivable new menuDo: [ :menu :box |
+					 menu
+						 add: 'Remove point'
+						 target: self
+						 selector: #removePoint
+						 argument: #(  ).
+					 line from ~= line to ifTrue: [
+							 menu
+								 add: 'Straighten line'
+								 target: self
+								 selector: #straightenConnection
+								 argument: #(  ) ] ]) ]
 ]
 
 { #category : 'accessing' }
@@ -186,17 +186,16 @@ OPRSDraggableControlPointHandle >> size [
 { #category : 'removing' }
 OPRSDraggableControlPointHandle >> straightenConnection [
 	"Remove all inner control points and announce waypoints changed event to record an undoable command."
+
 	| oldWaypoints targetLine controlPointsInteraction |
 	line controlPoints ifEmpty: [ ^ self ].
+	line from = line to ifTrue: [ ^ self ].
 	targetLine := line.
 	oldWaypoints := targetLine controlPoints copy.
-	targetLine innerControlPoints: #( ).
+	targetLine innerControlPoints: #(  ).
 	controlPointsInteraction := targetLine propertyAt: OPRSDraggableControlPoints ifAbsent: [ nil ].
 	controlPointsInteraction ifNotNil: [
-		controlPointsInteraction
-			announceWaypointsChangedFor: targetLine
-			old: oldWaypoints
-			new: targetLine controlPoints copy ]
+		controlPointsInteraction announceWaypointsChangedFor: targetLine old: oldWaypoints new: targetLine controlPoints copy ]
 ]
 
 { #category : 'updating' }

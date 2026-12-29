@@ -43,6 +43,13 @@ OPCompositeCommand >> addAll: aCollection [
 ]
 
 { #category : 'testing' }
+OPCompositeCommand >> affectsDiagramVisibilityFor: aDiagram [
+	"Answer whether any subcommand alters element visibility on aDiagram."
+
+	^ commands anySatisfy: [ :eachCommand | eachCommand affectsDiagramVisibilityFor: aDiagram ]
+]
+
+{ #category : 'testing' }
 OPCompositeCommand >> affectsModel [
 	"Answer whether any subcommand contained within this composite affects the domain model."
 	^ commands anySatisfy: [ :eachCommand | eachCommand affectsModel ]

@@ -666,10 +666,9 @@ OPDiagramController >> roassalShapeForModel: aModel [
 
 { #category : 'selection' }
 OPDiagramController >> selectController: aController [
-	"Select a controller in diagram palette and workbench form."
-	self editor ifNotNil: [ :activeEditor |
-		activeEditor palette selectSelectionTool selectedTool
-			selectedControllers: { aController } ]
+	"Select a controller in diagram palette, canvas selection, and workbench form."
+
+	self selectControllers: { aController }
 ]
 
 { #category : 'selection' }

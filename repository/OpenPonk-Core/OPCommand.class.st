@@ -13,6 +13,13 @@ Class {
 }
 
 { #category : 'testing' }
+OPCommand >> affectsDiagramVisibilityFor: aDiagram [
+	"Answer whether execution, undo, or redo of this command alters element visibility on aDiagram."
+
+	^ false
+]
+
+{ #category : 'testing' }
 OPCommand >> affectsModel [
 	"Answer whether execution, undo, or redo of this command modifies the domain model structure or model properties."
 	^ true

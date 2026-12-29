@@ -317,6 +317,61 @@ OPShowHidePresenterTest >> testShowHideRefreshesAddedAndRemovedElementsPreservin
 ]
 
 { #category : 'tests' }
+OPShowHidePresenterTest >> testShowHideRefreshesAutomaticallyOnModelAndVisibilityCommandsOnly [
+
+	| presenter notebook cherryPick cherryTree cherryRoot boundsCommand hideCommand otherDiagram otherDiagramController otherHideCommand |
+	presenter := OPShowHidePresenter on: diagramController.
+	window := presenter open.
+	notebook := presenter instVarNamed: #notebook.
+	cherryPick := notebook selectedPage activePresenter.
+	cherryTree := cherryPick instVarNamed: #tree.
+
+	boundsCommand := OPChangeBoundsCommand new.
+	hideCommand := OPHideDiagramElementCommand model: entityA diagramController: diagramController.
+	otherDiagram := OPOpenPonkDiagram forModelElement: diagramController model.
+	otherDiagramController := OPTestDiagramController new.
+	otherDiagramController
+		projectController: projectController;
+		model: diagramController model;
+		diagramElement: otherDiagram;
+		canvasPresenter: (OPHeadlessCanvasPresenter new
+				 canvas: RSCanvas new;
+				 yourself).
+	otherHideCommand := OPHideDiagramElementCommand model: entityA diagramController: otherDiagramController.
+
+	self
+		deny: (presenter shouldRefreshForCommand: boundsCommand)
+		description: 'Bounds change command must not trigger Show/Hide refresh'.
+	self
+		deny: (presenter shouldRefreshForCommand: otherHideCommand)
+		description: 'Visibility change on another diagram must not trigger Show/Hide refresh'.
+	self
+		assert: (presenter shouldRefreshForCommand: hideCommand)
+		description: 'Visibility change on current diagram must trigger Show/Hide refresh'.
+	self
+		assert: (presenter shouldRefreshForCommand: nil)
+		description: 'Nil command (e.g. history clear) must trigger Show/Hide refresh'.
+
+	diagramController undoManager
+		inTransactionLabeled: 'Delete'
+		do: [ diagramController undoManager execute: (OPRemoveModelElementCommand model: entityA diagramController: diagramController) ].
+
+	cherryRoot := cherryTree adapter widget dataSource rootItem children first.
+	self assertCollection: (cherryRoot children collect: [ :each | each data model ]) hasSameElements: { entityB }.
+
+	diagramController undoManager undo.
+	cherryRoot := cherryTree adapter widget dataSource rootItem children first.
+	self assertCollection: (cherryRoot children collect: [ :each | each data model ]) hasSameElements: {
+			entityA.
+			entityB }.
+
+	diagramController undoManager
+		inTransactionLabeled: 'Hide'
+		do: [ diagramController undoManager execute: (OPHideDiagramElementCommand model: entityA diagramController: diagramController) ].
+	self assert: (cherryPick selectionStateFor: (projectController viewModelRegistry viewModelFor: entityA)) equals: #unchecked
+]
+
+{ #category : 'tests' }
 OPShowHidePresenterTest >> testShowHideSelectionChangedExposesElements [
 
 	| selectedAnnouncement unselectedAnnouncement |

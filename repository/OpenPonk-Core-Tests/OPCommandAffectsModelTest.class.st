@@ -10,6 +10,62 @@ Class {
 }
 
 { #category : 'tests' }
+OPCommandAffectsModelTest >> testAffectsDiagramVisibilityForDiagram [
+
+	| project container diagram otherDiagram projectController diagramController entity showCommand hideCommand boundsCommand compositeWithVisibility compositeWithoutVisibility |
+	project := OPProject new.
+	container := OPTestContainerModel new.
+	entity := OPTestEntityModel new.
+	container add: entity.
+	project addModel: container.
+	diagram := OPOpenPonkDiagram forModelElement: container.
+	otherDiagram := OPOpenPonkDiagram forModelElement: container.
+	project
+		addDiagram: diagram;
+		addDiagram: otherDiagram.
+	projectController := OPProjectController forProject: project.
+	diagramController := OPTestDiagramController new.
+	projectController addDiagramController: diagramController.
+	diagramController
+		model: container;
+		diagramElement: diagram;
+		canvasPresenter: (OPHeadlessCanvasPresenter new
+				 canvas: RSCanvas new;
+				 yourself).
+
+	showCommand := OPShowDiagramElementCommand model: entity diagramController: diagramController.
+	hideCommand := OPHideDiagramElementCommand model: entity diagramController: diagramController.
+	boundsCommand := OPChangeBoundsCommand new.
+	compositeWithVisibility := OPCompositeCommand withAll: {
+			                           boundsCommand.
+			                           showCommand }.
+	compositeWithoutVisibility := OPCompositeCommand withAll: { boundsCommand }.
+
+	self deny: (boundsCommand affectsDiagramVisibilityFor: diagram) description: 'Bounds command must not affect diagram visibility'.
+	self
+		assert: (showCommand affectsDiagramVisibilityFor: diagram)
+		description: 'Show command must affect its target diagram visibility'.
+	self
+		deny: (showCommand affectsDiagramVisibilityFor: otherDiagram)
+		description: 'Show command must not affect an unrelated diagram'.
+	self
+		assert: (hideCommand affectsDiagramVisibilityFor: diagram)
+		description: 'Hide command must affect its target diagram visibility'.
+	self
+		deny: (hideCommand affectsDiagramVisibilityFor: otherDiagram)
+		description: 'Hide command must not affect an unrelated diagram'.
+	self
+		assert: (compositeWithVisibility affectsDiagramVisibilityFor: diagram)
+		description: 'Composite with visibility command must affect target diagram visibility'.
+	self
+		deny: (compositeWithVisibility affectsDiagramVisibilityFor: otherDiagram)
+		description: 'Composite with visibility command must not affect unrelated diagram'.
+	self
+		deny: (compositeWithoutVisibility affectsDiagramVisibilityFor: diagram)
+		description: 'Composite without visibility command must not affect diagram visibility'
+]
+
+{ #category : 'tests' }
 OPCommandAffectsModelTest >> testBaseCommandDefaultsAndCoalescingRejection [
 
 	| loggingCommand propertyCommand targetViewModel |

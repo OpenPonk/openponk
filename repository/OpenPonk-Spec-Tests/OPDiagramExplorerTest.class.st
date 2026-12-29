@@ -287,6 +287,21 @@ OPDiagramExplorerTest >> testShowElementAndUndo [
 	self assert: (diagramController controllerForModel: hiddenNode ifNone: [ nil ]) identicalTo: nil
 ]
 
+{ #category : 'tests' }
+OPDiagramExplorerTest >> testShowElementsIgnoresRemovedModelElement [
+
+	undoManager
+		inTransactionLabeled: 'Delete'
+		do: [ undoManager execute: (OPRemoveModelElementCommand model: nodeModel1 diagramController: diagramController) ].
+	self deny: (diagramController hasControllerForModel: nodeModel1) description: 'Deleted model element should have no controller'.
+
+	explorer showElement: nodeModel1.
+
+	self
+		deny: (diagramController hasControllerForModel: nodeModel1)
+		description: 'Showing a deleted model element must not create a ghost controller'
+]
+
 { #category : 'accessing' }
 OPDiagramExplorerTest >> undoManager [ ^ undoManager
 ]

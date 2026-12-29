@@ -148,14 +148,14 @@ OPRSDraggableControlPointsTest >> testControlPointHandleGuardsForEmptyAndSelfLoo
 { #category : 'tests' }
 OPRSDraggableControlPointsTest >> testControlPointHandleMenuForSelfLoopAndRegularLine [
 
-	| handle menuActivable menu selfLoopFour selfLoopFourInteraction selfLoopFive selfLoopFiveInteraction |
+	| handle menuActivable menu selfLoopFour selfLoopFourInteraction selfLoopFive selfLoopFiveInteraction selfLoopMenu |
 	polyline addInteraction: interaction.
 	interaction showHandles.
 	handle := interaction handles first.
-	menuActivable := (handle shape announcer subscriptions subscriptions detect: [ :each | each subscriber isKindOf: RSMenuActivable ])
-		                 subscriber.
+	menuActivable := (handle clickBox announcer subscriptions subscriptions detect: [ :each |
+		                  each subscriber isKindOf: RSMenuActivable ]) subscriber.
 	menu := MenuMorph new.
-	(menuActivable instVarNamed: #menuBlock) value: menu value: handle shape.
+	(menuActivable instVarNamed: #menuBlock) value: menu value: handle clickBox.
 	self assert: (menu items collect: #contents as: Array) equals: #( 'Remove point' 'Straighten line' ).
 	self assert: (menu items collect: #selector as: Array) equals: #( #removePoint #straightenConnection ).
 
@@ -173,7 +173,7 @@ OPRSDraggableControlPointsTest >> testControlPointHandleMenuForSelfLoopAndRegula
 	selfLoopFour addInteraction: selfLoopFourInteraction.
 	selfLoopFourInteraction showHandles.
 	self
-		assert: (selfLoopFourInteraction handles first shape announcer subscriptions subscriptions noneSatisfy: [ :each |
+		assert: (selfLoopFourInteraction handles first clickBox announcer subscriptions subscriptions noneSatisfy: [ :each |
 				 each subscriber isKindOf: RSMenuActivable ])
 		description: 'Self-loop with 4 control points should not offer point removal menu'.
 	selfLoopFourInteraction remove.
@@ -192,10 +192,12 @@ OPRSDraggableControlPointsTest >> testControlPointHandleMenuForSelfLoopAndRegula
 	selfLoopFiveInteraction := OPRSDraggableControlPoints new.
 	selfLoopFive addInteraction: selfLoopFiveInteraction.
 	selfLoopFiveInteraction showHandles.
-	self
-		assert: (selfLoopFiveInteraction handles first shape announcer subscriptions subscriptions anySatisfy: [ :each |
-				 each subscriber isKindOf: RSMenuActivable ])
-		description: 'Self-loop with more than 4 control points should offer point removal menu'.
+	menuActivable := (selfLoopFiveInteraction handles first clickBox announcer subscriptions subscriptions detect: [ :each |
+		                  each subscriber isKindOf: RSMenuActivable ]) subscriber.
+	selfLoopMenu := MenuMorph new.
+	(menuActivable instVarNamed: #menuBlock) value: selfLoopMenu value: selfLoopFiveInteraction handles first clickBox.
+	self assert: (selfLoopMenu items collect: #contents as: Array) equals: #( 'Remove point' ).
+	self assert: (selfLoopMenu items collect: #selector as: Array) equals: #( #removePoint ).
 	selfLoopFiveInteraction remove
 ]
 
@@ -283,6 +285,42 @@ OPRSDraggableControlPointsTest >> testOnShapeDefersEnableUntilAddedToCanvasAndRe
 ]
 
 { #category : 'tests' }
+OPRSDraggableControlPointsTest >> testSelfLoopWaypointMenuOmitsStraightenAndStraightenPreservesSelfLoop [
+
+	| selfLoop selfLoopInteraction handle menuInteraction menu originalPoints |
+	canvas createMorph.
+	originalPoints := {
+		                  (10 @ 0).
+		                  (40 @ 0).
+		                  (60 @ 30).
+		                  (40 @ 50).
+		                  (0 @ 10) }.
+	selfLoop := RSPolyline new
+		            from: sourceBox;
+		            to: sourceBox;
+		            controlPoints: originalPoints copy;
+		            yourself.
+	canvas add: selfLoop.
+	selfLoopInteraction := OPRSDraggableControlPoints new.
+	selfLoop @ selfLoopInteraction.
+	selfLoopInteraction showHandles.
+	handle := selfLoopInteraction handles first.
+
+	self
+		assert: (canvas shapeWithAction: RSMouseRightClick forPositionInPixels: (canvas camera fromSpaceToPixel: handle shape position))
+		identicalTo: handle clickBox.
+
+	menuInteraction := (handle clickBox announcer subscriptions subscriptions detect: [ :each |
+		                    each subscriber isKindOf: RSMenuActivable ]) subscriber.
+	menu := MenuMorph new.
+	(menuInteraction instVarNamed: #menuBlock) value: menu value: handle clickBox.
+	self assertCollection: (menu items collect: #contents) hasSameElements: #( 'Remove point' ).
+
+	handle straightenConnection.
+	self assert: selfLoop controlPoints asArray equals: originalPoints
+]
+
+{ #category : 'tests' }
 OPRSDraggableControlPointsTest >> testShowHandlesIdempotentAndRebuildWhenInactive [
 
 	polyline addInteraction: interaction.
@@ -292,4 +330,33 @@ OPRSDraggableControlPointsTest >> testShowHandlesIdempotentAndRebuildWhenInactiv
 	self assert: interaction handles size equals: 1.
 	interaction showHandles.
 	self assert: interaction handles size equals: 1
+]
+
+{ #category : 'tests' }
+OPRSDraggableControlPointsTest >> testWaypointHandleRightClickHitsClickBoxAndMenuContainsRemoveAndStraighten [
+
+	| handle pixelPosition hitShape menuInteraction menu announcedEvents |
+	canvas createMorph.
+	polyline @ interaction.
+	interaction showHandles.
+	handle := interaction handles first.
+	pixelPosition := canvas camera fromSpaceToPixel: handle shape position.
+
+	hitShape := canvas shapeWithAction: RSMouseRightClick forPositionInPixels: pixelPosition.
+	self assert: hitShape identicalTo: handle clickBox.
+
+	menuInteraction := (handle clickBox announcer subscriptions subscriptions detect: [ :each |
+		                    each subscriber isKindOf: RSMenuActivable ]) subscriber.
+	menu := MenuMorph new.
+	(menuInteraction instVarNamed: #menuBlock) value: menu value: handle clickBox.
+	self assertCollection: (menu items collect: #contents) hasSameElements: #( 'Remove point' 'Straighten line' ).
+
+	handle clickBox translateTo: 60 @ 50.
+	self assert: (polyline controlPoints at: 2) equals: 60 @ 50.
+
+	announcedEvents := OrderedCollection new.
+	canvas when: OPRSEdgeWaypointsChangedEvent do: [ :event | announcedEvents add: event ] for: self.
+	handle straightenConnection.
+	self assertEmpty: polyline innerControlPoints.
+	self assert: announcedEvents size equals: 1
 ]

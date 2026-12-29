@@ -781,6 +781,28 @@ OPDiagramControllerTest >> testSelectController [
 ]
 
 { #category : 'tests' }
+OPDiagramControllerTest >> testSelectControllerSyncsCanvasSelectedElements [
+
+	| mockEditor mockPalette selectionTool entity targetController |
+	mockEditor := Mock new.
+	mockPalette := Mock new.
+	selectionTool := OPTestSelectionTool new.
+	entity := OPTestEntityModel new.
+	model add: entity.
+	targetController := controller showInDiagramModel: entity.
+
+	mockEditor stub palette willReturn: mockPalette.
+	mockPalette stub selectSelectionTool willReturn: mockPalette.
+	mockPalette stub selectedTool willReturn: selectionTool.
+
+	controller editor: mockEditor.
+	controller selectController: targetController.
+
+	self assert: selectionTool selectedControllers equals: { targetController }.
+	self assert: controller selectedElements asArray equals: { targetController roassalShape }
+]
+
+{ #category : 'tests' }
 OPDiagramControllerTest >> testSelfQueriesAndMouseInteractionsAndSelectionBranches [
 
 	| entityA controllerA mockEditor mockPalette nonSelectionTool dummySelectionTool mockTool mockForm selectableCanvas |

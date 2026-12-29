@@ -88,7 +88,7 @@ OPRSControlConfiguration class >> settingsOn: aBuilder [
 		target: self;
 		label: 'Shapes checked for drag snapping';
 		description:
-			'When dragging a shape, it is compared to this amount of closes shape in order to try to snap to it horizontally or vertically. The more amount of shapes, the more distant ones is it compared to and the slower dragging gets. Use 0 to turn the attaching feature off.';
+			'When dragging a shape, it is compared to this amount of closest shapes in order to try to snap to it horizontally or vertically. The more shapes compared, the more distant ones are checked and the slower dragging gets. Use 0 to turn the attaching feature off.';
 		order: 71;
 		default: self dragSnapComparisonsAmountDefault.
 	(aBuilder setting: #dragSnapMargin)
@@ -96,7 +96,7 @@ OPRSControlConfiguration class >> settingsOn: aBuilder [
 		target: self;
 		label: 'Margin for drag snapping';
 		description:
-			'When dragging a shape, it snaps to a horizontally or vertically aligned shapes within this margin, ie. in case of horizontal snapping, how much below of above the shapes can be to still snap to it.';
+			'When dragging a shape, it snaps to horizontally or vertically aligned shapes within this margin, i.e., in case of horizontal snapping, how much below or above the shapes can be to still snap to it.';
 		order: 72;
 		default: self dragSnapMarginDefault
 ]

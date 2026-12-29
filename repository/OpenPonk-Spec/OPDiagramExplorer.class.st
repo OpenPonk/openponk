@@ -113,13 +113,17 @@ OPDiagramExplorer >> showElement: aModelObject [
 { #category : 'operations' }
 OPDiagramExplorer >> showElements: aCollectionOfModelObjects [
 
-	| toShow sortedElements transactionLabel |
+	| validModels requestedModels toShow sortedElements transactionLabel |
 	aCollectionOfModelObjects ifEmpty: [ ^ self ].
 
-	toShow := (self collectTransitiveDependenciesOf: aCollectionOfModelObjects) reject: [ :eachModelObject |
+	validModels := diagramController allModelElementsWithPossibleController asSet.
+	requestedModels := aCollectionOfModelObjects select: [ :eachModelObject | validModels includes: eachModelObject ].
+	requestedModels ifEmpty: [ ^ self ].
+
+	toShow := (self collectTransitiveDependenciesOf: requestedModels) reject: [ :eachModelObject |
 		          eachModelObject = diagramController model or: [ diagramController hasControllerForModel: eachModelObject ] ].
 	toShow ifEmpty: [
-			aCollectionOfModelObjects do: [ :eachModelObject |
+			requestedModels do: [ :eachModelObject |
 				diagramController controllerForModel: eachModelObject ifFound: [ :elementController | elementController modelChanged ] ].
 			^ self ].
 

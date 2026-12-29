@@ -20,6 +20,13 @@ OPDiagramElementVisibilityCommand class >> model: aModel diagramController: aDia
 ]
 
 { #category : 'testing' }
+OPDiagramElementVisibilityCommand >> affectsDiagramVisibilityFor: aDiagram [
+	"Answer whether this visibility command targets aDiagram."
+
+	^ diagram == aDiagram
+]
+
+{ #category : 'testing' }
 OPDiagramElementVisibilityCommand >> affectsModel [
 	"Showing or hiding diagram elements only alters canvas visibility, not the domain model."
 	^ false

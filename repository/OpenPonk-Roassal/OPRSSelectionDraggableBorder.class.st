@@ -115,19 +115,12 @@ OPRSSelectionDraggableBorder >> onShape: aShape [
 OPRSSelectionDraggableBorder >> registerDragBoxEvents [
 
 	dragBoxes do: [ :each |
-		each
-			when: RSMouseDragStart
-			do: [ :event | self startDrag: (self forwardEventToShape: event) ]
-			for: self;
-			when: RSMouseDragging
-			do: [ :event | self processDrag: (self forwardEventToShape: event) ]
-			for: self;
-			when: RSMouseDragEnd
-			do: [ :event | self endDrag: (self forwardEventToShape: event) ]
-			for: self;
-			when: RSMouseClick
-			do: [ :event | self forwardEventToShape: event ]
-			for: self ].
+			each
+				when: RSMouseDragStart do: [ :event | self startDrag: (self forwardEventToShape: event) ] for: self;
+				when: RSMouseDragging do: [ :event | self processDrag: (self forwardEventToShape: event) ] for: self;
+				when: RSMouseDragEnd do: [ :event | self endDrag: (self forwardEventToShape: event) ] for: self;
+				when: RSMouseClick do: [ :event | self forwardEventToShape: event ] for: self;
+				when: RSMouseDoubleClick do: [ :event | self forwardEventToShape: event ] for: self ].
 	shape
 		when: RSExtentChangedEvent do: [ self updateDragBoxes ] for: self;
 		when: RSPositionChangedEvent do: [ self updateDragBoxes ] for: self

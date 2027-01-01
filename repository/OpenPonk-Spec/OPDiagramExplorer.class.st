@@ -69,19 +69,23 @@ OPDiagramExplorer >> hideElement: element [
 
 { #category : 'actions' }
 OPDiagramExplorer >> hideElements: aCollectionOfModelObjects [
+
 	| toHide transactionLabel |
 	aCollectionOfModelObjects ifEmpty: [ ^ self ].
 	toHide := aCollectionOfModelObjects select: [ :eachModelObject |
-		diagramController hasControllerForModel: eachModelObject ].
+		          diagramController
+			          controllerForModel: eachModelObject
+			          ifFound: [ :controller | controller isHideable ]
+			          ifNone: [ false ] ].
 	toHide ifEmpty: [ ^ self ].
 
-	transactionLabel := toHide size > 1 ifTrue: [ 'Hide Elements' ] ifFalse: [ 'Hide Element' ].
+	transactionLabel := toHide size > 1
+		                    ifTrue: [ 'Hide Elements' ]
+		                    ifFalse: [ 'Hide Element' ].
 	self undoManager inTransactionLabeled: transactionLabel do: [
-		toHide do: [ :eachModelObject |
-			(diagramController hasControllerForModel: eachModelObject) ifTrue: [
-				self undoManager execute: (OPHideDiagramElementCommand
-					model: eachModelObject
-					diagramController: diagramController) ] ] ].
+			toHide do: [ :eachModelObject |
+					(diagramController hasControllerForModel: eachModelObject) ifTrue: [
+						self undoManager execute: (OPHideDiagramElementCommand model: eachModelObject diagramController: diagramController) ] ] ].
 
 	diagramController canvas signalUpdate
 ]

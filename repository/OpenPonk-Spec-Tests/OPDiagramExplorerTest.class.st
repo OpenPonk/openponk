@@ -152,6 +152,52 @@ OPDiagramExplorerTest >> testHideElementAndUndo [
 ]
 
 { #category : 'tests' }
+OPDiagramExplorerTest >> testHideElementsIgnoresNonHideableDiagramOnlyAndRootElements [
+
+	| noteController boundaryController note boundary initialUndoCount |
+	noteController := OPNoteController new.
+	boundaryController := OPBoundaryController new.
+	diagramController addAsTargetFor: noteController.
+	diagramController addAsTargetFor: boundaryController.
+	note := noteController model.
+	boundary := boundaryController model.
+	initialUndoCount := undoManager undoStack size.
+
+	explorer hideElements: {
+			boundary.
+			note.
+			containerModel }.
+
+	self
+		assert: (diagramController hasControllerForModel: boundary)
+		description: 'Boundary must remain visible because it is not hideable'.
+	self assert: (diagramController hasControllerForModel: note) description: 'Note must remain visible because it is not hideable'.
+	self assert: diagramController controllers size equals: 5.
+	self assert: undoManager undoStack size equals: initialUndoCount.
+
+	explorer hideElement: note.
+
+	self assert: (diagramController hasControllerForModel: note) description: 'Single hideElement: must ignore non-hideable note'.
+	self assert: undoManager undoStack size equals: initialUndoCount.
+
+	explorer hideElements: {
+			boundary.
+			nodeModel1.
+			note }.
+
+	self
+		deny: (diagramController hasControllerForModel: nodeModel1)
+		description: 'Hideable domain node in mixed collection must be hidden'.
+	self
+		deny: (diagramController hasControllerForModel: edgeModel)
+		description: 'Edge connected to hidden domain node must be hidden'.
+	self assert: (diagramController hasControllerForModel: boundary) description: 'Boundary in mixed collection must remain visible'.
+	self assert: (diagramController hasControllerForModel: note) description: 'Note in mixed collection must remain visible'.
+	self assert: diagramController controllers size equals: 3.
+	self assert: undoManager undoStack size equals: initialUndoCount + 1
+]
+
+{ #category : 'tests' }
 OPDiagramExplorerTest >> testHideMultipleElementsInSingleTransaction [
 
 	| restoredNode1 restoredNode2 restoredEdge |
@@ -285,6 +331,45 @@ OPDiagramExplorerTest >> testShowElementAndUndo [
 	self assert: shownController model identicalTo: hiddenNode.
 	undoManager undo.
 	self assert: (diagramController controllerForModel: hiddenNode ifNone: [ nil ]) identicalTo: nil
+]
+
+{ #category : 'tests' }
+OPDiagramExplorerTest >> testShowElementsIgnoresDiagramOnlyElements [
+
+	| detachedBoundary detachedNote boundaryController noteController deletedBoundary deletedNote initialUndoCount |
+	detachedBoundary := OPBoundary new.
+	detachedNote := OPNote new.
+	boundaryController := OPBoundaryController new.
+	noteController := OPNoteController new.
+	diagramController addAsTargetFor: boundaryController.
+	diagramController addAsTargetFor: noteController.
+	deletedBoundary := boundaryController model.
+	deletedNote := noteController model.
+	diagramController removeModelElement: deletedBoundary.
+	diagramController removeModelElement: deletedNote.
+	initialUndoCount := undoManager undoStack size.
+
+	explorer showElements: {
+			detachedBoundary.
+			detachedNote.
+			deletedBoundary.
+			deletedNote }.
+	explorer showElement: deletedBoundary.
+
+	self
+		deny: (diagramController hasControllerForModel: detachedBoundary)
+		description: 'Showing a detached boundary must not create a controller'.
+	self
+		deny: (diagramController hasControllerForModel: detachedNote)
+		description: 'Showing a detached note must not create a controller'.
+	self
+		deny: (diagramController hasControllerForModel: deletedBoundary)
+		description: 'Showing a deleted boundary must not resurrect a ghost controller'.
+	self
+		deny: (diagramController hasControllerForModel: deletedNote)
+		description: 'Showing a deleted note must not resurrect a ghost controller'.
+	self assert: diagramController controllers size equals: 3.
+	self assert: undoManager undoStack size equals: initialUndoCount
 ]
 
 { #category : 'tests' }
